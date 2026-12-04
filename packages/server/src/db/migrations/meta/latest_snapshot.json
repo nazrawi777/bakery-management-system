@@ -6,11 +6,11 @@
   },
   "dialect": "sqlite",
   "enums": {},
-  "id": "4bbce8ac-c6f1-4393-a21c-796e8cfb8ffc",
+  "id": "3976c09d-d973-439f-931f-5e44e25a93b6",
   "internal": {
     "indexes": {}
   },
-  "prevId": "4665c35d-633b-4f64-9be9-693feae40ced",
+  "prevId": "4bbce8ac-c6f1-4393-a21c-796e8cfb8ffc",
   "tables": {
     "account_recovery_codes": {
       "checkConstraints": {},
@@ -34902,7 +34902,8 @@
         "idx_sale_return_allocations_return_payment": {
           "columns": [
             "sale_return_id",
-            "sale_payment_id"
+            "sale_payment_id",
+            "destination"
           ],
           "isUnique": true,
           "name": "idx_sale_return_allocations_return_payment"
@@ -37381,6 +37382,16 @@
           ],
           "isUnique": false,
           "name": "idx_store_credit_movements_tenant_account"
+        },
+        "idx_store_credit_movements_void_issue": {
+          "columns": [
+            "tenant_id",
+            "account_id",
+            "sale_id"
+          ],
+          "isUnique": true,
+          "name": "idx_store_credit_movements_void_issue",
+          "where": "\"store_credit_movements\".\"kind\" = 'issue' and \"store_credit_movements\".\"sale_return_id\" is null and \"store_credit_movements\".\"sale_id\" is not null"
         },
         "idx_store_credit_movements_void_source": {
           "columns": [

@@ -417,7 +417,9 @@ export function buildJournalEntries(
               ? accounts.loyalty
               : payment.destination === 'receivable'
                 ? accounts.receivable
-                : paymentAccount(accounts, payment.method);
+                : payment.destination === 'cash'
+                  ? accounts.paymentMethods.cash
+                  : paymentAccount(accounts, payment.method);
         rows.push({
           ...base,
           account,
@@ -573,7 +575,11 @@ export function buildGenericVoucherRows(vouchers: AccountingVoucher[]): GenericV
             ? 'store_credit'
             : payment.destination === 'receivable'
               ? 'receivable'
-              : payment.method;
+              : payment.destination === 'cash'
+                ? 'cash'
+                : payment.destination === 'loyalty'
+                  ? 'loyalty'
+                  : payment.method;
         return `${method}:${round2(payment.amount * sign)}`;
       })
       .join(' | ');
