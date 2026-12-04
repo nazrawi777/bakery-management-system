@@ -4,6 +4,24 @@ All notable product changes to Puntovivo are documented here.
 
 ---
 
+## [1.22.0](https://github.com/johnny4young/puntovivo/compare/v1.21.0...v1.22.0) (2026-12-04)
+
+
+### Funcionalidades
+
+* **auth:** cambio obligatorio tras contraseña asignada como opción de política ([9ada7fa](https://github.com/johnny4young/puntovivo/commit/9ada7fa8fdc49c4f997292c29bd6926fb4b412c9))
+* **auth:** política de contraseñas flexible por defecto y configurable por negocio ([0122f4c](https://github.com/johnny4young/puntovivo/commit/0122f4c4238a7e05b0cbfbed32f91615ff335a60))
+* **auth:** política de contraseñas flexible por defecto y configurable por negocio ([a25897d](https://github.com/johnny4young/puntovivo/commit/a25897d5b188b507daad17521ea76961cf2ff809))
+
+
+### Correcciones
+
+* **auth:** caducidad de contraseña sin bloqueos al activarla ni en la caja ([fe00a79](https://github.com/johnny4young/puntovivo/commit/fe00a79a71e2c5fd3e2ad25f70abe4d2960cc4aa))
+* **auth:** cerrar hallazgos de revisión de la política de contraseñas ([333bede](https://github.com/johnny4young/puntovivo/commit/333bede63a662cb46029c14c1641e86e13ced20c))
+* **auth:** refrescar la pista de política tras un rechazo del servidor ([5d6f406](https://github.com/johnny4young/puntovivo/commit/5d6f40639b10c6b83ff91b8d4182936ddb5bbe28))
+* **release:** empaquetar con pnpm exec para que Windows encuentre electron-builder ([3d68caa](https://github.com/johnny4young/puntovivo/commit/3d68caa7c5d5ae53c71ffc2154310ed3e3e58640))
+* **release:** run electron-builder through pnpm exec so Windows packaging finds its bin ([b9df9b3](https://github.com/johnny4young/puntovivo/commit/b9df9b38c46f5fbc66cd7a4f3f11ea1051ae84e9))
+
 ## [1.21.0](https://github.com/johnny4young/puntovivo/compare/v1.20.1...v1.21.0) (2026-12-03)
 
 
