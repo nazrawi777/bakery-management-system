@@ -10,7 +10,6 @@ All notable product changes to Puntovivo are documented here.
 ### Funcionalidades
 
 * **auth:** cambio obligatorio tras contraseña asignada como opción de política ([9ada7fa](https://github.com/johnny4young/puntovivo/commit/9ada7fa8fdc49c4f997292c29bd6926fb4b412c9))
-* **auth:** política de contraseñas flexible por defecto y configurable por negocio ([0122f4c](https://github.com/johnny4young/puntovivo/commit/0122f4c4238a7e05b0cbfbed32f91615ff335a60))
 * **auth:** política de contraseñas flexible por defecto y configurable por negocio ([a25897d](https://github.com/johnny4young/puntovivo/commit/a25897d5b188b507daad17521ea76961cf2ff809))
 
 
