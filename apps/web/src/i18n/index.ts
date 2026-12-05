@@ -22,6 +22,12 @@ import esWorkspaces from './locales/es/workspaces.json';
 import esSetup from './locales/es/setup.json';
 import esPalette from './locales/es/palette.json';
 
+import amAuth from './locales/am/auth.json';
+import amNav from './locales/am/nav.json';
+import amWorkspaces from './locales/am/workspaces.json';
+import amSetup from './locales/am/setup.json';
+import amPalette from './locales/am/palette.json';
+
 /**
  * Namespaces eagerly bundled into the entry chunk and available
  * synchronously at startup.
@@ -58,8 +64,8 @@ export const BOOTSTRAP_NAMESPACES = [
  * (static imports above), never double-bundled as a lazy chunk.
  */
 const lazyNamespaceModules = import.meta.glob<{ default: Record<string, unknown> }>([
-  './locales/{en,es}/*.json',
-  '!./locales/{en,es}/{common,auth,nav,workspaces,setup,palette}.json',
+  './locales/{en,es,am}/*.json',
+  '!./locales/{en,es,am}/{common,auth,nav,workspaces,setup,palette}.json',
 ]);
 
 // Boot language resolves synchronously, BEFORE React renders, and
@@ -120,6 +126,8 @@ void i18next
     // Fallback chain: es-CO → es → en
     // i18next resolves regional tags automatically: "es-CO" falls back to "es" then "en"
     fallbackLng: {
+      'am-ET': ['am', 'en'],
+      am: ['en'],
       'es-CO': ['es', 'en'],
       'es-MX': ['es', 'en'],
       'es-AR': ['es', 'en'],
@@ -149,6 +157,13 @@ void i18next
         workspaces: esWorkspaces,
         setup: esSetup,
         palette: esPalette,
+      },
+      am: {
+        auth: amAuth,
+        nav: amNav,
+        workspaces: amWorkspaces,
+        setup: amSetup,
+        palette: amPalette,
       },
     },
     interpolation: {

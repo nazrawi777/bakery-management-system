@@ -1,0 +1,117 @@
+{
+  "title": "ምን ማድረግ ይፈልጋሉ?",
+  "searchPlaceholder": "ስራ፣ ምርት፣ SKU ወይም ኮድ ይተይቡ…",
+  "noResults": "ምንም ውጤት አልተገኘም",
+  "noResultsHint": "እንደ ሽያጭ፣ ምርት፣ ክምችት ወይም መዝጊያ ያለ ቀላል ቃል ይሞክሩ።",
+  "groups": {
+    "navigate": "ወደ ገጽ ሂድ",
+    "command": "አስፈጽም",
+    "recent": "የቅርብ ጊዜ ስራዎች",
+    "products": "የሚሸጡ ምርቶች",
+    "actions": "ተጨማሪ ውጤቶች"
+  },
+  "tasks": {
+    "today": {
+      "label": "የዛሬን አስፈላጊ ነገሮች ይመልከቱ",
+      "description": "ሽያጮች፣ ማስጠንቀቂያዎች እና የመደብር ስራዎች።",
+      "keywords": "ዛሬ መነሻ ማጠቃለያ ዳሽቦርድ ማስጠንቀቂያዎች ስራዎች ውጤቶች"
+    },
+    "sell": {
+      "label": "ሽያጭ ፈጽም",
+      "description": "ምርቶችን ይቃኙ፣ ጠቅላላ ዋጋውን ይመልከቱ እና ክፍያ ይቀበሉ።",
+      "keywords": "ሽያጭ ክፍያ መመዝገቢያ ባርኮድ ደረሰኝ"
+    },
+    "products": {
+      "label": "ምርቶችን ያክሉ ወይም ይፈልጉ",
+      "description": "ምርቶችን ይፍጠሩ እና ዝርዝራቸውንና ዋጋቸውን ያዘምኑ።",
+      "keywords": "ምርት ዕቃ ዝርዝር ዋጋ SKU ባርኮድ ፍጠር ጨምር"
+    },
+    "inventory": {
+      "label": "ክምችትን ይመርምሩ",
+      "description": "መጠኖችን ይፈትሹ እና የምርት እንቅስቃሴዎችን ይመዝግቡ።",
+      "keywords": "ክምችት ዕቃ መጠን ማስተካከያ እንቅስቃሴ መጋዘን"
+    },
+    "dayClose": {
+      "label": "ቀኑን ዝጋ",
+      "description": "ከመጨረስዎ በፊት ገንዘብን እና ሽያጮችን ይመልከቱ።",
+      "keywords": "ቀን መዝጊያ ፈረቃ ገንዘብ መመዝገቢያ ሽያጭ ጨርስ"
+    },
+    "businessSetup": {
+      "label": "ንግዱን ያዘጋጁ",
+      "description": "የመደብሩን አስፈላጊ መረጃዎች ያጠናቅቁ።",
+      "keywords": "ኩባንያ ንግድ ቅንብር መደብር ሀገር ቋንቋ ክፍያ ቅርንጫፍ"
+    }
+  },
+  "products": {
+    "searching": "ምርቶችን በመፈለግ ላይ…",
+    "meta": "{{sku}} · {{stock}} በክምችት ላይ አሉ",
+    "added": "{{name}} ወደ ጋሪው ተጨምሯል",
+    "notFound": "ሊሸጥ የሚችል ምርት አልተገኘም",
+    "addFailed": "ምርቱን መጨመር አልተቻለም"
+  },
+  "actions": {
+    "navigate": {
+      "customers": "ደንበኞችን ክፈት",
+      "purchases": "ግዢዎችን ክፈት",
+      "quotations": "የዋጋ ጥያቄዎችን ክፈት",
+      "operations": "የስርዓት ድጋፍን መርምር",
+      "posTouch": "የሽያጭ ማያ ገጽን ክፈት",
+      "kds": "የወጥ ቤት ማሳያን ክፈት",
+      "customerDisplay": "የደንበኛ ማሳያን ክፈት",
+      "mobileWaiter": "የሞባይል አስተናጋጅን ክፈት",
+      "restaurantTables": "የምግብ ቤት ጠረጴዛዎችን ክፈት",
+      "dataImport": "መረጃ ማስገቢያን ክፈት",
+      "sites": "ቅርንጫፎችን ክፈት",
+      "users": "ተጠቃሚዎችን ክፈት",
+      "peripherals": "መሳሪያዎችን ክፈት",
+      "auditLogs": "የእንቅስቃሴ መዝገብን ክፈት",
+      "fiscalDocuments": "የግብር ሰነዶችን ክፈት",
+      "fiscalReports": "የግብር ሪፖርቶችን ክፈት"
+    },
+    "command": {
+      "newSale": "አዲስ ሽያጭ",
+      "logout": "ውጣ",
+      "createProduct": "አዲስ ምርት ፍጠር",
+      "createCustomer": "አዲስ ደንበኛ ፍጠር"
+    },
+    "sellQuery": {
+      "label": "{{query}} ሽጥ",
+      "description": "ወደ ንቁው የሽያጭ ጋሪ ጨምር እና መመዝገቢያውን ክፈት"
+    },
+    "sellProduct": {
+      "label": "{{name}} ሽጥ",
+      "description": "{{price}} · {{stock}} በክምችት ላይ",
+      "descriptionNoStock": "{{price}}"
+    },
+    "askCopilot": {
+      "label": "ረዳቱን ጠይቅ፦ {{query}}",
+      "description": "በዚህ ጥያቄ ረዳቱን ክፈት"
+    }
+  },
+  "descriptions": {
+    "navigate": {
+      "customers": "የደንበኞች ዝርዝር፣ ብድር እና የሂሳብ መዝገብ።",
+      "purchases": "የሚገቡ የግዢ ትዕዛዞች እና አቀባበል።",
+      "quotations": "የዋጋ ጥያቄዎችን ያዘጋጁ እና ወደ ትዕዛዝ ይቀይሩ።",
+      "operations": "የአገልግሎት ሁኔታ፣ ማስጠንቀቂያዎች እና የመመለሻ እርምጃዎች።",
+      "posTouch": "ለንቁ ቅርንጫፍ የንክኪ ሽያጭ ማያ ገጽ።",
+      "kds": "የዝግጅት ትዕዛዞችን እና የስራ ሂደትን ለማሳየት የወጥ ቤት ማያ ገጽ።",
+      "customerDisplay": "ለደንበኛው የሚታይ የንቁ ሽያጭ ማያ ገጽ።",
+      "mobileWaiter": "በጠረጴዛ አጠገብ ትዕዛዝ ለመቀበል የታብሌት መሳሪያ።",
+      "restaurantTables": "ለጠረጴዛ አገልግሎት የወለል ካርታ እና የጠረጴዛ ዝርዝር።",
+      "dataImport": "የመጀመሪያውን የምርት ዝርዝር መረጃ ይመርምሩ እና ያስገቡ።",
+      "sites": "የቅርንጫፍ ዝርዝሮች እና የሰነድ ቁጥር አሰጣጥ።",
+      "users": "የመግቢያ ፈቃድ ያላቸው ሰዎች እና ፈቃዶቻቸው።",
+      "peripherals": "አታሚ፣ ስካነር፣ የገንዘብ መሳቢያ እና ሌሎች መሳሪያዎች።",
+      "auditLogs": "የንግዱ አስፈላጊ እርምጃዎች ታሪክ።",
+      "fiscalDocuments": "በንግዱ የተሰጡ የግብር ሰነዶች።",
+      "fiscalReports": "ለግብር ባለስልጣናት የሚዘጋጁ ሪፖርቶች እና ማውረጃዎች።"
+    },
+    "command": {
+      "newSale": "እንደገና ለመጀመር የአሁኑን የሽያጭ ጋሪ ባዶ ያድርጉ።",
+      "logout": "በዚህ የስራ መሳሪያ ላይ ያለውን ክፍለ ጊዜ ያቋርጡ።",
+      "createProduct": "ምርት ለመጨመር ቅጹን ይክፈቱ።",
+      "createCustomer": "ደንበኛ ለመጨመር ቅጹን ይክፈቱ።"
+    }
+  }
+}

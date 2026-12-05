@@ -1,0 +1,245 @@
+{
+  "brand": {
+    "title": "Puntovivo",
+    "workspaceKicker": "የሽያጭ ቦታ"
+  },
+  "header": {
+    "fallback": {
+      "kicker": "የስራ ቦታ",
+      "title": "Puntovivo"
+    },
+    "dashboard": {
+      "kicker": "የመደብር አጠቃላይ እይታ",
+      "title": "ዛሬ"
+    },
+    "copilot": {
+      "kicker": "የማሰብ ችሎታ",
+      "title": "ረዳት"
+    },
+    "aiConfig": {
+      "kicker": "የማሰብ ችሎታ",
+      "title": "የAI ቅንብሮች"
+    },
+    "sales": {
+      "kicker": "የሽያጭ ቦታ",
+      "title": "ሽያጭ"
+    },
+    "inventory": {
+      "kicker": "ስራዎች",
+      "title": "ክምችት"
+    },
+    "operations": {
+      "kicker": "እገዛ",
+      "title": "የስርዓት ድጋፍ"
+    },
+    "dayClose": {
+      "kicker": "ስራዎች",
+      "title": "የቀን መዝጊያ"
+    },
+    "schedule": {
+      "kicker": "የሰራተኞች አስተዳደር",
+      "title": "የቡድን የስራ ሰዓት"
+    },
+    "catalog": {
+      "kicker": "ዝርዝር",
+      "title": "የምርት ዝርዝር"
+    },
+    "procurement": {
+      "kicker": "ስራዎች",
+      "title": "ግዢ"
+    },
+    "finance": {
+      "kicker": "የፋይናንስ አስተዳደር",
+      "title": "ፋይናንስ"
+    },
+    "setup": {
+      "kicker": "አስተዳደር",
+      "title": "ንግድን አስተዳድር"
+    },
+    "orders": {
+      "kicker": "ስራዎች",
+      "title": "ትዕዛዞች"
+    },
+    "purchases": {
+      "kicker": "ስራዎች",
+      "title": "ግዢዎች"
+    },
+    "quotations": {
+      "kicker": "ስራዎች",
+      "title": "የዋጋ ጥያቄዎች"
+    },
+    "delivery": {
+      "kicker": "ስራዎች",
+      "title": "ማድረስ"
+    },
+    "customers": {
+      "kicker": "ዝርዝር",
+      "title": "ደንበኞች"
+    },
+    "products": {
+      "kicker": "ዝርዝር",
+      "title": "ምርቶች"
+    },
+    "providers": {
+      "kicker": "ዝርዝር",
+      "title": "አቅራቢዎች"
+    },
+    "categories": {
+      "kicker": "ዝርዝር",
+      "title": "ምድቦች"
+    },
+    "customerCatalogs": {
+      "kicker": "ዝርዝር",
+      "title": "የደንበኞች የምርት ዝርዝሮች"
+    },
+    "units": {
+      "kicker": "ቅንብር",
+      "title": "መለኪያዎች"
+    },
+    "vatRates": {
+      "kicker": "የፋይናንስ አስተዳደር",
+      "title": "የተ.እ.ታ መጠኖች"
+    },
+    "locations": {
+      "kicker": "ቅንብር",
+      "title": "ቦታዎች"
+    },
+    "geography": {
+      "kicker": "ቅንብር",
+      "title": "የአካባቢ መረጃ"
+    },
+    "restaurantTables": {
+      "kicker": "ምግብ ቤት",
+      "title": "ጠረጴዛዎች"
+    },
+    "users": {
+      "kicker": "ቅንብር",
+      "title": "ተጠቃሚዎች"
+    },
+    "receiptTemplates": {
+      "kicker": "ቅንብር",
+      "title": "የደረሰኝ አብነቶች"
+    },
+    "peripherals": {
+      "kicker": "ቅንብር",
+      "title": "መሳሪያዎች"
+    },
+    "auditLogs": {
+      "kicker": "ቁጥጥር",
+      "title": "የእንቅስቃሴ መዝገብ"
+    },
+    "fiscalDocuments": {
+      "kicker": "የፋይናንስ አስተዳደር",
+      "title": "የግብር ሰነዶች"
+    },
+    "fiscalReports": {
+      "kicker": "የፋይናንስ አስተዳደር",
+      "title": "የግብር ሪፖርቶች"
+    },
+    "profitability": {
+      "kicker": "ፋይናንስ",
+      "title": "ትርፋማነት"
+    },
+    "accountingExport": {
+      "kicker": "ፋይናንስ",
+      "title": "ለሂሳብ ባለሙያ የሚላክ መረጃ"
+    },
+    "company": {
+      "kicker": "ንግድ",
+      "title": "ቅንብሮች"
+    },
+    "designSystem": {
+      "kicker": "የኦፕሬተር መሳሪያዎች",
+      "title": "የእይታ ስርዓት"
+    },
+    "dataImport": {
+      "kicker": "ቅንብር",
+      "title": "መረጃ አስገባ"
+    },
+    "sites": {
+      "kicker": "ቅንብር",
+      "title": "ቅርንጫፎች"
+    },
+    "sequentials": {
+      "kicker": "ቅንብር",
+      "title": "ተከታታይ ቁጥሮች"
+    },
+    "reservations": {
+      "title": "ቦታ ማስያዝ",
+      "kicker": "የመመገቢያ ክፍል"
+    },
+    "externalOrders": {
+      "kicker": "ማድረስ",
+      "title": "ውጫዊ ትዕዛዞች"
+    },
+    "mySchedule": {
+      "kicker": "የእኔ ስራ",
+      "title": "የእኔ የስራ ሰዓት"
+    },
+    "restaurantModifiers": {
+      "kicker": "ምግብ ቤት",
+      "title": "ተጨማሪ የምግብ አማራጮች"
+    }
+  },
+  "sections": {
+    "overview": "አጠቃላይ እይታ",
+    "flow": "የስራ ሂደት",
+    "setup": "ቅንብር",
+    "surfaces": "ማያ ገጾች"
+  },
+  "items": {
+    "dashboard": "ዛሬ",
+    "coPilot": "ረዳት",
+    "sales": "ሽያጭ",
+    "inventory": "ክምችት",
+    "operations": "የስርዓት ድጋፍ",
+    "dayClose": "የቀን መዝጊያ",
+    "schedule": "የቡድን የስራ ሰዓት",
+    "orders": "ትዕዛዞች",
+    "purchases": "ግዢዎች",
+    "providerPayables": "የአቅራቢዎች ሂሳብ",
+    "quotations": "የዋጋ ጥያቄዎች",
+    "delivery": "ማድረስ",
+    "customers": "ደንበኞች",
+    "products": "ምርቶች",
+    "promotions": "የሽያጭ ማበረታቻዎች",
+    "providers": "አቅራቢዎች",
+    "categories": "ምድቦች",
+    "locations": "ቦታዎች",
+    "company": "ንግድን አዘጋጅ",
+    "designSystem": "የእይታ ስርዓት",
+    "dataImport": "መረጃ አስገባ",
+    "sites": "ቅርንጫፎች",
+    "sequentials": "ተከታታይ ቁጥሮች",
+    "geography": "የአካባቢ መረጃ",
+    "customerCatalogs": "የደንበኞች የምርት ዝርዝሮች",
+    "units": "መለኪያዎች",
+    "vatRates": "የተ.እ.ታ መጠኖች",
+    "users": "ተጠቃሚዎች",
+    "aiConfig": "የAI ቅንብሮች",
+    "receiptTemplates": "የደረሰኝ አብነቶች",
+    "peripherals": "መሳሪያዎች",
+    "auditLogs": "የእንቅስቃሴ መዝገብ",
+    "fiscalDocuments": "የግብር ሰነዶች",
+    "fiscalReports": "የግብር ሪፖርቶች",
+    "profitability": "ትርፋማነት",
+    "accountingExport": "ለሂሳብ ባለሙያ የሚላክ መረጃ",
+    "posTouch": "የሽያጭ ማያ ገጽ",
+    "kds": "የወጥ ቤት ማሳያ",
+    "customerDisplay": "የደንበኛ ማሳያ",
+    "mobileWaiter": "የሞባይል አስተናጋጅ",
+    "restaurantTables": "ጠረጴዛዎች",
+    "companion": "ቀጥታ እይታ",
+    "reservations": "ቦታ ማስያዝ",
+    "externalOrders": "ውጫዊ ትዕዛዞች",
+    "restaurantModifiers": "ተጨማሪ የምግብ አማራጮች"
+  },
+  "badges": {
+    "unreadAlertsSr": "ከፍተኛ አደጋ ያላቸው ጉዳዮች ግምገማ እየጠበቁ ነው"
+  },
+  "actions": {
+    "collapseRail": "ምናሌውን ዝጋ",
+    "expandNavigation": "የአሰሳ ምናሌን ክፈት",
+    "closeNavigation": "የአሰሳ ምናሌን ዝጋ"
+  }
+}
