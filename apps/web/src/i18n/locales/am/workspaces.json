@@ -1,0 +1,108 @@
+{
+  "sell": {
+    "label": "ሽያጭ",
+    "description": "ሽያጭ እና የአገልግሎት አይነቶች።"
+  },
+  "operate": {
+    "label": "የዕለት ስራ እና መዝጊያ",
+    "description": "የዕለት አጠቃላይ እይታ፣ መዝጊያ እና የቡድን የስራ ሰዓት።"
+  },
+  "catalog": {
+    "label": "ምርቶች",
+    "description": "ምርቶች፣ ምድቦች፣ ዋጋዎች እና ተዛማጅ መረጃዎች።"
+  },
+  "inventory": {
+    "label": "ክምችት",
+    "description": "የምርቶች ብዛት እና የእንቅስቃሴ መዝገብ።"
+  },
+  "procurement": {
+    "label": "ትዕዛዞች እና ግዢዎች",
+    "description": "ትዕዛዞች፣ ግዢዎች፣ የዋጋ ጥያቄዎች እና ማድረስ።"
+  },
+  "customers": {
+    "label": "ደንበኞች",
+    "description": "ሰዎች፣ በብድር የተሸጡ እቃዎች እና የሂሳብ ሁኔታ።"
+  },
+  "finance": {
+    "label": "ክፍያ እና ቁጥጥር",
+    "description": "ደረሰኞች፣ ሪፖርቶች እና የተፈጸሙ እርምጃዎች ታሪክ።"
+  },
+  "setup": {
+    "label": "ንግድን አስተዳድር",
+    "description": "የንግድ መረጃ፣ ቅርንጫፎች፣ ተጠቃሚዎች እና መሳሪያዎች።"
+  },
+  "viewItem": "ይመልከቱ",
+  "directories": {
+    "catalog": {
+      "offer": {
+        "label": "የሚሸጡ ምርቶች",
+        "description": "ምርቶችን ይፍጠሩ፤ ደንበኞችና ሰራተኞች የሚያውቋቸውን ምድቦች ያዘጋጁ።"
+      },
+      "supply": {
+        "label": "የምርት ምንጮች እና ማከማቻ ቦታዎች",
+        "description": "አቅራቢዎችን፣ የክምችት ቦታዎችን እና መለኪያዎችን ያደራጁ።"
+      },
+      "fiscal": {
+        "label": "ግብሮች እና በሰነዶች ላይ የሚታይ መረጃ",
+        "description": "የግብር መጠኖችን እና በደንበኛ መዝገቦችና ደረሰኞች ላይ የሚጠቀሙ መረጃዎችን ያስተዳድሩ።"
+      }
+    },
+    "procurement": {
+      "plan": {
+        "label": "ግዢን ያቅዱ",
+        "description": "ዋጋዎችን ይጠይቁ እና ንግዱ ማዘዝ ያለበትን ያዘጋጁ።"
+      },
+      "receive": {
+        "label": "ይረከቡ እና ያስረክቡ",
+        "description": "የሚገቡ ግዢዎችን ይመዝግቡ እና ማድረሶችን እስኪጠናቀቁ ድረስ ይከታተሉ።"
+      }
+    },
+    "finance": {
+      "billing": {
+        "label": "የክፍያ መዝገቦች",
+        "description": "የግብር ሰነዶችን እና ከእነሱ የተዘጋጁ ሪፖርቶችን ይመልከቱ።"
+      },
+      "control": {
+        "label": "የንግድ ቁጥጥር",
+        "description": "ትርፋማነትን ይረዱ እና የአስፈላጊ እርምጃዎችን ታሪክ ይመርምሩ።"
+      }
+    },
+    "setup": {
+      "business": {
+        "label": "ንግድ እና ቡድን",
+        "description": "የንግድ መረጃን፣ ቅርንጫፎችን፣ ተጠቃሚዎችን እና የተገናኙ መሳሪያዎችን ያዘጋጁ።"
+      },
+      "continuity": {
+        "label": "መረጃ እና ቁጥር አሰጣጥ",
+        "description": "መረጃን ወደ Puntovivo ያስገቡ እና የሰነዶችን ቁጥር አሰጣጥ ይቆጣጠሩ።"
+      },
+      "experience": {
+        "label": "የምርት አጠቃቀም ልምድ",
+        "description": "የረዳት ባህሪያትን ያስተካክሉ እና የበይነገጽ መመዘኛዎችን ይመርምሩ።"
+      }
+    }
+  },
+  "taskNavigation": {
+    "frequentTasks": "ብዙ ጊዜ የሚጠቀሙባቸው ስራዎች",
+    "moreTools": "ተጨማሪ መሳሪያዎች",
+    "moreToolsHint": "ብዙ ጊዜ የማይጠቀሙባቸው አማራጮች እና የላቁ ቅንብሮች።",
+    "openMoreTools": "ተጨማሪ መሳሪያዎችን ክፈት"
+  },
+  "actions": {
+    "expandWorkspace": "{{workspace}} ክፈት",
+    "collapseWorkspace": "{{workspace}} ዝጋ"
+  },
+  "directoryNavigation": {
+    "currentPage": "አሁን ያለበት ገጽ",
+    "openDirectory": "የ{{workspace}} መሳሪያዎችን በሙሉ ይመልከቱ",
+    "backToDirectory": "ወደ ሁሉም የ{{workspace}} መሳሪያዎች ተመለስ",
+    "toolCount_one": "{{count}} መሳሪያ",
+    "toolCount_other": "{{count}} መሳሪያዎች"
+  },
+  "mobile": {
+    "navigationLabel": "የስራዎች እና መሳሪያዎች አሰሳ",
+    "workspaceSelector": "የመሳሪያዎች ቡድን ይምረጡ",
+    "workspaceRoutes": "የ{{workspace}} መሳሪያዎች",
+    "openWorkspace": "የ{{workspace}} አጠቃላይ እይታን ክፈት"
+  }
+}

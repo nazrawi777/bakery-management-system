@@ -95,6 +95,7 @@ function seedLocaleCatalogs(client: Database.Database): void {
     ['DOP', 'Dominican Peso', 'Peso dominicano', 'RD$', 2, 2],
     ['CUP', 'Cuban Peso', 'Peso cubano', '$', 2, 2],
     ['BRL', 'Brazilian Real', 'Real', 'R$', 2, 2],
+    ['ETB', 'Ethiopian Birr', 'Birr etíope', 'Br', 2, 2],
   ];
   for (const row of currencies) {
     insertCurrency.run(...row);
@@ -153,6 +154,7 @@ function seedLocaleCatalogs(client: Database.Database): void {
     // it (formatters work because Intl has pt-BR; only the i18next
     // UI copy needs the bundle).
     ['BR', 'Brazil', 'Brasil', 'pt-BR', 'pt', 'BRL', '[]', 'America/Sao_Paulo', 0, 'dd/MM/yyyy', 'd MMMM yyyy', JSON.stringify(['CPF', 'CNPJ']), 0],
+    ['ET', 'Ethiopia', 'Etiopía', 'am-ET', 'am', 'ETB', '[]', 'Africa/Addis_Ababa', 1, 'dd/MM/yyyy', 'd MMMM yyyy', '[]', 0],
   ];
   for (const row of countries) {
     insertCountry.run(...row);

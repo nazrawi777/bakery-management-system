@@ -1,4 +1,4 @@
-export type LanguagePreference = 'system' | 'en' | 'es';
+export type LanguagePreference = 'system' | 'en' | 'es' | 'am';
 const LANGUAGE_STORAGE_KEY = 'puntovivo-language-preference';
 /**
  * Last language the tenant resolved to on this device. Distinct from the
@@ -7,7 +7,8 @@ const LANGUAGE_STORAGE_KEY = 'puntovivo-language-preference';
  */
 const TENANT_LANGUAGE_STORAGE_KEY = 'puntovivo-tenant-language';
 const DEFAULT_LANGUAGE = 'en';
-export type SupportedAppLocale = 'en' | 'es';
+export type SupportedAppLocale = 'en' | 'es' | 'am';
+type SupportedElectronLocale = 'en' | 'es';
 
 /**
  * Resolves the active language from the user preference or browser/OS language.
@@ -32,8 +33,16 @@ export function resolveLocale(preference: LanguagePreference): string {
  * Collapse any resolved locale tag into the set supported by the Electron main
  * process resources.
  */
-export function toSupportedAppLocale(locale: string | null | undefined): SupportedAppLocale {
+export function toSupportedAppLocale(locale: string | null | undefined): SupportedElectronLocale {
   return typeof locale === 'string' && locale.toLowerCase().startsWith('es') ? 'es' : 'en';
+}
+
+function toSupportedTenantLocale(locale: string | null | undefined): SupportedAppLocale {
+  if (typeof locale !== 'string') return 'en';
+  const normalized = locale.toLowerCase();
+  if (normalized.startsWith('am')) return 'am';
+  if (normalized.startsWith('es')) return 'es';
+  return 'en';
 }
 
 function readStorage(key: string): string | null {
@@ -51,7 +60,7 @@ function readStorage(key: string): string | null {
 }
 
 function isLanguagePreference(value: unknown): value is LanguagePreference {
-  return value === 'system' || value === 'en' || value === 'es';
+  return value === 'system' || value === 'en' || value === 'es' || value === 'am';
 }
 
 export function readLanguagePreference(): LanguagePreference {
@@ -65,7 +74,7 @@ export function readLanguagePreference(): LanguagePreference {
  */
 export function readTenantLanguage(): SupportedAppLocale | null {
   const stored = readStorage(TENANT_LANGUAGE_STORAGE_KEY);
-  return stored === 'en' || stored === 'es' ? stored : null;
+  return stored === 'en' || stored === 'es' || stored === 'am' ? stored : null;
 }
 
 /**
@@ -86,7 +95,7 @@ export function persistTenantLanguage(language: string | null | undefined): void
     if (!storage || typeof storage.setItem !== 'function') {
       return;
     }
-    storage.setItem(TENANT_LANGUAGE_STORAGE_KEY, toSupportedAppLocale(language));
+    storage.setItem(TENANT_LANGUAGE_STORAGE_KEY, toSupportedTenantLocale(language));
   } catch {
     // Ignore storage write failures (private mode, disabled storage, or test stubs).
   }
