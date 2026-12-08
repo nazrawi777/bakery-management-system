@@ -277,7 +277,7 @@ async function killStrayLaunchers() {
  * renderer, and keeps `fullstack` from opening the browser target before the
  * standalone API is healthy.
  */
-async function waitForUrl(url, timeoutMs = 30_000) {
+async function waitForUrl(url, timeoutMs = 300_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
@@ -309,6 +309,7 @@ function spawnStep(step) {
     env: process.env,
     stdio: 'inherit',
     detached: !isWindows,
+    shell: isWindows,
   });
 
   return {
