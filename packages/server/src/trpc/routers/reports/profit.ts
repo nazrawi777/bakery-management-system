@@ -14,7 +14,7 @@
 
 import { throwServerError } from '../../../lib/errorCodes.js';
 import { router } from '../../init.js';
-import { managerOrAdminProcedure } from '../../middleware/roles.js';
+import { accountingReadProcedure } from '../../middleware/roles.js';
 import { ensureTenantSite } from '../../middleware/tenantSite.js';
 import { profitMarginInput } from '../../schemas/reports.js';
 import { resolveCashCloseSettings } from '../../../services/cash-close-settings.js';
@@ -28,8 +28,8 @@ export const profitReportsRouter = router({
    * gross profit / commissions / net profit / margins), per-product breakdown,
    * per-payment-method breakdown, and per-channel breakdown (e.g. Nequi vs bank).
    */
-  margin: managerOrAdminProcedure.input(profitMarginInput).query(async ({ ctx, input }) => {
-    if (ctx.user?.role !== 'admin') {
+  margin: accountingReadProcedure.input(profitMarginInput).query(async ({ ctx, input }) => {
+    if (ctx.user?.role !== 'admin' && ctx.user?.role !== 'accountant') {
       const cashCloseSettings = await resolveCashCloseSettings(ctx.db, ctx.tenantId);
       if (!cashCloseSettings.allowManagersProfitInDayClose) {
         throwServerError({

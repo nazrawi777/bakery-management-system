@@ -25,7 +25,7 @@
 import { TRPCError } from '@trpc/server';
 import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import { router } from '../../init.js';
-import { adminProcedure } from '../../middleware/roles.js';
+import { accountantOrAdminReadProcedure, adminProcedure } from '../../middleware/roles.js';
 import {
   cashSessions,
   fiscalDocuments,
@@ -154,7 +154,7 @@ export interface AccountingVoucher {
 }
 
 export const accountingReportsRouter = router({
-  settings: adminProcedure.query(async ({ ctx }) => {
+  settings: accountantOrAdminReadProcedure.query(async ({ ctx }) => {
     const settings = await resolveAccountingExportSettings(ctx.db, ctx.tenantId);
     let lastSiteId = settings.lastSiteId;
     if (lastSiteId) {
@@ -206,7 +206,7 @@ export const accountingReportsRouter = router({
       return { lastSiteId: settings.lastSiteId };
     }),
 
-  vouchers: adminProcedure.input(accountingVouchersInput).query(async ({ ctx, input }) => {
+  vouchers: accountantOrAdminReadProcedure.input(accountingVouchersInput).query(async ({ ctx, input }) => {
     if (input.siteId) {
       await ensureTenantSite(ctx.db, ctx.tenantId, input.siteId);
     }

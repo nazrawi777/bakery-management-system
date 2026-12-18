@@ -4,6 +4,7 @@ import {
   DASHBOARD_ROLES,
   MANAGER_OR_ADMIN_ROLES,
   SALES_ROLES,
+  STOCK_VIEW_ROLES,
   USER_ROLES,
 } from '@puntovivo/shared/roles';
 import { isTouchRegisterVerticalId } from '@puntovivo/shared/vertical-presets';
@@ -11,8 +12,10 @@ import { isTouchRegisterVerticalId } from '@puntovivo/shared/vertical-presets';
 // Compatibility aliases for existing renderer imports. The shared tuples are
 // canonical and are also consumed by server middleware.
 export const adminOnlyRoles = ADMIN_ONLY_ROLES;
+export const accountantOrAdminRoles = ['admin', 'accountant'] as const satisfies readonly UserRole[];
 export const managerOrAdminRoles = MANAGER_OR_ADMIN_ROLES;
 export const salesRoles = SALES_ROLES;
+export const stockViewRoles = STOCK_VIEW_ROLES;
 export const dashboardRoles = DASHBOARD_ROLES;
 export const allRoles = USER_ROLES;
 

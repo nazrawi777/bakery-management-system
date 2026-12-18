@@ -20,7 +20,7 @@
 
 import { and, eq, gte } from 'drizzle-orm';
 import { router } from '../../init.js';
-import { managerOrAdminProcedure } from '../../middleware/roles.js';
+import { accountingReadProcedure } from '../../middleware/roles.js';
 import { cashSessions, sites, users } from '../../../db/schema.js';
 import { cashReconciliationInput } from '../../schemas/reports.js';
 import { roundMoney as roundCurrency } from '../../../lib/money.js';
@@ -52,7 +52,7 @@ export const cashReportsRouter = router({
    * historical data and matches operator expectations ("show me what's
    * pending review this month").
    */
-  reconciliation: managerOrAdminProcedure
+  reconciliation: accountingReadProcedure
     .input(cashReconciliationInput)
     .query(async ({ ctx, input }) => {
       const sinceIso = isoDaysAgo(RECENT_CLOSURE_WINDOW_DAYS);

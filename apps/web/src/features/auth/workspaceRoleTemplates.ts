@@ -3,6 +3,7 @@ import {
   DASHBOARD_ROLES,
   MANAGER_OR_ADMIN_ROLES,
   SALES_ROLES,
+  STOCK_VIEW_ROLES,
   type UserRole,
 } from '@puntovivo/shared/roles';
 
@@ -45,7 +46,7 @@ export const WORKSPACE_ROLE_TEMPLATES = {
   inventory: {
     id: 'inventory',
     labelKey: 'workspaces:inventory.label',
-    allowedRoles: MANAGER_OR_ADMIN_ROLES,
+    allowedRoles: STOCK_VIEW_ROLES,
   },
   procurement: {
     id: 'procurement',
@@ -60,7 +61,7 @@ export const WORKSPACE_ROLE_TEMPLATES = {
   finance: {
     id: 'finance',
     labelKey: 'workspaces:finance.label',
-    allowedRoles: ADMIN_ONLY_ROLES,
+    allowedRoles: ['admin', 'accountant'] as const satisfies readonly UserRole[],
   },
   setup: {
     id: 'setup',

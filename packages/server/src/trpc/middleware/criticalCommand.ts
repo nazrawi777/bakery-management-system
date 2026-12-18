@@ -20,7 +20,12 @@
  * @module trpc/middleware/criticalCommand
  */
 
-import { ADMIN_ONLY_ROLES, MANAGER_OR_ADMIN_ROLES, SALES_ROLES } from '@puntovivo/shared/roles';
+import {
+  ADMIN_ONLY_ROLES,
+  MANAGER_OR_ADMIN_ROLES,
+  PRODUCTION_ROLES,
+  SALES_ROLES,
+} from '@puntovivo/shared/roles';
 import { commandEnvelope } from './commandEnvelope.js';
 import type { ModuleId } from '../../services/modules/manifest.js';
 import { createModuleGuard } from './modules.js';
@@ -73,6 +78,15 @@ export const criticalCommandCashierManagerOrAdminProcedure = tenantProcedure
     createRoleGuard(
       SALES_ROLES,
       'Only cashiers, managers, and administrators can perform this action'
+    )
+  )
+  .use(commandEnvelope);
+
+export const criticalCommandProductionProcedure = tenantProcedure
+  .use(
+    createRoleGuard(
+      PRODUCTION_ROLES,
+      'Only factory staff, managers, and administrators can perform this action'
     )
   )
   .use(commandEnvelope);

@@ -16,8 +16,11 @@ import {
 } from '../../services/inventory-transformations/index.js';
 import { router } from '../init.js';
 import { asCriticalCommandContext } from '../middleware/commandEnvelope.js';
-import { criticalCommandManagerOrAdminProcedure } from '../middleware/criticalCommand.js';
-import { managerOrAdminProcedure } from '../middleware/roles.js';
+import {
+  criticalCommandManagerOrAdminProcedure,
+  criticalCommandProductionProcedure,
+} from '../middleware/criticalCommand.js';
+import { managerOrAdminProcedure, productionProcedure } from '../middleware/roles.js';
 import { ensureTenantSite } from '../middleware/tenantSite.js';
 import {
   createTransformationRecipeInput,
@@ -67,11 +70,34 @@ export const inventoryTransformationsRouter = router({
     .input(updateTransformationRecipeInput)
     .mutation(({ ctx, input }) => updateTransformationRecipe(asCriticalCommandContext(ctx), input)),
 
-  list: managerOrAdminProcedure
+  list: productionProcedure
     .input(listInventoryTransformationsInput)
     .query(async ({ ctx, input }) => {
       if (input.siteId) await ensureTenantSite(ctx.db, ctx.tenantId, input.siteId);
-      return listInventoryTransformationRecords(ctx.db, ctx.tenantId, input);
+      const result = listInventoryTransformationRecords(ctx.db, ctx.tenantId, input);
+      if (ctx.user?.role !== 'factory_staff') {
+        return result;
+      }
+      return {
+        items: result.items.map(item => ({
+          id: item.id,
+          siteId: item.siteId,
+          siteName: item.siteName,
+          recipeId: item.recipeId,
+          name: item.recipeNameSnapshot,
+          kind: item.kindSnapshot,
+          status: item.status,
+          executedBy: item.executedBy,
+          executedByName: item.executedByName,
+          voidedAt: item.voidedAt,
+          createdAt: item.createdAt,
+          inputCount: item.inputCount,
+          outputCount: item.outputCount,
+        })),
+        page: result.page,
+        perPage: result.perPage,
+        pages: result.totalPages,
+      };
     }),
 
   getById: managerOrAdminProcedure
@@ -82,11 +108,11 @@ export const inventoryTransformationsRouter = router({
       return transformation;
     }),
 
-  execute: criticalCommandManagerOrAdminProcedure
+  execute: criticalCommandProductionProcedure
     .input(executeInventoryTransformationInput)
     .mutation(async ({ ctx, input }) => {
       const clock = await resolveTenantBusinessClock(ctx.db, ctx.tenantId);
-      return executeInventoryTransformation(
+      const result = await executeInventoryTransformation(
         {
           ...asCriticalCommandContext(ctx),
           nowIso: clock.nowIso,
@@ -97,6 +123,43 @@ export const inventoryTransformationsRouter = router({
         },
         input
       );
+      if (ctx.user?.role !== 'factory_staff') {
+        return result;
+      }
+      return {
+        id: result.id,
+        siteId: result.siteId,
+        recipeId: result.recipeId,
+        name: result.recipeNameSnapshot,
+        status: result.status,
+        createdAt: result.createdAt,
+        inputs: result.inputs.map(line => ({
+          id: line.id,
+          productId: line.productId,
+          name: line.productName,
+          sku: line.productSku,
+          quantity: line.baseQuantity,
+          lot: line.lotNumber ?? line.lotId,
+          expiry: line.expiresAt,
+          status: line.sourceStatus,
+        })),
+        outputs: result.outputs.map(line => ({
+          id: line.id,
+          productId: line.productId,
+          name: line.productName,
+          sku: line.productSku,
+          quantity: line.baseQuantity,
+          lot: line.lotNumber ?? line.lotId,
+          expiry: line.expiresAt,
+          role: line.role,
+        })),
+        waste: result.waste.map(line => ({
+          id: line.id,
+          transformationInputId: line.transformationInputId,
+          quantity: line.baseQuantity,
+          reason: line.reason,
+        })),
+      };
     }),
 
   void: criticalCommandManagerOrAdminProcedure

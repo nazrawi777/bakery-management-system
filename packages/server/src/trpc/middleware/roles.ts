@@ -1,9 +1,13 @@
 import { TRPCError } from '@trpc/server';
 import {
+  ACCOUNTING_READ_ROLES,
   ADMIN_ONLY_ROLES,
   DASHBOARD_ROLES,
   MANAGER_OR_ADMIN_ROLES,
+  PRODUCTION_ROLES,
   SALES_ROLES,
+  STOCK_VIEW_ROLES,
+  TAX_READ_ROLES,
   type UserRole,
 } from '@puntovivo/shared/roles';
 import { middleware } from '../init.js';
@@ -54,5 +58,40 @@ export const cashierManagerOrAdminProcedure = tenantProcedure.use(
   createRoleGuard(
     SALES_ROLES,
     'Only cashiers, managers, and administrators can perform this action'
+  )
+);
+
+export const productionProcedure = tenantProcedure.use(
+  createRoleGuard(
+    PRODUCTION_ROLES,
+    'Only factory staff, managers, and administrators can perform this action'
+  )
+);
+
+export const stockViewProcedure = tenantProcedure.use(
+  createRoleGuard(
+    STOCK_VIEW_ROLES,
+    'Only factory staff, managers, and administrators can view stock'
+  )
+);
+
+export const accountingReadProcedure = tenantProcedure.use(
+  createRoleGuard(
+    ACCOUNTING_READ_ROLES,
+    'Only accountants, managers, and administrators can view accounting and financial reports'
+  )
+);
+
+export const accountantOrAdminReadProcedure = tenantProcedure.use(
+  createRoleGuard(
+    ['admin', 'accountant'],
+    'Only administrators and accountants can view accounting reports'
+  )
+);
+
+export const taxReadProcedure = tenantProcedure.use(
+  createRoleGuard(
+    TAX_READ_ROLES,
+    'Only authorized staff can view tax rates'
   )
 );

@@ -62,11 +62,13 @@ import {
 } from 'lucide-react';
 import type { UserRole } from '@/types';
 import {
+  accountantOrAdminRoles,
   allRoles,
   adminOnlyRoles,
   dashboardRoles,
   managerOrAdminRoles,
   salesRoles,
+  stockViewRoles,
 } from '@/features/auth/roleAccess';
 import type { ClientModuleId } from '@/features/modules';
 
@@ -354,14 +356,14 @@ export const WORKSPACES: readonly Workspace[] = [
     id: 'inventory',
     labelKey: 'inventory.label',
     icon: Warehouse,
-    allowedRoles: managerOrAdminRoles,
+    allowedRoles: stockViewRoles,
     defaultRoute: '/inventory',
     items: [
       {
         nameKey: 'items.inventory',
         href: '/inventory',
         icon: Warehouse,
-        allowedRoles: managerOrAdminRoles,
+        allowedRoles: stockViewRoles,
       },
     ],
   },
@@ -451,7 +453,7 @@ export const WORKSPACES: readonly Workspace[] = [
     id: 'finance',
     labelKey: 'finance.label',
     icon: HandCoins,
-    allowedRoles: adminOnlyRoles,
+    allowedRoles: accountantOrAdminRoles,
     // workspace landing route. Header click navigates here.
     defaultRoute: '/finance',
     directoryGroups: [
@@ -478,14 +480,14 @@ export const WORKSPACES: readonly Workspace[] = [
         nameKey: 'items.profitability',
         href: '/profitability',
         icon: BadgePercent,
-        allowedRoles: adminOnlyRoles,
+        allowedRoles: accountantOrAdminRoles,
         directoryGroup: 'control',
       },
       {
         nameKey: 'items.accountingExport',
         href: '/accounting-export',
         icon: BookOpenCheck,
-        allowedRoles: adminOnlyRoles,
+        allowedRoles: accountantOrAdminRoles,
         directoryGroup: 'control',
       },
       {

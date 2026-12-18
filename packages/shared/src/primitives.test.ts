@@ -2,10 +2,14 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { roundMoney } from './money.ts';
 import {
+  ACCOUNTING_READ_ROLES,
   ADMIN_ONLY_ROLES,
   DASHBOARD_ROLES,
   MANAGER_OR_ADMIN_ROLES,
+  PRODUCTION_ROLES,
   SALES_ROLES,
+  STOCK_VIEW_ROLES,
+  TAX_READ_ROLES,
   USER_ROLES,
 } from './roles.ts';
 import { formatQuantity, normalizedQuantity, roundQuantity } from './unit-math.ts';
@@ -95,16 +99,44 @@ describe('shared unit contract', () => {
 
 describe('shared role contract', () => {
   it('publishes the complete stable role catalogue', () => {
-    assert.deepEqual(USER_ROLES, ['admin', 'manager', 'cashier', 'viewer']);
+    assert.deepEqual(USER_ROLES, [
+      'admin',
+      'manager',
+      'shop_supervisor',
+      'factory_staff',
+      'cashier',
+      'accountant',
+      'viewer',
+    ]);
   });
 
   it('publishes the canonical permission groups', () => {
     assert.deepEqual(ADMIN_ONLY_ROLES, ['admin']);
-    assert.deepEqual(MANAGER_OR_ADMIN_ROLES, ['admin', 'manager']);
-    assert.deepEqual(SALES_ROLES, ['admin', 'manager', 'cashier']);
-    assert.deepEqual(DASHBOARD_ROLES, ['admin', 'manager', 'viewer']);
+    assert.deepEqual(MANAGER_OR_ADMIN_ROLES, ['admin', 'manager', 'shop_supervisor']);
+    assert.deepEqual(SALES_ROLES, ['admin', 'manager', 'shop_supervisor', 'cashier']);
+    assert.deepEqual(DASHBOARD_ROLES, ['admin', 'manager', 'shop_supervisor', 'viewer']);
+    assert.deepEqual(PRODUCTION_ROLES, ['admin', 'manager', 'shop_supervisor', 'factory_staff']);
+    assert.deepEqual(STOCK_VIEW_ROLES, ['admin', 'manager', 'shop_supervisor', 'factory_staff']);
+    assert.deepEqual(ACCOUNTING_READ_ROLES, ['admin', 'manager', 'shop_supervisor', 'accountant']);
+    assert.deepEqual(TAX_READ_ROLES, [
+      'admin',
+      'manager',
+      'shop_supervisor',
+      'cashier',
+      'accountant',
+      'viewer',
+    ]);
 
-    for (const group of [ADMIN_ONLY_ROLES, MANAGER_OR_ADMIN_ROLES, SALES_ROLES, DASHBOARD_ROLES]) {
+    for (const group of [
+      ADMIN_ONLY_ROLES,
+      MANAGER_OR_ADMIN_ROLES,
+      SALES_ROLES,
+      DASHBOARD_ROLES,
+      PRODUCTION_ROLES,
+      STOCK_VIEW_ROLES,
+      ACCOUNTING_READ_ROLES,
+      TAX_READ_ROLES,
+    ]) {
       assert.equal(
         group.every(role => USER_ROLES.includes(role)),
         true

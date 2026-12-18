@@ -12,7 +12,7 @@ import { TRPCError } from '@trpc/server';
 import { and, desc, eq, gt, gte, like, lte, or, sql } from 'drizzle-orm';
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 
-import { managerOrAdminProcedure } from '../../middleware/roles.js';
+import { managerOrAdminProcedure, stockViewProcedure } from '../../middleware/roles.js';
 import { ensureTenantSite } from '../../middleware/tenantSite.js';
 import {
   categories,
@@ -444,7 +444,7 @@ export const inventoryQueryProcedures = {
   /**
    * List current stock balances with valuation and low-stock metadata.
    */
-  listStock: managerOrAdminProcedure.input(listStockInput).query(async ({ ctx, input }) => {
+  listStock: stockViewProcedure.input(listStockInput).query(async ({ ctx, input }) => {
     const { page, perPage, search, categoryId, lowStockOnly } = input;
     const offset = (page - 1) * perPage;
     // Legacy fractional valuations must use the same per-product money amount
@@ -519,6 +519,25 @@ export const inventoryQueryProcedures = {
     ]);
 
     const totalItems = countResult?.count ?? 0;
+    if (ctx.user?.role === 'factory_staff') {
+      return {
+        items: rawItems.map(item => ({
+          id: item.id,
+          name: item.name,
+          sku: item.sku,
+          categoryName: item.categoryName,
+          quantity: item.stock,
+          minStock: item.minStock,
+          status: item.isLowStock ? 'low' : 'ok',
+          updatedAt: item.updatedAt,
+        })),
+        page,
+        perPage,
+        itemCount: totalItems,
+        pageCount: Math.ceil(totalItems / perPage),
+      };
+    }
+
     const items = rawItems.map(item => ({
       ...item,
       inventoryValue: roundMoney(item.inventoryValue),
@@ -572,7 +591,7 @@ export const inventoryQueryProcedures = {
    * is the single source of truth; opening quantities come from the mutation
    * paths, and the tenant-wide total is derived as Σ(on_hand) on read.
    */
-  listBalancesBySite: managerOrAdminProcedure
+  listBalancesBySite: stockViewProcedure
     .input(listBalancesBySiteInput)
     .query(async ({ ctx, input }) => {
       await ensureTenantSite(ctx.db, ctx.tenantId, input.siteId);
@@ -584,6 +603,19 @@ export const inventoryQueryProcedures = {
         listInventoryBalancesBySite(ctx.db, ctx.tenantId, input.siteId),
         summarizeInventoryBalances(ctx.db, ctx.tenantId, input.siteId),
       ]);
+
+      if (ctx.user?.role === 'factory_staff') {
+        return {
+          items: items.map(item => ({
+            id: item.productId,
+            name: item.productName,
+            sku: item.productSku,
+            quantity: item.onHand,
+            status: item.isLowStock ? 'low' : 'ok',
+          })),
+          siteId: input.siteId,
+        };
+      }
 
       return { items, summary, siteId: input.siteId };
     }),
@@ -605,11 +637,12 @@ export const inventoryQueryProcedures = {
   /**
    * Get current stock level for a product
    */
-  productStock: managerOrAdminProcedure.input(productStockInput).query(async ({ ctx, input }) => {
+  productStock: stockViewProcedure.input(productStockInput).query(async ({ ctx, input }) => {
     const product = await ctx.db
       .select({
         id: products.id,
         name: products.name,
+        sku: products.sku,
         stock: productStockTotalSql,
         minStock: products.minStock,
       })
@@ -619,6 +652,17 @@ export const inventoryQueryProcedures = {
 
     if (!product) {
       throw new TRPCError({ code: 'NOT_FOUND', message: 'Product not found' });
+    }
+
+    if (ctx.user?.role === 'factory_staff') {
+      return {
+        productId: product.id,
+        name: product.name,
+        sku: product.sku,
+        quantity: product.stock,
+        minStock: product.minStock,
+        status: product.stock <= product.minStock ? 'low' : 'ok',
+      };
     }
 
     return {

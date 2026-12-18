@@ -12,7 +12,7 @@ import {
 import { router } from '../../init.js';
 import { asCriticalCommandContext } from '../../middleware/commandEnvelope.js';
 import { criticalCommandManagerOrAdminProcedure } from '../../middleware/criticalCommand.js';
-import { managerOrAdminProcedure } from '../../middleware/roles.js';
+import { accountingReadProcedure } from '../../middleware/roles.js';
 import {
   comprehensiveDayCloseReportOutput,
   dayCloseChecklistOutput,
@@ -23,7 +23,7 @@ import {
 } from '../../schemas/reports.js';
 
 export const dayCloseReportsRouter = router({
-  preview: managerOrAdminProcedure
+  preview: accountingReadProcedure
     .input(dayClosePreviewInput)
     .output(comprehensiveDayCloseReportOutput)
     .query(({ ctx, input }) =>
@@ -33,13 +33,13 @@ export const dayCloseReportsRouter = router({
       })
     ),
   /** Registers and parked sales behind the guided close, row by row. */
-  checklist: managerOrAdminProcedure
+  checklist: accountingReadProcedure
     .input(dayClosePreviewInput)
     .output(dayCloseChecklistOutput)
     .query(({ ctx, input }) =>
       computeDayCloseChecklist(ctx.db, { tenantId: ctx.tenantId, date: input.date })
     ),
-  signoff: managerOrAdminProcedure
+  signoff: accountingReadProcedure
     .input(dayClosePreviewInput)
     .output(dayCloseSignoffOutput.nullable())
     .query(({ ctx, input }) => getDayCloseSignoff(ctx.db, ctx.tenantId, input.date)),
@@ -49,7 +49,7 @@ export const dayCloseReportsRouter = router({
    * phone on a weak connection should not pull the payments, cash and
    * fiscal blocks to render one line.
    */
-  signoffMetadata: managerOrAdminProcedure
+  signoffMetadata: accountingReadProcedure
     .input(dayClosePreviewInput)
     .output(dayCloseSignoffMetadataOutput.nullable())
     .query(({ ctx, input }) => getDayCloseSignoffMetadata(ctx.db, ctx.tenantId, input.date)),

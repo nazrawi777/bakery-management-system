@@ -28,10 +28,14 @@ export {
   type CheckoutApprovalPayment,
 } from './checkout-approval.js';
 export {
+  ACCOUNTING_READ_ROLES,
   ADMIN_ONLY_ROLES,
   DASHBOARD_ROLES,
   MANAGER_OR_ADMIN_ROLES,
+  PRODUCTION_ROLES,
   SALES_ROLES,
+  STOCK_VIEW_ROLES,
+  TAX_READ_ROLES,
   USER_ROLES,
   type UserRole,
 } from './roles.js';
