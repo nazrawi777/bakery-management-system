@@ -18,7 +18,7 @@ import { nanoid } from 'nanoid';
 import { router } from '../init.js';
 import { tenantProcedure } from '../middleware/tenant.js';
 import { adminProcedure } from '../middleware/roles.js';
-import { ensureTenantSite } from '../middleware/tenantSite.js';
+import { ensureTenantSite, listAssignedSiteIdsForUser } from '../middleware/tenantSite.js';
 import { companies, locationXSite, locations, sequentials, sites } from '../../db/schema.js';
 import { enqueueSync } from '../../services/sync/enqueue.js';
 import {
@@ -44,6 +44,17 @@ export const sitesRouter = router({
       conditions.push(eq(sites.isActive, input.isActive));
     } else if (!input?.includeInactive) {
       conditions.push(eq(sites.isActive, true));
+    }
+
+    if (ctx.user && ctx.user.role !== 'admin') {
+      const assignedSiteIds = await listAssignedSiteIdsForUser(ctx.db, {
+        tenantId: ctx.tenantId,
+        userId: ctx.user.id,
+      });
+      if (assignedSiteIds.length === 0) {
+        return { items: [], activeSiteId: ctx.siteId };
+      }
+      conditions.push(inArray(sites.id, assignedSiteIds));
     }
 
     const items = await ctx.db

@@ -11,6 +11,7 @@ import { sites } from '../db/schema.js';
 import { verifyAccessToken } from '../security/authTokens.js';
 import type { AuthMethod } from '../security/authTokens.js';
 import type { UserRole } from '@puntovivo/shared/roles';
+import { resolveAssignedSiteForUser } from './middleware/tenantSite.js';
 
 export interface Context {
   req: FastifyRequest;
@@ -72,7 +73,14 @@ export async function createContext({
   if (tenantId) {
     const requestedSiteId = getHeaderValue(req.headers['x-site-id']);
 
-    if (requestedSiteId) {
+    if (user && user.role !== 'admin') {
+      siteId = await resolveAssignedSiteForUser(req.server.db, {
+        tenantId,
+        userId: user.id,
+        requestedSiteId,
+        nowIso: new Date().toISOString(),
+      });
+    } else if (requestedSiteId) {
       const requestedSite = await req.server.db
         .select({ id: sites.id })
         .from(sites)

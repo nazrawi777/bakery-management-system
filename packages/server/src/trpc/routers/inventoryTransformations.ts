@@ -21,7 +21,7 @@ import {
   criticalCommandProductionProcedure,
 } from '../middleware/criticalCommand.js';
 import { managerOrAdminProcedure, productionProcedure } from '../middleware/roles.js';
-import { ensureTenantSite } from '../middleware/tenantSite.js';
+import { ensureUserSiteAccess } from '../middleware/tenantSite.js';
 import {
   createTransformationRecipeInput,
   executeInventoryTransformationInput,
@@ -47,7 +47,14 @@ export const inventoryTransformationsRouter = router({
   listRecipes: managerOrAdminProcedure
     .input(listTransformationRecipesInput)
     .query(async ({ ctx, input }) => {
-      if (input?.siteId) await ensureTenantSite(ctx.db, ctx.tenantId, input.siteId);
+      if (input?.siteId) {
+        await ensureUserSiteAccess(ctx.db, {
+          tenantId: ctx.tenantId,
+          userId: ctx.user!.id,
+          role: ctx.user!.role,
+          siteId: input.siteId,
+        });
+      }
       return listTransformationRecipeRecords(ctx.db, ctx.tenantId, {
         ...(input?.siteId ? { siteId: input.siteId } : {}),
         ...(input?.q ? { q: input.q } : {}),
@@ -73,7 +80,14 @@ export const inventoryTransformationsRouter = router({
   list: productionProcedure
     .input(listInventoryTransformationsInput)
     .query(async ({ ctx, input }) => {
-      if (input.siteId) await ensureTenantSite(ctx.db, ctx.tenantId, input.siteId);
+      if (input.siteId) {
+        await ensureUserSiteAccess(ctx.db, {
+          tenantId: ctx.tenantId,
+          userId: ctx.user!.id,
+          role: ctx.user!.role,
+          siteId: input.siteId,
+        });
+      }
       const result = listInventoryTransformationRecords(ctx.db, ctx.tenantId, input);
       if (ctx.user?.role !== 'factory_staff') {
         return result;

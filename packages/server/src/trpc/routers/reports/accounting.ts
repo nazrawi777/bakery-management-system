@@ -49,7 +49,7 @@ import {
   calendarDayInTimeZone,
   resolveUtcDayWindow,
 } from '../../../services/reports/day-window.js';
-import { ensureTenantSite } from '../../middleware/tenantSite.js';
+import { ensureTenantSite, ensureUserSiteAccess } from '../../middleware/tenantSite.js';
 import {
   ACCOUNTING_EXPORT_SETTINGS_VERSION,
   ACCOUNTING_PUC_DEFAULTS_VERSION,
@@ -208,7 +208,12 @@ export const accountingReportsRouter = router({
 
   vouchers: accountantOrAdminReadProcedure.input(accountingVouchersInput).query(async ({ ctx, input }) => {
     if (input.siteId) {
-      await ensureTenantSite(ctx.db, ctx.tenantId, input.siteId);
+      await ensureUserSiteAccess(ctx.db, {
+        tenantId: ctx.tenantId,
+        userId: ctx.user!.id,
+        role: ctx.user!.role,
+        siteId: input.siteId,
+      });
     }
 
     // Tenant-local calendar days → half-open UTC window, the same

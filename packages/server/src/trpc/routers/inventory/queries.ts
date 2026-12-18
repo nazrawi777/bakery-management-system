@@ -13,7 +13,7 @@ import { and, desc, eq, gt, gte, like, lte, or, sql } from 'drizzle-orm';
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 import { managerOrAdminProcedure, stockViewProcedure } from '../../middleware/roles.js';
-import { ensureTenantSite } from '../../middleware/tenantSite.js';
+import { ensureUserSiteAccess } from '../../middleware/tenantSite.js';
 import {
   categories,
   initialInventory,
@@ -70,7 +70,14 @@ export const inventoryQueryProcedures = {
     .query(async ({ ctx, input }) => {
       const { page, perPage, siteId, status } = input;
       const offset = (page - 1) * perPage;
-      if (siteId) await ensureTenantSite(ctx.db, ctx.tenantId, siteId);
+      if (siteId) {
+        await ensureUserSiteAccess(ctx.db, {
+          tenantId: ctx.tenantId,
+          userId: ctx.user!.id,
+          role: ctx.user!.role,
+          siteId,
+        });
+      }
 
       const conditions = [eq(inventoryCountSessions.tenantId, ctx.tenantId)];
       if (siteId) conditions.push(eq(inventoryCountSessions.siteId, siteId));
@@ -156,7 +163,12 @@ export const inventoryQueryProcedures = {
   listReplenishmentSuggestions: managerOrAdminProcedure
     .input(listReplenishmentSuggestionsInput)
     .query(async ({ ctx, input }) => {
-      await ensureTenantSite(ctx.db, ctx.tenantId, input.siteId);
+      await ensureUserSiteAccess(ctx.db, {
+        tenantId: ctx.tenantId,
+        userId: ctx.user!.id,
+        role: ctx.user!.role,
+        siteId: input.siteId,
+      });
       const { page, perPage, search } = input;
       const offset = (page - 1) * perPage;
       const onHandSql = sql<number>`coalesce(${inventoryBalances.onHand}, 0)`;
@@ -377,7 +389,12 @@ export const inventoryQueryProcedures = {
     const offset = (page - 1) * perPage;
 
     if (siteId) {
-      await ensureTenantSite(ctx.db, ctx.tenantId, siteId);
+      await ensureUserSiteAccess(ctx.db, {
+        tenantId: ctx.tenantId,
+        userId: ctx.user!.id,
+        role: ctx.user!.role,
+        siteId,
+      });
     }
 
     const conditions = [eq(inventoryMovements.tenantId, ctx.tenantId)];
@@ -594,7 +611,12 @@ export const inventoryQueryProcedures = {
   listBalancesBySite: stockViewProcedure
     .input(listBalancesBySiteInput)
     .query(async ({ ctx, input }) => {
-      await ensureTenantSite(ctx.db, ctx.tenantId, input.siteId);
+      await ensureUserSiteAccess(ctx.db, {
+        tenantId: ctx.tenantId,
+        userId: ctx.user!.id,
+        role: ctx.user!.role,
+        siteId: input.siteId,
+      });
 
       // Seed exactly once — both read helpers below are pure selects.
       ensureInventoryBalancesForSite(ctx.db, ctx.tenantId, input.siteId);
@@ -628,7 +650,12 @@ export const inventoryQueryProcedures = {
   listCountableProducts: managerOrAdminProcedure
     .input(listCountableProductsInput)
     .query(async ({ ctx, input }) => {
-      await ensureTenantSite(ctx.db, ctx.tenantId, input.siteId);
+      await ensureUserSiteAccess(ctx.db, {
+        tenantId: ctx.tenantId,
+        userId: ctx.user!.id,
+        role: ctx.user!.role,
+        siteId: input.siteId,
+      });
       ensureInventoryBalancesForSite(ctx.db, ctx.tenantId, input.siteId);
       const items = await listCountableProductsBySite(ctx.db, ctx.tenantId, input.siteId);
       return { items, siteId: input.siteId };
