@@ -19,6 +19,7 @@ export const createUserInput = z
     password: passwordInputSchema,
     role: userRoleEnum,
     isActive: z.boolean().default(true),
+    siteIds: z.array(z.string().min(1)).optional(),
   })
   .strict();
 
@@ -44,6 +45,28 @@ export const setUserStaffPinInput = z
     id: z.string().min(1, 'ID is required'),
     /** Null explicitly clears the enrolled PIN. */
     pin: staffPinSchema.nullable(),
+  })
+  .strict();
+
+export const shopAssignmentsInput = z
+  .object({
+    userId: z.string().min(1).optional(),
+  })
+  .strict()
+  .optional();
+
+export const assignShopInput = z
+  .object({
+    userId: z.string().min(1, 'User ID is required'),
+    siteId: z.string().min(1, 'Site ID is required'),
+    expiresAt: z.string().datetime().nullable().optional(),
+  })
+  .strict();
+
+export const revokeShopInput = z
+  .object({
+    userId: z.string().min(1, 'User ID is required'),
+    siteId: z.string().min(1, 'Site ID is required'),
   })
   .strict();
 

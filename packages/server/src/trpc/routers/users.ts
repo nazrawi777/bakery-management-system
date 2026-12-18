@@ -1,17 +1,20 @@
 import { TRPCError } from '@trpc/server';
-import { and, eq, like, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, like, or, sql } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { router } from '../init.js';
 import { adminProcedure } from '../middleware/roles.js';
 import { criticalCommandAdminProcedure } from '../middleware/criticalCommand.js';
-import { users } from '../../db/schema.js';
+import { sites, userSiteAssignments, users } from '../../db/schema.js';
 import { enqueueSync } from '../../services/sync/enqueue.js';
 import { clearRefreshCookie } from '../../security/authTokens.js';
 import {
+  assignShopInput,
   createUserInput,
   listUsersInput,
   resetUserPasswordInput,
+  revokeShopInput,
   setUserStaffPinInput,
+  shopAssignmentsInput,
   updateUserInput,
 } from '../schemas/users.js';
 import { writeAuditLog } from '../../services/audit-logs.js';
@@ -98,6 +101,18 @@ export const usersRouter = router({
         });
       }
 
+      const requestedSiteIds = Array.from(new Set(input.siteIds ?? []));
+      if (requestedSiteIds.length > 0) {
+        const tenantSites = await ctx.db
+          .select({ id: sites.id })
+          .from(sites)
+          .where(and(eq(sites.tenantId, ctx.tenantId), inArray(sites.id, requestedSiteIds)))
+          .all();
+        if (tenantSites.length !== requestedSiteIds.length) {
+          throw new TRPCError({ code: 'NOT_FOUND', message: 'Site not found' });
+        }
+      }
+
       const now = new Date().toISOString();
       const id = nanoid();
       // Must hash BEFORE the sync transaction — better-sqlite3 transactions
@@ -128,6 +143,33 @@ export const usersRouter = router({
           mustChange: policy.requireChangeAfterAdminSet,
         });
 
+        for (const siteId of requestedSiteIds) {
+          const assignmentId = nanoid();
+          tx.insert(userSiteAssignments)
+            .values({
+              id: assignmentId,
+              tenantId: ctx.tenantId,
+              userId: id,
+              siteId,
+              isActive: true,
+              grantedBy: actorId,
+              grantedAt: now,
+              expiresAt: null,
+            })
+            .run();
+          writeAuditLog({
+            tx,
+            tenantId: ctx.tenantId,
+            actorId,
+            action: 'user.site.assign',
+            resourceType: 'user_site_assignment',
+            resourceId: assignmentId,
+            before: null,
+            after: { userId: id, siteId, isActive: true, expiresAt: null },
+            metadata: { targetRole: input.role },
+          });
+        }
+
         // New-account snapshot — PII stays in `after` only because `before`
         // is null for a create. Password hash is intentionally never recorded.
         writeAuditLog({
@@ -143,6 +185,7 @@ export const usersRouter = router({
             name: input.name,
             role: input.role,
             isActive: input.isActive,
+            ...(requestedSiteIds.length > 0 ? { siteIds: requestedSiteIds } : {}),
           },
           metadata: null,
         });
@@ -403,5 +446,188 @@ export const usersRouter = router({
       });
 
       return { success: true, id: input.id, hasPin: willBeConfigured };
+    }),
+
+  shopAssignments: adminProcedure.input(shopAssignmentsInput).query(async ({ ctx, input }) => {
+    const conditions = [eq(userSiteAssignments.tenantId, ctx.tenantId)];
+    if (input?.userId) {
+      conditions.push(eq(userSiteAssignments.userId, input.userId));
+    }
+
+    const items = await ctx.db
+      .select({
+        id: userSiteAssignments.id,
+        userId: userSiteAssignments.userId,
+        siteId: userSiteAssignments.siteId,
+        siteName: sites.name,
+        isActive: userSiteAssignments.isActive,
+        grantedBy: userSiteAssignments.grantedBy,
+        grantedAt: userSiteAssignments.grantedAt,
+        expiresAt: userSiteAssignments.expiresAt,
+      })
+      .from(userSiteAssignments)
+      .innerJoin(
+        sites,
+        and(eq(userSiteAssignments.siteId, sites.id), eq(sites.tenantId, ctx.tenantId))
+      )
+      .where(and(...conditions))
+      .orderBy(asc(sites.name))
+      .all();
+
+    return { items };
+  }),
+
+  assignShop: criticalCommandAdminProcedure
+    .input(assignShopInput)
+    .mutation(async ({ ctx, input }) => {
+      const targetUser = await ctx.db
+        .select({ id: users.id, role: users.role })
+        .from(users)
+        .where(and(eq(users.id, input.userId), eq(users.tenantId, ctx.tenantId)))
+        .get();
+      if (!targetUser) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'User not found' });
+      }
+
+      const targetSite = await ctx.db
+        .select({ id: sites.id, name: sites.name })
+        .from(sites)
+        .where(and(eq(sites.id, input.siteId), eq(sites.tenantId, ctx.tenantId)))
+        .get();
+      if (!targetSite) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Site not found' });
+      }
+
+      const now = new Date().toISOString();
+      const expiresAt = input.expiresAt ?? null;
+      const actorId = ctx.user!.id;
+
+      const assignmentId = ctx.db.transaction(tx => {
+        const existing = tx
+          .select()
+          .from(userSiteAssignments)
+          .where(
+            and(
+              eq(userSiteAssignments.tenantId, ctx.tenantId),
+              eq(userSiteAssignments.userId, input.userId),
+              eq(userSiteAssignments.siteId, input.siteId)
+            )
+          )
+          .get();
+
+        const id = existing?.id ?? nanoid();
+        if (existing) {
+          tx.update(userSiteAssignments)
+            .set({
+              isActive: true,
+              grantedBy: actorId,
+              grantedAt: now,
+              expiresAt,
+            })
+            .where(eq(userSiteAssignments.id, existing.id))
+            .run();
+        } else {
+          tx.insert(userSiteAssignments)
+            .values({
+              id,
+              tenantId: ctx.tenantId,
+              userId: input.userId,
+              siteId: input.siteId,
+              isActive: true,
+              grantedBy: actorId,
+              grantedAt: now,
+              expiresAt,
+            })
+            .run();
+        }
+
+        writeAuditLog({
+          tx,
+          tenantId: ctx.tenantId,
+          actorId,
+          action: 'user.site.assign',
+          resourceType: 'user_site_assignment',
+          resourceId: id,
+          before: existing
+            ? { isActive: existing.isActive, expiresAt: existing.expiresAt }
+            : null,
+          after: { userId: input.userId, siteId: input.siteId, isActive: true, expiresAt },
+          metadata: { targetRole: targetUser.role },
+        });
+
+        return id;
+      });
+
+      return {
+        id: assignmentId,
+        userId: input.userId,
+        siteId: input.siteId,
+        siteName: targetSite.name,
+        isActive: true,
+        grantedBy: actorId,
+        grantedAt: now,
+        expiresAt,
+      };
+    }),
+
+  revokeShop: criticalCommandAdminProcedure
+    .input(revokeShopInput)
+    .mutation(async ({ ctx, input }) => {
+      const targetUser = await ctx.db
+        .select({ id: users.id, role: users.role })
+        .from(users)
+        .where(and(eq(users.id, input.userId), eq(users.tenantId, ctx.tenantId)))
+        .get();
+      if (!targetUser) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'User not found' });
+      }
+
+      const targetSite = await ctx.db
+        .select({ id: sites.id })
+        .from(sites)
+        .where(and(eq(sites.id, input.siteId), eq(sites.tenantId, ctx.tenantId)))
+        .get();
+      if (!targetSite) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Site not found' });
+      }
+
+      const actorId = ctx.user!.id;
+
+      ctx.db.transaction(tx => {
+        const existing = tx
+          .select()
+          .from(userSiteAssignments)
+          .where(
+            and(
+              eq(userSiteAssignments.tenantId, ctx.tenantId),
+              eq(userSiteAssignments.userId, input.userId),
+              eq(userSiteAssignments.siteId, input.siteId)
+            )
+          )
+          .get();
+
+        if (!existing) {
+          throw new TRPCError({ code: 'NOT_FOUND', message: 'Shop assignment not found' });
+        }
+
+        tx.update(userSiteAssignments)
+          .set({ isActive: false })
+          .where(eq(userSiteAssignments.id, existing.id))
+          .run();
+
+        writeAuditLog({
+          tx,
+          tenantId: ctx.tenantId,
+          actorId,
+          action: 'user.site.revoke',
+          resourceType: 'user_site_assignment',
+          resourceId: existing.id,
+          before: { isActive: existing.isActive, expiresAt: existing.expiresAt },
+          after: { userId: input.userId, siteId: input.siteId, isActive: false },
+          metadata: { targetRole: targetUser.role },
+        });
+      });
+
+      return { success: true, userId: input.userId, siteId: input.siteId };
     }),
 });
