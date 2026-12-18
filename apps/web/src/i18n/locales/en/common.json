@@ -119,7 +119,10 @@
     "roles": {
       "admin": "Admin",
       "manager": "Manager",
+      "shop_supervisor": "Shop Supervisor",
+      "factory_staff": "Factory Staff",
       "cashier": "Cashier",
+      "accountant": "Accountant",
       "viewer": "Viewer"
     },
     "cashierPace": {
@@ -203,6 +206,7 @@
   },
   "loadingSites": "Loading sites...",
   "selectSite": "Select a site",
+  "noShopAssigned": "No shop assigned, ask the owner",
   "quickSearch": "What do you want to do?",
   "quickSearchAria": "{{label}}: open task and product search",
   "toolbar": {

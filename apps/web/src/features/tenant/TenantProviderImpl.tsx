@@ -43,6 +43,14 @@ export function TenantProvider({ children }: TenantProviderProps) {
     }
   }, [isForeignSiteList, refetchSites]);
   const isLoadingSites = sitesQuery.isLoading || isForeignSiteList;
+  const siteAccessError = useMemo(() => {
+    const err = sitesQuery.error as { data?: { code?: string }; message?: string } | null;
+    if (!err) return null;
+    if (err.data?.code === 'FORBIDDEN') {
+      return err.message || 'No shop assigned, ask the owner';
+    }
+    return null;
+  }, [sitesQuery.error]);
 
   // Site scoping rides on the `x-site-id` header, NOT on the React Query
   // keys — so a cached `sales.list`/`listDrafts`/etc. entry from the
@@ -90,9 +98,10 @@ export function TenantProvider({ children }: TenantProviderProps) {
       sites: tenantSites,
       currentSite,
       isLoadingSites,
+      siteAccessError,
       switchSite,
     }),
-    [tenant, tenantSites, currentSite, isLoadingSites, switchSite]
+    [tenant, tenantSites, currentSite, isLoadingSites, siteAccessError, switchSite]
   );
 
   return <TenantContext.Provider value={value}>{children}</TenantContext.Provider>;

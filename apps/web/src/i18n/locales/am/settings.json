@@ -1,0 +1,56 @@
+{
+  "users": {
+    "title": "ተጠቃሚዎች",
+    "description": "የተጠቃሚ መለያዎችን፣ ሚናዎችን እና የሱቅ ምደባዎችን ያስተዳድሩ።",
+    "add": "ተጠቃሚ ጨምር",
+    "actions": {
+      "edit": "{{name}}ን አርትዕ",
+      "resetPassword": "የ{{name}} የይለፍ ቃል ዳግም አስጀምር",
+      "managePin": "የ{{name}} የሰራተኛ ፒን አስተዳድር",
+      "manageShops": "የ{{name}} ሱቆችን አስተዳድር"
+    },
+    "roles": {
+      "admin": "ባለቤት (አስተዳዳሪ)",
+      "manager": "ሥራ አስኪያጅ",
+      "shop_supervisor": "የሱቅ ተቆጣጣሪ",
+      "factory_staff": "የፋብሪካ ሰራተኛ",
+      "cashier": "ገንዘብ ተቀባይ",
+      "accountant": "የሂሳብ ባለሙያ",
+      "viewer": "ተመልካች"
+    },
+    "permissions": {
+      "roleDescriptions": {
+        "admin": "ሙሉ የንግድ ቅንብር፣ የፋይናንስ ቁጥጥር፣ ሰራተኞች እና የዕለት ተዕለት ሥራዎች።",
+        "manager": "የዕለት ተዕለት ሥራዎች፣ ካታሎግ፣ ክምችት፣ ግዥ እና ደንበኞች።",
+        "shop_supervisor": "የሥራ አስኪያጅ መብቶች ለተመደቡ ሱቆች ብቻ።",
+        "factory_staff": "የምርት መዝገብ እና የክምችት እይታ ብቻ፣ ያለ ዋጋ ወይም ወጪ መረጃ።",
+        "cashier": "ሽያጭ እና የተፈቀዱ የመመዝገቢያ ስክሪኖች።",
+        "accountant": "ለፋይናንስ ሪፖርቶች፣ የሂሳብ መዝገብ እና የግብር መረጃ የማንበብ ብቻ መዳረሻ።",
+        "viewer": "ለዳሽቦርድ ማጠቃለያ የማንበብ ብቻ መዳረሻ።"
+      }
+    },
+    "form": {
+      "createTitle": "ተጠቃሚ ፍጠር",
+      "editTitle": "ተጠቃሚ አርትዕ",
+      "role": "ሚና",
+      "shops": "የተመደቡ ሱቆች",
+      "assignAllShops": "ሁሉንም ሱቆች መድብ",
+      "cancel": "ሰርዝ",
+      "create": "ተጠቃሚ ፍጠር",
+      "save": "ለውጦችን አስቀምጥ"
+    },
+    "shops": {
+      "title": "የ{{name}} የሱቅ ምደባዎች",
+      "shop": "ሱቅ",
+      "expiresAt": "የሚያበቃበት ጊዜ (አማራጭ)",
+      "assign": "መድብ",
+      "revoke": "ሰርዝ",
+      "empty": "እስካሁን የተመደበ ሱቅ የለም።",
+      "expiresLabel": "{{date}} ያበቃል",
+      "assignedToast": "ሱቅ ተመድቧል",
+      "assignError": "ሱቅ መመደብ አልተቻለም",
+      "revokedToast": "የሱቅ መዳረሻ ተሰርዟል",
+      "revokeError": "የሱቅ መዳረሻ መሰረዝ አልተቻለም"
+    }
+  }
+}

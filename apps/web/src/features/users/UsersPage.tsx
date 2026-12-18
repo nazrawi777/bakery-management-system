@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { DataTableColumnDef } from '@/components/tables/DataTable';
-import { Fingerprint, KeyRound, Pencil, Plus, UserRound } from 'lucide-react';
+import { Fingerprint, KeyRound, Pencil, Plus, Store, UserRound } from 'lucide-react';
+import { USER_ROLES } from '@puntovivo/shared/roles';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Modal, ModalButton } from '@/components/form-controls/Modal';
@@ -34,6 +35,7 @@ interface UserFormValues {
   role: UserRole;
   isActive: boolean;
   password: string;
+  siteIds: string[];
 }
 const createDefaultValues: UserFormValues = {
   email: '',
@@ -41,6 +43,7 @@ const createDefaultValues: UserFormValues = {
   role: 'cashier',
   isActive: true,
   password: '',
+  siteIds: [],
 };
 function mapUserToForm(user: User | null): UserFormValues {
   if (!user) {
@@ -52,11 +55,17 @@ function mapUserToForm(user: User | null): UserFormValues {
     role: user.role,
     isActive: user.isActive ?? true,
     password: '',
+    siteIds: [],
   };
+}
+interface SiteOption {
+  id: string;
+  name: string;
 }
 interface UserFormModalProps {
   isOpen: boolean;
   user: User | null;
+  sites: SiteOption[];
   passwordPolicy: PasswordPolicy;
   isSaving: boolean;
   error: string | null;
@@ -66,6 +75,7 @@ interface UserFormModalProps {
 function UserFormModal({
   isOpen,
   user,
+  sites,
   passwordPolicy,
   isSaving,
   error,
@@ -78,6 +88,8 @@ function UserFormModal({
   });
   const handleSubmit = form.handleSubmit(onSubmit);
   const isCreate = !user;
+  const selectedRole = form.watch('role');
+  const selectedSiteIds = form.watch('siteIds');
   return (
     <Modal
       isOpen={isOpen}
@@ -131,12 +143,54 @@ function UserFormModal({
             {t('users.form.role')}
           </label>
           <select id="user-role" className="input mt-1" {...form.register('role')}>
-            <option value="admin">{t('users.roles.admin')}</option>
-            <option value="manager">{t('users.roles.manager')}</option>
-            <option value="cashier">{t('users.roles.cashier')}</option>
-            <option value="viewer">{t('users.roles.viewer')}</option>
+            {USER_ROLES.map(role => (
+              <option key={role} value={role}>
+                {t(`users.roles.${role}`)}
+              </option>
+            ))}
           </select>
         </div>
+
+        {isCreate && selectedRole !== 'admin' && sites.length > 0 && (
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="label">{t('users.form.shops')}</span>
+              <button
+                type="button"
+                className="text-xs font-medium text-primary-600 hover:text-primary-700"
+                onClick={() =>
+                  form.setValue(
+                    'siteIds',
+                    sites.map(site => site.id)
+                  )
+                }
+              >
+                {t('users.form.assignAllShops')}
+              </button>
+            </div>
+            <div className="mt-2 space-y-1.5 rounded-lg border border-secondary-200 p-2.5">
+              {sites.map(site => {
+                const checked = selectedSiteIds.includes(site.id);
+                return (
+                  <label key={site.id} className="flex items-center gap-2 text-sm text-secondary-700">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 rounded border-secondary-300"
+                      checked={checked}
+                      onChange={event => {
+                        const next = event.target.checked
+                          ? [...selectedSiteIds, site.id]
+                          : selectedSiteIds.filter(id => id !== site.id);
+                        form.setValue('siteIds', next);
+                      }}
+                    />
+                    {site.name}
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <label className="flex items-center gap-3 text-sm text-secondary-700">
           <input
@@ -280,6 +334,15 @@ export function UsersPage() {
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [passwordUser, setPasswordUser] = useState<User | null>(null);
   const [pinUser, setPinUser] = useState<ManagedUser | null>(null);
+  const [shopsUser, setShopsUser] = useState<ManagedUser | null>(null);
+  const [assignSiteId, setAssignSiteId] = useState('');
+  const [assignExpiresAt, setAssignExpiresAt] = useState('');
+  const sitesQuery = trpc.sites.list.useQuery(undefined, { enabled: canManageUsers(currentUser?.role) });
+  const tenantSites: SiteOption[] = (sitesQuery.data?.items ?? []).map(s => ({ id: s.id, name: s.name }));
+  const assignmentsQuery = trpc.users.shopAssignments.useQuery(
+    { userId: shopsUser?.id },
+    { enabled: Boolean(shopsUser) }
+  );
   const canManage = canManageUsers(currentUser?.role);
   const users: ManagedUser[] = (usersQuery.data?.items ?? []).map(user => ({
     ...user,
@@ -356,6 +419,25 @@ export function UsersPage() {
     },
     onError: onErrorToast(toast, t, {
       titleKey: 'settings:users.toast.pinError',
+    }),
+  });
+  const assignShopMutation = useCriticalMutation('users.assignShop', {
+    onSuccess: async () => {
+      await utils.users.shopAssignments.invalidate();
+      setAssignExpiresAt('');
+      toast.success({ title: t('users.shops.assignedToast') });
+    },
+    onError: onErrorToast(toast, t, {
+      titleKey: 'settings:users.shops.assignError',
+    }),
+  });
+  const revokeShopMutation = useCriticalMutation('users.revokeShop', {
+    onSuccess: async () => {
+      await utils.users.shopAssignments.invalidate();
+      toast.success({ title: t('users.shops.revokedToast') });
+    },
+    onError: onErrorToast(toast, t, {
+      titleKey: 'settings:users.shops.revokeError',
     }),
   });
   const columns: DataTableColumnDef<ManagedUser>[] = [
@@ -448,6 +530,25 @@ export function UsersPage() {
           >
             <Fingerprint className="h-4 w-4" />
           </button>
+          {row.original.role !== 'admin' && (
+            <button
+              className="btn-ghost btn-icon h-8 w-8"
+              aria-label={t('users.actions.manageShops', {
+                name: row.original.name,
+              })}
+              title={t('users.actions.manageShops', {
+                name: row.original.name,
+              })}
+              onClick={() => {
+                setShopsUser(row.original);
+                setAssignSiteId(tenantSites[0]?.id ?? '');
+                setAssignExpiresAt('');
+              }}
+              disabled={!canManage}
+            >
+              <Store className="h-4 w-4" />
+            </button>
+          )}
         </div>
       ),
     },
@@ -469,6 +570,7 @@ export function UsersPage() {
       password: values.password,
       role: values.role,
       isActive: values.isActive,
+      ...(values.role !== 'admin' && values.siteIds.length > 0 ? { siteIds: values.siteIds } : {}),
     });
   };
   if (!canManage) {
@@ -537,6 +639,7 @@ export function UsersPage() {
           key={editingUser?.id ?? 'new-user'}
           isOpen
           user={editingUser}
+          sites={tenantSites}
           passwordPolicy={passwordPolicy}
           isSaving={createMutation.isPending || updateMutation.isPending}
           error={
@@ -599,6 +702,125 @@ export function UsersPage() {
           }
         }}
       />
+
+      {shopsUser && (
+        <Modal
+          isOpen
+          onClose={() => setShopsUser(null)}
+          title={t('users.shops.title', { name: shopsUser.name })}
+          footer={
+            <ModalButton onClick={() => setShopsUser(null)}>
+              {t('users.form.cancel')}
+            </ModalButton>
+          }
+        >
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-[160px] flex-1">
+                <label htmlFor="assign-shop-select" className="label">
+                  {t('users.shops.shop')}
+                </label>
+                <select
+                  id="assign-shop-select"
+                  className="input mt-1"
+                  value={assignSiteId || tenantSites[0]?.id || ''}
+                  onChange={event => setAssignSiteId(event.target.value)}
+                >
+                  {tenantSites.map(site => (
+                    <option key={site.id} value={site.id}>
+                      {site.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="min-w-[160px] flex-1">
+                <label htmlFor="assign-shop-expires" className="label">
+                  {t('users.shops.expiresAt')}
+                </label>
+                <input
+                  id="assign-shop-expires"
+                  type="datetime-local"
+                  className="input mt-1"
+                  value={assignExpiresAt}
+                  onChange={event => setAssignExpiresAt(event.target.value)}
+                />
+              </div>
+              <ModalButton
+                variant="primary"
+                disabled={assignShopMutation.isPending || !(assignSiteId || tenantSites[0]?.id)}
+                onClick={async () => {
+                  const siteId = assignSiteId || tenantSites[0]?.id;
+                  if (!siteId) return;
+                  await assignShopMutation.mutateAsync({
+                    userId: shopsUser.id,
+                    siteId,
+                    expiresAt: assignExpiresAt ? new Date(assignExpiresAt).toISOString() : null,
+                  });
+                }}
+              >
+                {t('users.shops.assign')}
+              </ModalButton>
+            </div>
+
+            {tenantSites.length > 0 && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  className="text-xs font-medium text-primary-600 hover:text-primary-700"
+                  disabled={assignShopMutation.isPending}
+                  onClick={async () => {
+                    const expiresAt = assignExpiresAt
+                      ? new Date(assignExpiresAt).toISOString()
+                      : null;
+                    for (const site of tenantSites) {
+                      await assignShopMutation.mutateAsync({
+                        userId: shopsUser.id,
+                        siteId: site.id,
+                        expiresAt,
+                      });
+                    }
+                  }}
+                >
+                  {t('users.form.assignAllShops')}
+                </button>
+              </div>
+            )}
+
+            <div className="divide-y divide-secondary-200 rounded-lg border border-secondary-200">
+              {(assignmentsQuery.data?.items ?? []).length === 0 ? (
+                <p className="p-3 text-sm text-secondary-500">{t('users.shops.empty')}</p>
+              ) : (
+                (assignmentsQuery.data?.items ?? []).map(item => (
+                  <div key={item.id} className="flex items-center justify-between gap-2 p-3 text-sm">
+                    <div>
+                      <div className="font-medium text-secondary-900">{item.siteName}</div>
+                      <div className="text-xs text-secondary-500">
+                        {item.isActive ? t('users.columns.active') : t('users.columns.inactive')}
+                        {item.expiresAt
+                          ? ` · ${t('users.shops.expiresLabel', { date: item.expiresAt.slice(0, 10) })}`
+                          : ''}
+                      </div>
+                    </div>
+                    {item.isActive && (
+                      <ModalButton
+                        disabled={revokeShopMutation.isPending}
+                        onClick={() =>
+                          void revokeShopMutation.mutateAsync({
+                            userId: shopsUser.id,
+                            siteId: item.siteId,
+                          })
+                        }
+                      >
+                        {t('users.shops.revoke')}
+                      </ModalButton>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

@@ -902,12 +902,16 @@
     "actions": {
       "edit": "Edit {{name}}",
       "resetPassword": "Reset password for {{name}}",
-      "managePin": "Manage staff PIN for {{name}}"
+      "managePin": "Manage staff PIN for {{name}}",
+      "manageShops": "Manage shops for {{name}}"
     },
     "roles": {
       "admin": "Admin",
       "manager": "Manager",
+      "shop_supervisor": "Shop Supervisor",
+      "factory_staff": "Factory Staff",
       "cashier": "Cashier",
+      "accountant": "Accountant",
       "viewer": "Viewer"
     },
     "permissions": {
@@ -921,7 +925,10 @@
       "roleDescriptions": {
         "admin": "Full business setup, financial controls, staff, and daily operations.",
         "manager": "Daily operations, catalog, inventory, procurement, and customers.",
+        "shop_supervisor": "Manager rights restricted to assigned shops.",
+        "factory_staff": "Production log and stock view only, without cost or price data.",
         "cashier": "Sales and the enabled register screens.",
+        "accountant": "Read-only access to financial reports, accounting, and tax rates.",
         "viewer": "Read-only access to the dashboard overview."
       },
       "note": "This matrix shows default workspace access. Active modules can hide individual tools, and server authorization is always enforced for every action."
@@ -934,6 +941,8 @@
       "email": "Email",
       "emailRequired": "Email is required",
       "role": "Role",
+      "shops": "Assigned shops",
+      "assignAllShops": "Assign all shops",
       "isActive": "User is active",
       "initialPassword": "Initial Password",
       "passwordRequired": "Password is required",
@@ -941,6 +950,19 @@
       "submitting": "Saving...",
       "create": "Create User",
       "save": "Save Changes"
+    },
+    "shops": {
+      "title": "Shop assignments for {{name}}",
+      "shop": "Shop",
+      "expiresAt": "Expires at (optional)",
+      "assign": "Assign",
+      "revoke": "Revoke",
+      "empty": "No shop assignments yet.",
+      "expiresLabel": "Expires {{date}}",
+      "assignedToast": "Shop assigned",
+      "assignError": "Could not assign shop",
+      "revokedToast": "Shop access revoked",
+      "revokeError": "Could not revoke shop access"
     },
     "resetPassword": {
       "title": "Reset Password",

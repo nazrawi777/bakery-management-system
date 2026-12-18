@@ -60,7 +60,8 @@ interface HeaderProps {
 
 export function Header({ onOpenSidebar, onOpenFirstSaleGuide }: HeaderProps) {
   const { user, logout } = useAuth();
-  const { currentSite, currentTenant, isLoadingSites, sites, switchSite } = useTenant();
+  const { currentSite, currentTenant, isLoadingSites, siteAccessError, sites, switchSite } =
+    useTenant();
   const { t } = useTranslation(['common', 'nav', 'auth', 'setup']);
   const { kickerKey, titleKey } = useHeaderTitle();
   const { openPalette } = useCommandPalette();
@@ -183,22 +184,31 @@ export function Header({ onOpenSidebar, onOpenFirstSaleGuide }: HeaderProps) {
 
         <div className="col-span-4 row-start-2 flex min-w-0 items-center gap-2 md:w-44 md:flex-none xl:w-48">
           <div className="min-w-0 flex-1">
-            <Select
-              // Names the trigger button so automation can pin the active site
-              // without guessing at position: the control's own label is the
-              // current site name, which is the value under test.
-              name="site"
-              options={siteOptions}
-              value={currentSite?.id ?? null}
-              onChange={value => {
-                if (typeof value === 'string') {
-                  void switchSite(value);
-                }
-              }}
-              placeholder={isLoadingSites ? t('common:loadingSites') : t('common:selectSite')}
-              disabled={isLoadingSites || siteOptions.length <= 1}
-              className="pv-control-select h-10 border-line/70 bg-surface-2/70 px-3 text-[12.5px]"
-            />
+            {siteAccessError ? (
+              <div
+                role="alert"
+                className="rounded-lg border border-warning-300 bg-warning-50 px-2.5 py-1.5 text-xs font-medium text-warning-800"
+              >
+                {t('common:noShopAssigned')}
+              </div>
+            ) : (
+              <Select
+                // Names the trigger button so automation can pin the active site
+                // without guessing at position: the control's own label is the
+                // current site name, which is the value under test.
+                name="site"
+                options={siteOptions}
+                value={currentSite?.id ?? null}
+                onChange={value => {
+                  if (typeof value === 'string') {
+                    void switchSite(value);
+                  }
+                }}
+                placeholder={isLoadingSites ? t('common:loadingSites') : t('common:selectSite')}
+                disabled={isLoadingSites || siteOptions.length <= 1}
+                className="pv-control-select h-10 border-line/70 bg-surface-2/70 px-3 text-[12.5px]"
+              />
+            )}
           </div>
         </div>
 

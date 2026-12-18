@@ -119,7 +119,10 @@
     "roles": {
       "admin": "Administrador",
       "manager": "Gestor",
+      "shop_supervisor": "Supervisor de tienda",
+      "factory_staff": "Personal de fábrica",
       "cashier": "Cajero",
+      "accountant": "Contador",
       "viewer": "Observador"
     },
     "cashierPace": {
@@ -203,6 +206,7 @@
   },
   "loadingSites": "Cargando sedes...",
   "selectSite": "Seleccionar sede",
+  "noShopAssigned": "Sin tienda asignada, consulta con el propietario",
   "quickSearch": "¿Qué desea hacer?",
   "quickSearchAria": "{{label}}: abra el buscador de tareas y productos",
   "toolbar": {

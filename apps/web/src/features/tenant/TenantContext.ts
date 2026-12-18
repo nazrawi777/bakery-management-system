@@ -7,6 +7,7 @@ export interface TenantContextType {
   sites: Site[];
   currentSite: Site | null;
   isLoadingSites: boolean;
+  siteAccessError: string | null;
   switchSite: (siteId: string) => Promise<void>;
 }
 

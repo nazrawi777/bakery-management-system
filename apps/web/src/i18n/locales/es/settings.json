@@ -902,12 +902,16 @@
     "actions": {
       "edit": "Editar a {{name}}",
       "resetPassword": "Restablecer la contraseña de {{name}}",
-      "managePin": "Gestionar el PIN del personal de {{name}}"
+      "managePin": "Gestionar el PIN del personal de {{name}}",
+      "manageShops": "Gestionar tiendas de {{name}}"
     },
     "roles": {
       "admin": "Administrador",
       "manager": "Gestor",
+      "shop_supervisor": "Supervisor de tienda",
+      "factory_staff": "Personal de fábrica",
       "cashier": "Cajero",
+      "accountant": "Contador",
       "viewer": "Observador"
     },
     "permissions": {
@@ -921,7 +925,10 @@
       "roleDescriptions": {
         "admin": "Configuración completa, controles financieros, personal y operación diaria.",
         "manager": "Operación diaria, catálogo, inventario, compras y clientes.",
+        "shop_supervisor": "Permisos de gestor restringidos a las tiendas asignadas.",
+        "factory_staff": "Solo registro de producción y vista de existencias, sin datos de costos ni precios.",
         "cashier": "Ventas y pantallas de caja habilitadas.",
+        "accountant": "Acceso de solo lectura a reportes financieros, contabilidad e impuestos.",
         "viewer": "Acceso de solo lectura al resumen del panel."
       },
       "note": "Esta matriz muestra el acceso predeterminado a espacios de trabajo. Los módulos activos pueden ocultar herramientas individuales y el servidor siempre valida la autorización de cada acción."
@@ -934,6 +941,8 @@
       "email": "Correo electrónico",
       "emailRequired": "El correo electrónico es obligatorio",
       "role": "Rol",
+      "shops": "Tiendas asignadas",
+      "assignAllShops": "Asignar todas las tiendas",
       "isActive": "Usuario activo",
       "initialPassword": "Contraseña inicial",
       "passwordRequired": "La contraseña es obligatoria",
@@ -941,6 +950,19 @@
       "submitting": "Guardando...",
       "create": "Crear usuario",
       "save": "Guardar cambios"
+    },
+    "shops": {
+      "title": "Asignaciones de tienda para {{name}}",
+      "shop": "Tienda",
+      "expiresAt": "Expira el (opcional)",
+      "assign": "Asignar",
+      "revoke": "Revocar",
+      "empty": "Sin asignaciones de tienda aún.",
+      "expiresLabel": "Expira {{date}}",
+      "assignedToast": "Tienda asignada",
+      "assignError": "No se pudo asignar la tienda",
+      "revokedToast": "Acceso a la tienda revocado",
+      "revokeError": "No se pudo revocar el acceso a la tienda"
     },
     "resetPassword": {
       "title": "Restablecer contraseña",
