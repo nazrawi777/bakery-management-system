@@ -1,5 +1,5 @@
 batch,feature_no,feature,audit_status,build_status,branch,pull_request,tested_by_ecom,notes
-1,1,Login and roles,PARTIAL,IN PROGRESS,bakery-step1-roles,,,"Piece 1: roles and permissions updated"
+1,1,Login and roles,PARTIAL,IN PROGRESS,bakery-step1-roles,,,"Piece 2: user_site_assignments table and migration 0121"
 1,2,"Business setup, books, languages, Ethiopian calendar",PARTIAL,NOT STARTED,,,,
 1,23,Business ID on records,EXISTS,NOT STARTED,,,,
 2,3,Products and prices,PARTIAL,NOT STARTED,,,,

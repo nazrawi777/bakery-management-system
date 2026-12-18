@@ -6,11 +6,11 @@
   },
   "dialect": "sqlite",
   "enums": {},
-  "id": "4bbce8ac-c6f1-4393-a21c-796e8cfb8ffc",
+  "id": "d494dd4c-46fd-473a-b7b4-1bb5f45d8e3e",
   "internal": {
     "indexes": {}
   },
-  "prevId": "4665c35d-633b-4f64-9be9-693feae40ced",
+  "prevId": "4bbce8ac-c6f1-4393-a21c-796e8cfb8ffc",
   "tables": {
     "account_recovery_codes": {
       "checkConstraints": {},
@@ -39357,6 +39357,152 @@
         }
       },
       "name": "user_password_metadata",
+      "uniqueConstraints": {}
+    },
+    "user_site_assignments": {
+      "checkConstraints": {},
+      "columns": {
+        "expires_at": {
+          "autoincrement": false,
+          "name": "expires_at",
+          "notNull": false,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "granted_at": {
+          "autoincrement": false,
+          "default": "(datetime('now'))",
+          "name": "granted_at",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "granted_by": {
+          "autoincrement": false,
+          "name": "granted_by",
+          "notNull": false,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "id": {
+          "autoincrement": false,
+          "name": "id",
+          "notNull": true,
+          "primaryKey": true,
+          "type": "text"
+        },
+        "is_active": {
+          "autoincrement": false,
+          "default": true,
+          "name": "is_active",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "site_id": {
+          "autoincrement": false,
+          "name": "site_id",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "tenant_id": {
+          "autoincrement": false,
+          "name": "tenant_id",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "user_id": {
+          "autoincrement": false,
+          "name": "user_id",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "foreignKeys": {
+        "user_site_assignments_granted_by_users_id_fk": {
+          "columnsFrom": [
+            "granted_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "name": "user_site_assignments_granted_by_users_id_fk",
+          "onDelete": "no action",
+          "onUpdate": "no action",
+          "tableFrom": "user_site_assignments",
+          "tableTo": "users"
+        },
+        "user_site_assignments_site_id_sites_id_fk": {
+          "columnsFrom": [
+            "site_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "name": "user_site_assignments_site_id_sites_id_fk",
+          "onDelete": "cascade",
+          "onUpdate": "no action",
+          "tableFrom": "user_site_assignments",
+          "tableTo": "sites"
+        },
+        "user_site_assignments_tenant_id_tenants_id_fk": {
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "name": "user_site_assignments_tenant_id_tenants_id_fk",
+          "onDelete": "no action",
+          "onUpdate": "no action",
+          "tableFrom": "user_site_assignments",
+          "tableTo": "tenants"
+        },
+        "user_site_assignments_user_id_users_id_fk": {
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "name": "user_site_assignments_user_id_users_id_fk",
+          "onDelete": "cascade",
+          "onUpdate": "no action",
+          "tableFrom": "user_site_assignments",
+          "tableTo": "users"
+        }
+      },
+      "indexes": {
+        "idx_user_site_assignments_site": {
+          "columns": [
+            "site_id"
+          ],
+          "isUnique": false,
+          "name": "idx_user_site_assignments_site"
+        },
+        "idx_user_site_assignments_tenant_user": {
+          "columns": [
+            "tenant_id",
+            "user_id"
+          ],
+          "isUnique": false,
+          "name": "idx_user_site_assignments_tenant_user"
+        },
+        "idx_user_site_assignments_unique": {
+          "columns": [
+            "tenant_id",
+            "user_id",
+            "site_id"
+          ],
+          "isUnique": true,
+          "name": "idx_user_site_assignments_unique"
+        }
+      },
+      "name": "user_site_assignments",
       "uniqueConstraints": {}
     },
     "users": {

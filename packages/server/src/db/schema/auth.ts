@@ -371,3 +371,36 @@ export const sitesRelations = relations(sites, ({ one, many }) => ({
   initialInventoryEntries: many(initialInventory),
   inventoryBalances: many(inventoryBalances),
 }));
+
+// ============================================================================
+// USER SITE ASSIGNMENTS
+// ============================================================================
+
+/**
+ * Per-user shop/site access grants. Admins see all sites of their tenant;
+ * non-admin roles require an active, non-expired assignment row for the site.
+ */
+export const userSiteAssignments = sqliteTable(
+  'user_site_assignments',
+  {
+    id: text('id').primaryKey(),
+    tenantId: text('tenant_id')
+      .notNull()
+      .references(() => tenants.id),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    siteId: text('site_id')
+      .notNull()
+      .references(() => sites.id, { onDelete: 'cascade' }),
+    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+    grantedBy: text('granted_by').references(() => users.id),
+    grantedAt: text('granted_at').notNull().default(sqliteNow).$defaultFn(nowIso),
+    expiresAt: text('expires_at'),
+  },
+  table => [
+    uniqueIndex('idx_user_site_assignments_unique').on(table.tenantId, table.userId, table.siteId),
+    index('idx_user_site_assignments_tenant_user').on(table.tenantId, table.userId),
+    index('idx_user_site_assignments_site').on(table.siteId),
+  ]
+);
