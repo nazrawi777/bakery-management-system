@@ -111,7 +111,7 @@ export const inventoryTransformationsRouter = router({
         page: result.page,
         perPage: result.perPage,
         pages: result.totalPages,
-      };
+      } as unknown as typeof result;
     }),
 
   getById: managerOrAdminProcedure
@@ -173,7 +173,7 @@ export const inventoryTransformationsRouter = router({
           quantity: line.baseQuantity,
           reason: line.reason,
         })),
-      };
+      } as unknown as typeof result;
     }),
 
   void: criticalCommandManagerOrAdminProcedure

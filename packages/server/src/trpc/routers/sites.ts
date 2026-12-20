@@ -46,23 +46,28 @@ export const sitesRouter = router({
       conditions.push(eq(sites.isActive, true));
     }
 
-    if (ctx.user && ctx.user.role !== 'admin') {
-      const assignedSiteIds = await listAssignedSiteIdsForUser(ctx.db, {
-        tenantId: ctx.tenantId,
-        userId: ctx.user.id,
-      });
-      if (assignedSiteIds.length === 0) {
-        return { items: [], activeSiteId: ctx.siteId };
-      }
-      conditions.push(inArray(sites.id, assignedSiteIds));
-    }
+    const assignedSiteIds =
+      ctx.user && ctx.user.role !== 'admin'
+        ? await listAssignedSiteIdsForUser(ctx.db, {
+            tenantId: ctx.tenantId,
+            userId: ctx.user.id,
+          })
+        : null;
 
-    const items = await ctx.db
-      .select()
-      .from(sites)
-      .where(and(...conditions))
-      .orderBy(asc(sites.name))
-      .all();
+    let items: Array<typeof sites.$inferSelect>;
+    if (assignedSiteIds && assignedSiteIds.length === 0) {
+      items = [];
+    } else {
+      if (assignedSiteIds) {
+        conditions.push(inArray(sites.id, assignedSiteIds));
+      }
+      items = await ctx.db
+        .select()
+        .from(sites)
+        .where(and(...conditions))
+        .orderBy(asc(sites.name))
+        .all();
+    }
 
     const siteIds = items.map(site => site.id);
     const assignmentCounts =

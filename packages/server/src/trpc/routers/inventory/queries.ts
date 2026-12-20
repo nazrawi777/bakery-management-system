@@ -536,6 +536,25 @@ export const inventoryQueryProcedures = {
     ]);
 
     const totalItems = countResult?.count ?? 0;
+    const items = rawItems.map(item => ({
+      ...item,
+      inventoryValue: roundMoney(item.inventoryValue),
+      isLowStock: Boolean(item.isLowStock),
+    }));
+
+    const result = {
+      items,
+      page,
+      perPage,
+      totalItems,
+      totalPages: Math.ceil(totalItems / perPage),
+      summary: {
+        totalUnits: summaryResult?.totalUnits ?? 0,
+        totalValue: roundMoney(summaryResult?.totalValue ?? 0),
+        lowStockCount: summaryResult?.lowStockCount ?? 0,
+      },
+    };
+
     if (ctx.user?.role === 'factory_staff') {
       return {
         items: rawItems.map(item => ({
@@ -552,27 +571,10 @@ export const inventoryQueryProcedures = {
         perPage,
         itemCount: totalItems,
         pageCount: Math.ceil(totalItems / perPage),
-      };
+      } as unknown as typeof result;
     }
 
-    const items = rawItems.map(item => ({
-      ...item,
-      inventoryValue: roundMoney(item.inventoryValue),
-      isLowStock: Boolean(item.isLowStock),
-    }));
-
-    return {
-      items,
-      page,
-      perPage,
-      totalItems,
-      totalPages: Math.ceil(totalItems / perPage),
-      summary: {
-        totalUnits: summaryResult?.totalUnits ?? 0,
-        totalValue: roundMoney(summaryResult?.totalValue ?? 0),
-        lowStockCount: summaryResult?.lowStockCount ?? 0,
-      },
-    };
+    return result;
   }),
 
   /**
@@ -626,6 +628,8 @@ export const inventoryQueryProcedures = {
         summarizeInventoryBalances(ctx.db, ctx.tenantId, input.siteId),
       ]);
 
+      const result = { items, summary, siteId: input.siteId };
+
       if (ctx.user?.role === 'factory_staff') {
         return {
           items: items.map(item => ({
@@ -636,10 +640,10 @@ export const inventoryQueryProcedures = {
             status: item.isLowStock ? 'low' : 'ok',
           })),
           siteId: input.siteId,
-        };
+        } as unknown as typeof result;
       }
 
-      return { items, summary, siteId: input.siteId };
+      return result;
     }),
 
   /**
@@ -681,6 +685,14 @@ export const inventoryQueryProcedures = {
       throw new TRPCError({ code: 'NOT_FOUND', message: 'Product not found' });
     }
 
+    const result = {
+      productId: product.id,
+      name: product.name,
+      stock: product.stock,
+      minStock: product.minStock,
+      isLowStock: product.stock <= product.minStock,
+    };
+
     if (ctx.user?.role === 'factory_staff') {
       return {
         productId: product.id,
@@ -689,15 +701,9 @@ export const inventoryQueryProcedures = {
         quantity: product.stock,
         minStock: product.minStock,
         status: product.stock <= product.minStock ? 'low' : 'ok',
-      };
+      } as unknown as typeof result;
     }
 
-    return {
-      productId: product.id,
-      name: product.name,
-      stock: product.stock,
-      minStock: product.minStock,
-      isLowStock: product.stock <= product.minStock,
-    };
+    return result;
   }),
 };

@@ -67,7 +67,7 @@ function makeCtx(
     server: server.app,
     headers: makeEnvelopeHeadersProxy({
       getDeviceId: () => testDeviceId,
-      ...(siteId ? { 'x-site-id': siteId } : {}),
+      getSiteId: () => siteId,
     }),
     user: {
       userId,
@@ -182,7 +182,7 @@ describe('Bakery roles and shop lock', () => {
       id: otherCompanyId,
       tenantId: otherTenantId,
       name: 'Other Co',
-      nit: '999999999',
+      taxId: '999999999',
       createdAt: now,
       updatedAt: now,
     });
@@ -383,16 +383,27 @@ describe('Bakery roles and shop lock', () => {
     expect(vatList).toBeDefined();
 
     await expect(
-      caller.reports.dayClose.signOff({ date: '2026-01-01' })
+      caller.reports.dayClose.signOff({ date: '2026-01-01', attestationAccepted: true })
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
 
     await expect(
       caller.reports.accounting.updateAccounts({
-        cash: '1105',
-        bank: '1110',
-        revenue: '4135',
-        vatPayable: '2408',
-        receivables: '1305',
+        paymentMethods: {
+          cash: '110505',
+          card: '111005',
+          transfer: '111005',
+          credit: '130505',
+          other: '110505',
+        },
+        income: '413595',
+        iva: '240802',
+        inc: '246205',
+        tips: '238095',
+        receivable: '130505',
+        storeCredit: '280505',
+        loyalty: '280505',
+        refunds: '417595',
+        rounding: '429581',
       })
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
 
