@@ -30,6 +30,8 @@ export const AUDIT_REVIEW_CATEGORY_ACTIONS = {
     'user.create',
     'user.update',
     'user.pin.update',
+    'user.site.assign',
+    'user.site.revoke',
     'auth.staff_switch',
     'auth.recovery_code.generated',
     'auth.recovered_with_code',

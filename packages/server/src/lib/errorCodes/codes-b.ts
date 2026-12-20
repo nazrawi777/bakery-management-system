@@ -491,4 +491,10 @@ export const SERVER_ERROR_CODES_B = {
   VAT_RATE_NAME_DUPLICATE: 'VAT_RATE_NAME_DUPLICATE',
   /** A manager read profitability while the tenant has not opted managers in. */
   PROFIT_REPORT_FORBIDDEN: 'PROFIT_REPORT_FORBIDDEN',
+
+  // --- shop assignment access ---
+  /** Caller is not actively assigned to the requested shop in their tenant. */
+  SITE_ACCESS_DENIED: 'SITE_ACCESS_DENIED',
+  /** Non-admin user has no active shop assignment; ask the owner for access. */
+  NO_ASSIGNED_SITE: 'NO_ASSIGNED_SITE',
 } as const;

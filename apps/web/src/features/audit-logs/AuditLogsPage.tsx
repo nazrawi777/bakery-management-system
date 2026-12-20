@@ -62,6 +62,9 @@ const ACTION_OPTIONS: readonly AuditLogAction[] = [
   'user.update',
   // staff credential lifecycle and shared-terminal identity handoff.
   'user.pin.update',
+  // per-user shop access assignments.
+  'user.site.assign',
+  'user.site.revoke',
   'auth.staff_switch',
   'auth.recovery_code.generated',
   'auth.recovered_with_code',
@@ -212,6 +215,7 @@ const RESOURCE_TYPE_OPTIONS: readonly AuditLogResourceType[] = [
   'provider_payable',
   'transfer_order',
   'user',
+  'user_site_assignment',
   'employee_shift',
   'employee_shift_break',
   'scheduled_shift',

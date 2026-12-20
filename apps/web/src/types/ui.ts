@@ -103,6 +103,9 @@ export type AuditLogAction =
   | 'user.create'
   | 'user.update'
   | 'user.pin.update'
+  // per-user shop access assignments.
+  | 'user.site.assign'
+  | 'user.site.revoke'
   | 'auth.staff_switch'
   | 'auth.recovery_code.generated'
   | 'auth.recovered_with_code'
@@ -336,6 +339,7 @@ export type AuditLogResourceType =
   | 'order'
   | 'provider_payable'
   | 'user'
+  | 'user_site_assignment'
   | 'employee_shift'
   | 'employee_shift_break'
   | 'scheduled_shift'

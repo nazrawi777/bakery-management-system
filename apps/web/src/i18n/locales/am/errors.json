@@ -1,0 +1,6 @@
+{
+  "server": {
+    "SITE_ACCESS_DENIED": "ለዚህ ሱቅ አልተመደቡም።",
+    "NO_ASSIGNED_SITE": "የተመደበ ሱቅ የለም፤ ባለቤቱን ይጠይቁ።"
+  }
+}

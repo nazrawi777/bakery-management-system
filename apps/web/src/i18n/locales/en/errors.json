@@ -323,6 +323,8 @@
     "FISCAL_NUMBERING_RANGE_NOT_FOUND": "The numbering range was not found.",
     "PURCHASE_VOID_PAYABLE_LINKED": "This purchase is linked to a supplier payable invoice and cannot be voided.",
     "VAT_RATE_NAME_DUPLICATE": "A tax rate with that name already exists.",
-    "PROFIT_REPORT_FORBIDDEN": "Only administrators can see profitability unless managers are enabled in Company settings."
+    "PROFIT_REPORT_FORBIDDEN": "Only administrators can see profitability unless managers are enabled in Company settings.",
+    "SITE_ACCESS_DENIED": "You are not assigned to this shop.",
+    "NO_ASSIGNED_SITE": "No shop assigned, ask the owner."
   }
 }

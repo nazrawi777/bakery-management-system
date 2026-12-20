@@ -1,0 +1,9 @@
+{
+  "actions": {
+    "user.site.assign": "የሱቅ መዳረሻ ተሰጥቷል",
+    "user.site.revoke": "የሱቅ መዳረሻ ተሰርዟል"
+  },
+  "resourceTypes": {
+    "user_site_assignment": "የሱቅ ምደባ"
+  }
+}

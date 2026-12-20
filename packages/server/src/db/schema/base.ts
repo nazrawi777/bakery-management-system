@@ -339,6 +339,9 @@ export const auditLogActionEnum = [
   // PIN configuration and successful shared-terminal identity
   // switches. Neither row carries the PIN or its hash.
   'user.pin.update',
+  // Per-user shop access assignments; rows key on the assignment id.
+  'user.site.assign',
+  'user.site.revoke',
   'auth.staff_switch',
   // Forgotten-password recovery. Rows never carry the code, its hash or a password.
   'auth.recovery_code.generated',
@@ -680,6 +683,8 @@ export const auditLogResourceTypeEnum = [
   'purchase',
   'order',
   'user',
+  // one per-user shop access assignment row.
+  'user_site_assignment',
   // durable self-service clock-in/out row.
   'employee_shift',
   // one durable rest interval inside an attendance shift.
