@@ -31,6 +31,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Context } from '../../trpc/context.js';
 import type { DatabaseInstance } from '../../db/index.js';
+import type { UserRole } from '@puntovivo/shared/roles';
 import { registerDevice as registerDeviceService } from '../../services/devices/devicesService.js';
 import {
   COMMAND_ENVELOPE_HEADER,
@@ -45,7 +46,7 @@ export interface CriticalCommandFixtureInput {
   tenantId: string;
   userId: string;
   email: string;
-  role: 'admin' | 'manager' | 'cashier' | 'viewer';
+  role: UserRole;
   siteId: string;
   /** Override device id for replay scenarios. */
   deviceId?: string;
@@ -141,7 +142,7 @@ export function freshCriticalContext(input: {
   tenantId: string;
   userId: string;
   email: string;
-  role: 'admin' | 'manager' | 'cashier' | 'viewer';
+  role: UserRole;
   siteId: string;
   deviceId: string;
   // explicit `| undefined` on optional fixture override.
@@ -197,7 +198,7 @@ export interface FreshContextFactorySetup {
   tenantId: string;
   userId: string;
   email: string;
-  defaultRole?: 'admin' | 'manager' | 'cashier' | 'viewer';
+  defaultRole?: UserRole;
   siteId: string;
   deviceId: string;
 }
@@ -205,7 +206,7 @@ export interface FreshContextFactorySetup {
 export interface FreshContextOverrides {
   userId?: string;
   email?: string;
-  role?: 'admin' | 'manager' | 'cashier' | 'viewer';
+  role?: UserRole;
   siteId?: string;
   envelope?: CommandEnvelope;
   sessionVersion?: number;
