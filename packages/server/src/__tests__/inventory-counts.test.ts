@@ -24,6 +24,7 @@ import {
   unitXProduct,
   units,
   users,
+  userSiteAssignments,
 } from '../db/schema.js';
 import { registerDevice as registerDeviceService } from '../services/devices/devicesService.js';
 import { applyInventoryBalanceDelta } from '../services/inventory-balances.js';
@@ -146,6 +147,32 @@ describe('blind inventory counts and retail replenishment', () => {
       createdAt: now,
       updatedAt: now,
     });
+
+    // Shop-lock fixtures: this suite drives the count procedures with the
+    // seeded admin user under a `manager` role, so every shop it touches
+    // (main site and the branch above) needs an active assignment row.
+    await db.insert(userSiteAssignments).values([
+      {
+        id: nanoid(),
+        tenantId,
+        userId,
+        siteId,
+        isActive: true,
+        grantedBy: userId,
+        grantedAt: now,
+        expiresAt: null,
+      },
+      {
+        id: nanoid(),
+        tenantId,
+        userId,
+        siteId: secondSiteId,
+        isActive: true,
+        grantedBy: userId,
+        grantedAt: now,
+        expiresAt: null,
+      },
+    ]);
 
     deviceId = (
       await registerDeviceService(db, {
