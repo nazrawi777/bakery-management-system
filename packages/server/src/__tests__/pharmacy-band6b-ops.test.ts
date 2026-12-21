@@ -19,6 +19,7 @@ import {
   tenants,
   units,
   users,
+  userSiteAssignments,
 } from '../db/schema.js';
 import { resolveDosesPerPack } from '../application/pharmacy/generic-alternatives.js';
 import { createServer, type PuntovivoServer } from '../index.js';
@@ -101,6 +102,20 @@ beforeAll(async () => {
   tenantId = admin.tenantId;
   adminId = admin.id;
   siteId = site.id;
+  // Shop-lock fixture: this suite drives manager-role routes (for example
+  // `transfers.create`) with the seeded admin user, so the main shop needs an
+  // active assignment or `ensureUserSiteAccess` denies it with
+  // SITE_ACCESS_DENIED.
+  await db.insert(userSiteAssignments).values({
+    id: nanoid(),
+    tenantId,
+    userId: adminId,
+    siteId,
+    isActive: true,
+    grantedBy: adminId,
+    grantedAt: new Date().toISOString(),
+    expiresAt: null,
+  });
   const baseUnit = (await db.select().from(units).where(eq(units.tenantId, tenantId)).all()).find(
     u => u.abbreviation === 'UND'
   );
