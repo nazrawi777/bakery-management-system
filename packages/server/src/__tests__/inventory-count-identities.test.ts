@@ -14,6 +14,7 @@ import {
   inventoryLotEvents,
   users,
   sites,
+  userSiteAssignments,
   units,
   unitXProduct,
   companies,
@@ -159,6 +160,19 @@ describe('exact identity physical counts', () => {
       tenantId,
       companyId: db.select().from(companies).where(eq(companies.tenantId, tenantId)).get()!.id,
       name: 'Identity branch',
+    });
+    // Shop-lock fixture: every caller in this suite runs the seeded admin
+    // user under a `manager` role, so the counted shop needs an active
+    // assignment or `listCountSessions` rejects it with SITE_ACCESS_DENIED.
+    await db.insert(userSiteAssignments).values({
+      id: nanoid(),
+      tenantId,
+      userId: admin.id,
+      siteId,
+      isActive: true,
+      grantedBy: admin.id,
+      grantedAt: new Date().toISOString(),
+      expiresAt: null,
     });
     const fixture = await createCriticalCommandFixture({
       db,
