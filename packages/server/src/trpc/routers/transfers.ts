@@ -33,7 +33,7 @@ import {
 } from '../schemas/transfers.js';
 import { ServerErrorWithCode } from '../../lib/errorCodes.js';
 import { asCriticalCommandContext } from '../middleware/commandEnvelope.js';
-import { ensureTenantSite, ensureUserSiteAccess } from '../middleware/tenantSite.js';
+import { ensureUserSiteAccess } from '../middleware/tenantSite.js';
 import { resolveTenantBusinessClock } from '../../services/pharmacy/business-clock.js';
 
 export const transfersRouter = router({
@@ -46,7 +46,6 @@ export const transfersRouter = router({
         role: ctx.user!.role,
         siteId: input.fromSiteId,
       });
-      await ensureTenantSite(ctx.db, ctx.tenantId, input.toSiteId);
       const critical = asCriticalCommandContext(ctx);
       const clock = await resolveTenantBusinessClock(ctx.db, ctx.tenantId);
       return createInventoryTransfer(ctx.db, {
