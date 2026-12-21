@@ -29,6 +29,7 @@ import {
   unitXProduct,
   units,
   users,
+  userSiteAssignments,
 } from '../db/schema.js';
 import { appRouter } from '../trpc/router.js';
 import { getProductStockTotal } from '../services/inventory-balances.js';
@@ -150,6 +151,20 @@ describe('Purchases tRPC Router', () => {
       throw new Error('Expected seeded site');
     }
     siteId = seededSite.id;
+
+    // Shop-lock fixture: this suite runs several routes as `manager`/`cashier`
+    // with the seeded admin user, so the main shop needs an active assignment
+    // before any site-scoped inventory read is allowed.
+    await db.insert(userSiteAssignments).values({
+      id: nanoid(),
+      tenantId,
+      userId,
+      siteId,
+      isActive: true,
+      grantedBy: userId,
+      grantedAt: new Date().toISOString(),
+      expiresAt: null,
+    });
 
     const registration = await registerDeviceService(db, {
       tenantId,
