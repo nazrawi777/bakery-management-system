@@ -208,6 +208,9 @@ describe('database foundation seed', () => {
         true
       );
     } finally {
+      // Release the published SQLite handle before unlinking the temp file;
+      // Windows refuses to remove an open database.
+      closeDatabase();
       await rm(dbPath, { force: true });
       await rm(`${dbPath}-wal`, { force: true });
       await rm(`${dbPath}-shm`, { force: true });
