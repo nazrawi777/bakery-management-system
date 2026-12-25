@@ -25,16 +25,18 @@ export function getRequiredCheckoutApprovalActions(
 ): CheckoutApprovalAction[] {
   if (!input.isCompletion) return [];
 
+  const canApproveDirectly = input.role === 'admin' || input.role === 'manager';
+
   const actions: CheckoutApprovalAction[] = [];
-  if (input.hasDiscount && input.role === 'cashier') {
+  if (input.hasDiscount && !canApproveDirectly) {
     actions.push('sale_discount');
   }
-  if (input.hasPriceOverride && input.role === 'cashier') {
+  if (input.hasPriceOverride && !canApproveDirectly) {
     actions.push('sale_price_override');
   }
   if (input.creditOverride) {
     if (input.role !== 'admin') actions.push('credit_override');
-  } else if (input.hasCreditTender && input.role === 'cashier') {
+  } else if (input.hasCreditTender && !canApproveDirectly) {
     actions.push('credit_sale');
   }
   return actions;

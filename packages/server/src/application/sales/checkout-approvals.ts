@@ -26,7 +26,7 @@ export interface CheckoutApprovalPolicyInput {
   creditOverride: boolean;
 }
 
-/** Direct manager/admin permissions remain intact; cashier actions escalate. */
+/** Direct manager/admin permissions remain intact; all other roles escalate. */
 export function requiredCheckoutApprovalActions(
   input: CheckoutApprovalPolicyInput
 ): CheckoutApprovalAction[] {

@@ -134,3 +134,32 @@ test('checkout approval policy preserves direct authority and exact escalation',
     []
   );
 });
+
+test('checkout approval policy requires approval for all non-admin non-manager roles', () => {
+  for (const role of ['shop_supervisor', 'factory_staff', 'accountant', 'viewer'] as const) {
+    assert.deepEqual(
+      getRequiredCheckoutApprovalActions({
+        role,
+        isCompletion: true,
+        hasDiscount: true,
+        hasPriceOverride: true,
+        hasCreditTender: true,
+        creditOverride: false,
+      }),
+      ['sale_discount', 'sale_price_override', 'credit_sale'],
+      `expected approval required for ${role}`
+    );
+    assert.deepEqual(
+      getRequiredCheckoutApprovalActions({
+        role,
+        isCompletion: true,
+        hasDiscount: true,
+        hasPriceOverride: true,
+        hasCreditTender: true,
+        creditOverride: true,
+      }),
+      ['sale_discount', 'sale_price_override', 'credit_override'],
+      `expected credit_override approval required for ${role}`
+    );
+  }
+});
