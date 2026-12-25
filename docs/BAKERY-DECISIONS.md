@@ -46,3 +46,8 @@ The following procedures accept a `siteId` (or equivalent) in their input payloa
 | `packages/server/src/trpc/routers/fiscalNumbering.ts` | `list`, `create` | `siteId` | **Out of scope** — fiscal module (untouched per project rule) |
 | `packages/server/src/trpc/routers/payroll.ts` | `list`, `run`, `profiles` | `siteId` | **Out of scope** — payroll module (untouched per project rule) |
 | `packages/server/src/trpc/routers/pharmacy.ts` | pharmacy procedures | `siteId` | **Out of scope** — pharmacy module (untouched per project rule) |
+
+## Known debt and follow-ups (feature 1)
+
+- factory_staff views use `as unknown as` casts in inventory/queries.ts, inventoryTransformations.ts and sites.ts. Replace with dedicated factory_staff procedures in batch 3 (production).
+- Transfers between two sites check user assignment only at the origin site. Revisit in batch 4 (dispatch).
