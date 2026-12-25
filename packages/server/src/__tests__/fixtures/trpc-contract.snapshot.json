@@ -3366,9 +3366,15 @@
     "output": "inferred"
   },
   {
+    "path": "users.assignShop",
+    "kind": "mutation",
+    "input": "object{expiresAt?:string[format=date-time]|null,siteId:string[minLength=1],userId:string[minLength=1]}",
+    "output": "inferred"
+  },
+  {
     "path": "users.create",
     "kind": "mutation",
-    "input": "object{email:string[minLength=3],isActive?:boolean=true,name:string[minLength=1,maxLength=255],password:string[minLength=4,maxLength=128],role:enum(\"admin\"|\"manager\"|\"cashier\"|\"viewer\")}",
+    "input": "object{email:string[minLength=3],isActive?:boolean=true,name:string[minLength=1,maxLength=255],password:string[minLength=4,maxLength=128],role:enum(\"admin\"|\"manager\"|\"shop_supervisor\"|\"factory_staff\"|\"cashier\"|\"accountant\"|\"viewer\"),siteIds?:array<string[minLength=1]>}",
     "output": "inferred"
   },
   {
@@ -3384,15 +3390,27 @@
     "output": "inferred"
   },
   {
+    "path": "users.revokeShop",
+    "kind": "mutation",
+    "input": "object{siteId:string[minLength=1],userId:string[minLength=1]}",
+    "output": "inferred"
+  },
+  {
     "path": "users.setStaffPin",
     "kind": "mutation",
     "input": "object{id:string[minLength=1],pin:string|null}",
     "output": "inferred"
   },
   {
+    "path": "users.shopAssignments",
+    "kind": "query",
+    "input": "object{userId?:string[minLength=1]}",
+    "output": "inferred"
+  },
+  {
     "path": "users.update",
     "kind": "mutation",
-    "input": "object{email?:string[minLength=3],id:string[minLength=1],isActive?:boolean,name?:string[minLength=1,maxLength=255],role?:enum(\"admin\"|\"manager\"|\"cashier\"|\"viewer\")}",
+    "input": "object{email?:string[minLength=3],id:string[minLength=1],isActive?:boolean,name?:string[minLength=1,maxLength=255],role?:enum(\"admin\"|\"manager\"|\"shop_supervisor\"|\"factory_staff\"|\"cashier\"|\"accountant\"|\"viewer\")}",
     "output": "inferred"
   },
   {
