@@ -129,6 +129,8 @@ export type CriticalCommandPath =
   | 'users.create'
   | 'users.update'
   | 'users.setStaffPin'
+  | 'users.assignShop'
+  | 'users.revokeShop'
   | 'employeeShifts.clockIn'
   | 'employeeShifts.clockOut'
   // explicit, auditable rest intervals for the active employee shift.

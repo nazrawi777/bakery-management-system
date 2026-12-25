@@ -250,6 +250,8 @@ repeated confirmation cannot debit the debt twice.
 - `users.create`
 - `users.update` (administrative identity changes, including `role` or `isActive`)
 - `users.setStaffPin` (staff credential rotation or removal)
+- `users.assignShop` (admin shop access assignment with audit trail)
+- `users.revokeShop` (admin shop access revocation with audit trail)
 - `auth.changePassword`
 
 **Private employment terms**
