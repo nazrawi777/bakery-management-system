@@ -14,6 +14,7 @@ import type {
   CheckoutApprovalAction,
   CheckoutApprovalItem,
 } from '@puntovivo/shared/checkout-approval';
+import type { UserRole } from '@puntovivo/shared/roles';
 import type { SaleCartItem } from './saleCart';
 
 /**
@@ -169,7 +170,7 @@ export interface SalePaymentModalProps {
    * cashiers request manager approval and non-admin cupo overrides request
    * admin approval. Viewers and unknown roles cannot select credit.
    */
-  userRole?: 'admin' | 'manager' | 'cashier' | 'viewer' | undefined;
+  userRole?: UserRole | undefined;
   /** immutable financial inputs used to bind one-time grants. */
   approvalSaleId?: string | null | undefined;
   approvalCustomerId?: string | null | undefined;

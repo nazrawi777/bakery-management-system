@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Check, Circle, PartyPopper, Rocket, X } from 'lucide-react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import type { UserRole } from '@puntovivo/shared/roles';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useTenant } from '@/features/tenant/TenantProvider';
 import { trpc } from '@/lib/trpc';
@@ -56,7 +57,7 @@ export function FirstSaleGuide({ openRequest, autoOpen = true }: FirstSaleGuideP
 interface FirstSaleGuideContentProps {
   openRequest: number;
   autoOpen: boolean;
-  role: 'admin' | 'manager' | 'cashier' | 'viewer';
+  role: UserRole;
   readiness: {
     completed: boolean;
     steps: Array<{ id: StepId; completed: boolean }>;

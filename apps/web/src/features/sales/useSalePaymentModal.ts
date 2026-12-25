@@ -39,6 +39,7 @@ import {
   getDefaultValues,
   initialTenderValues,
 } from './salePaymentModal.constants';
+import type { UserRole } from '@puntovivo/shared/roles';
 import { buildCheckoutApprovalContext, requiredCheckoutApprovalActions } from './checkoutApprovals';
 import { useCheckoutApprovals } from './useCheckoutApprovals';
 import { isCartPriceOverride } from './saleApprovalPricing';
@@ -64,7 +65,7 @@ export interface UseSalePaymentModalParams {
   isSaving: boolean;
   serviceChargeRate?: number | undefined;
   cashRoundingStep?: number | null | undefined;
-  userRole?: 'admin' | 'manager' | 'cashier' | 'viewer' | undefined;
+  userRole?: UserRole | undefined;
   approvalSaleId?: string | null | undefined;
   approvalCustomerId?: string | null | undefined;
   customerLocked?: boolean | undefined;
