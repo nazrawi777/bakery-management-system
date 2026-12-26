@@ -439,9 +439,11 @@ export async function runFreshSale(
   const baselineApprovalActions = requiredCheckoutApprovalActions({
     role: ctx.user.role as UserRole,
     isCompletion: input.status === 'completed',
-    // discount authority is tenant policy, not a hard-coded
-    // cashier boolean. Credit and override rules remain in the shared kernel.
-    hasDiscount: false,
+    // Discount authority for cashier/manager is tenant loss-prevention policy;
+    // shop_supervisor always escalates any discount. Credit and override rules
+    // remain in the shared kernel.
+    hasDiscount:
+      ctx.user.role === 'shop_supervisor' && approvalContext.discountAmount > 0,
     // A keyboard-wedge price is operator input, not trusted label provenance.
     // Accepted quotations are already manager/admin-authored frozen terms;
     // every other off-grid price requires an exact cashier escalation.

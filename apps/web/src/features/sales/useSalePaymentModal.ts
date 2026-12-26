@@ -659,7 +659,10 @@ export function useSalePaymentModal({
   const lossPreventionQueryEnabled =
     isOpen &&
     approvalItems.length > 0 &&
-    (userRole === 'cashier' || userRole === 'manager' || userRole === 'admin');
+    (userRole === 'cashier' ||
+      userRole === 'shop_supervisor' ||
+      userRole === 'manager' ||
+      userRole === 'admin');
   const lossPreventionQuery = trpc.lossPrevention.evaluateCheckout.useQuery(
     {
       items: approvalItems.map(({ productId, unitId, quantity, unitPrice, discount }) => ({
@@ -685,8 +688,9 @@ export function useSalePaymentModal({
   );
   const baselineApprovalActions = requiredCheckoutApprovalActions({
     role: userRole,
-    // the server-owned policy query decides discount authority.
-    hasDiscount: false,
+    // Cashier/manager discount authority is decided by the server policy query;
+    // shop_supervisor always escalates any discount.
+    hasDiscount: userRole === 'shop_supervisor' && approvalDiscountAmount > 0,
     hasPriceOverride,
     hasCreditTender,
     creditOverrideRequired: hasCreditTender && cupoExceeded,

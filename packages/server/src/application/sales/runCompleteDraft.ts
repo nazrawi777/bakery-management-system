@@ -665,8 +665,10 @@ export async function runCompleteDraft(
   const baselineApprovalActions = requiredCheckoutApprovalActions({
     role: ctx.user.role as UserRole,
     isCompletion: true,
-    // discounts now use the configured per-role threshold.
-    hasDiscount: false,
+    // Cashier/manager discounts use the configured per-role threshold;
+    // shop_supervisor always escalates any discount.
+    hasDiscount:
+      ctx.user.role === 'shop_supervisor' && approvalContext.discountAmount > 0,
     hasPriceOverride: draftPriceOverrides.length > 0 || hasLegacyUnverifiablePrice,
     hasCreditTender: creditSaleAmount > 0,
     creditOverride: input.creditOverride === true,

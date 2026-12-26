@@ -1,0 +1,245 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { eq } from 'drizzle-orm';
+import { nanoid } from 'nanoid';
+import { createServer, type PuntovivoServer } from '../index.js';
+import { getDatabase } from '../db/index.js';
+import {
+  customers,
+  inventoryBalances,
+  products,
+  sites,
+  units,
+  unitXProduct,
+  userSiteAssignments,
+  users,
+} from '../db/schema.js';
+import { appRouter } from '../trpc/router.js';
+import type { Context } from '../trpc/context.js';
+import { makeEnvelopeHeadersProxy } from './utils/criticalCommandFixture.js';
+import { registerDevice as registerDeviceService } from '../services/devices/devicesService.js';
+
+let server: PuntovivoServer;
+let tenantId: string;
+let siteId: string;
+let supervisorId: string;
+let productId: string;
+let unitId: string;
+let customerId: string;
+let testDeviceId: string;
+
+function makeCtx(userId: string, role: 'shop_supervisor' | 'manager' | 'admin'): Context {
+  const db = getDatabase();
+  const mockReq = {
+    server: server.app,
+    headers: makeEnvelopeHeadersProxy({
+      getDeviceId: () => testDeviceId,
+      getSiteId: () => siteId,
+    }),
+    user: { userId, email: `${userId}@localhost`, role, tenantId },
+    jwtVerify: async () => {},
+  } as unknown as Context['req'];
+
+  return {
+    req: mockReq,
+    res: {} as Context['res'],
+    db,
+    user: { id: userId, email: `${userId}@localhost`, role, tenantId },
+    tenantId,
+    siteId,
+  };
+}
+
+describe('shop_supervisor checkout approval enforcement', () => {
+  beforeAll(async () => {
+    server = await createServer({ dbPath: ':memory:', verbose: false });
+    const db = getDatabase();
+    const now = new Date().toISOString();
+
+    const seededAdmin = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, 'admin@localhost'))
+      .get();
+    if (!seededAdmin) throw new Error('Expected seeded admin');
+
+    tenantId = seededAdmin.tenantId;
+    const existingSites = await db.select().from(sites).where(eq(sites.tenantId, tenantId)).all();
+    siteId = existingSites[0]!.id;
+
+    supervisorId = `user-sup-${nanoid(6)}`;
+    unitId = `unit-sup-${nanoid(6)}`;
+    productId = `prod-sup-${nanoid(6)}`;
+    customerId = `cust-sup-${nanoid(6)}`;
+
+    db.insert(users)
+      .values({
+        id: supervisorId,
+        tenantId,
+        email: `${supervisorId}@bakery.test`,
+        name: 'Shop Supervisor',
+        passwordHash: 'hash',
+        role: 'shop_supervisor',
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .run();
+    db.insert(userSiteAssignments)
+      .values({
+        id: `usa-${nanoid(6)}`,
+        tenantId,
+        userId: supervisorId,
+        siteId,
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .run();
+    db.insert(units)
+      .values({ id: unitId, tenantId, name: 'Unit', abbreviation: 'u', isActive: true, createdAt: now, updatedAt: now })
+      .run();
+    db.insert(products)
+      .values({
+        id: productId,
+        tenantId,
+        name: 'Croissant',
+        sku: `CRO-${nanoid(4)}`,
+        baseUnitId: unitId,
+        purchasePrice: 5,
+        salePrice: 10,
+        stock: 50,
+        minStock: 2,
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .run();
+    db.insert(unitXProduct)
+      .values({
+        id: `uxp-${nanoid(6)}`,
+        productId,
+        unitId,
+        equivalence: 1,
+        price: 10,
+        isBase: true,
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .run();
+    db.insert(inventoryBalances)
+      .values({
+        id: `bal-${nanoid(6)}`,
+        tenantId,
+        siteId,
+        productId,
+        onHand: 50,
+        updatedAt: now,
+      })
+      .run();
+    db.insert(customers)
+      .values({
+        id: customerId,
+        tenantId,
+        name: 'Regular Customer',
+        creditLimit: 1000,
+        creditBalance: 0,
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .run();
+
+    testDeviceId = (
+      await registerDeviceService(db, {
+        tenantId,
+        userId: seededAdmin.id,
+        kind: 'web',
+        name: 'Supervisor Approval Test POS',
+      })
+    ).deviceId;
+
+    // Open a cash session for the supervisor so sales.create reaches approval enforcement
+    const supCaller = appRouter.createCaller(makeCtx(supervisorId, 'shop_supervisor'));
+    await supCaller.cashSessions.open({
+      openingFloat: 0,
+      registerName: 'Register 1',
+    });
+  });
+
+  afterAll(async () => {
+    await server?.close();
+  });
+
+  it('requires sale_discount approval for shop_supervisor on evaluateCheckout', async () => {
+    const supCaller = appRouter.createCaller(makeCtx(supervisorId, 'shop_supervisor'));
+    const evaluation = await supCaller.lossPrevention.evaluateCheckout({
+      items: [{ productId, unitId, quantity: 1, unitPrice: 10, discount: 30 }],
+      discountAmount: 3,
+      priceTier: 1,
+    });
+    expect(evaluation.requiredActions).toContain('sale_discount');
+  });
+
+  it('requires sale_price_override approval for shop_supervisor on evaluateCheckout', async () => {
+    const supCaller = appRouter.createCaller(makeCtx(supervisorId, 'shop_supervisor'));
+    const evaluation = await supCaller.lossPrevention.evaluateCheckout({
+      items: [{ productId, unitId, quantity: 1, unitPrice: 7, discount: 0 }],
+      discountAmount: 0,
+      priceTier: 1,
+    });
+    expect(evaluation.requiredActions).toContain('sale_price_override');
+  });
+
+  it('rejects a 30% discount sale by shop_supervisor without approval', async () => {
+    const supCaller = appRouter.createCaller(makeCtx(supervisorId, 'shop_supervisor'));
+    await expect(
+      supCaller.sales.create({
+        items: [{ productId, unitId, quantity: 1, unitPrice: 10, discount: 30 }],
+        paymentMethod: 'cash',
+        paymentStatus: 'paid',
+        status: 'completed',
+        amountReceived: 7,
+        discountAmount: 0,
+      })
+    ).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      message: expect.stringContaining('sale_discount'),
+    });
+  });
+
+  it('rejects a credit sale by shop_supervisor without approval', async () => {
+    const supCaller = appRouter.createCaller(makeCtx(supervisorId, 'shop_supervisor'));
+    await expect(
+      supCaller.sales.create({
+        customerId,
+        items: [{ productId, unitId, quantity: 1, unitPrice: 10, discount: 0 }],
+        paymentMethod: 'credit',
+        paymentStatus: 'pending',
+        status: 'completed',
+        amountReceived: 0,
+        discountAmount: 0,
+      })
+    ).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      message: expect.stringContaining('credit_sale'),
+    });
+  });
+
+  it('rejects a price override sale by shop_supervisor without approval', async () => {
+    const supCaller = appRouter.createCaller(makeCtx(supervisorId, 'shop_supervisor'));
+    await expect(
+      supCaller.sales.create({
+        items: [{ productId, unitId, quantity: 1, unitPrice: 6, discount: 0 }],
+        paymentMethod: 'cash',
+        paymentStatus: 'paid',
+        status: 'completed',
+        amountReceived: 6,
+        discountAmount: 0,
+      })
+    ).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      message: expect.stringContaining('sale_price_override'),
+    });
+  });
+});

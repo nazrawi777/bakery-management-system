@@ -97,7 +97,9 @@ function localTimeAt(iso: string, timeZone: string): string {
 }
 
 function policyRole(role: UserRole): LossPreventionRole | null {
-  return role === 'cashier' || role === 'manager' ? role : null;
+  if (role === 'cashier' || role === 'shop_supervisor') return 'cashier';
+  if (role === 'manager') return 'manager';
+  return null;
 }
 
 /** deterministic checkout policy evaluated by the local authority. */
