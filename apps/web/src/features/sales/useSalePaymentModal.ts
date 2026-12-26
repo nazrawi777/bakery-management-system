@@ -689,8 +689,8 @@ export function useSalePaymentModal({
   const baselineApprovalActions = requiredCheckoutApprovalActions({
     role: userRole,
     // Cashier/manager discount authority is decided by the server policy query;
-    // shop_supervisor always escalates any discount.
-    hasDiscount: userRole === 'shop_supervisor' && approvalDiscountAmount > 0,
+    // shop_supervisor needs no approval for their own discount.
+    hasDiscount: false,
     hasPriceOverride,
     hasCreditTender,
     creditOverrideRequired: hasCreditTender && cupoExceeded,

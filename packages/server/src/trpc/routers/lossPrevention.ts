@@ -48,7 +48,7 @@ export const lossPreventionRouter = router({
           items: input.items,
           discountAmount: input.discountAmount,
         }),
-        ctx.user!.role === 'cashier' || ctx.user!.role === 'shop_supervisor'
+        ctx.user!.role === 'cashier'
           ? hasCheckoutPriceOverride({
               db: ctx.db,
               tenantId: ctx.tenantId,

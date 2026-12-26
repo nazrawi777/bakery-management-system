@@ -135,8 +135,33 @@ test('checkout approval policy preserves direct authority and exact escalation',
   );
 });
 
-test('checkout approval policy requires approval for all non-admin non-manager roles', () => {
-  for (const role of ['shop_supervisor', 'factory_staff', 'accountant', 'viewer'] as const) {
+test('checkout approval policy lets shop_supervisor skip discount/price/credit_sale but keeps credit_override admin-only', () => {
+  assert.deepEqual(
+    getRequiredCheckoutApprovalActions({
+      role: 'shop_supervisor',
+      isCompletion: true,
+      hasDiscount: true,
+      hasPriceOverride: true,
+      hasCreditTender: true,
+      creditOverride: false,
+    }),
+    []
+  );
+  assert.deepEqual(
+    getRequiredCheckoutApprovalActions({
+      role: 'shop_supervisor',
+      isCompletion: true,
+      hasDiscount: true,
+      hasPriceOverride: true,
+      hasCreditTender: true,
+      creditOverride: true,
+    }),
+    ['credit_override']
+  );
+});
+
+test('checkout approval policy requires approval for non-sales/non-supervisor roles', () => {
+  for (const role of ['factory_staff', 'accountant', 'viewer'] as const) {
     assert.deepEqual(
       getRequiredCheckoutApprovalActions({
         role,

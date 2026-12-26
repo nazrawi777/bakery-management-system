@@ -25,7 +25,8 @@ export function getRequiredCheckoutApprovalActions(
 ): CheckoutApprovalAction[] {
   if (!input.isCompletion) return [];
 
-  const canApproveDirectly = input.role === 'admin' || input.role === 'manager';
+  const canApproveDirectly =
+    input.role === 'admin' || input.role === 'manager' || input.role === 'shop_supervisor';
 
   const actions: CheckoutApprovalAction[] = [];
   if (input.hasDiscount && !canApproveDirectly) {

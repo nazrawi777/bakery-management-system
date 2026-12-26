@@ -63,8 +63,32 @@ describe('requiredCheckoutApprovalActions', () => {
     ).toEqual([]);
   });
 
-  it('requires checkout approvals for every role except admin and manager', () => {
-    for (const role of ['shop_supervisor', 'factory_staff', 'accountant', 'viewer'] as const) {
+  it('lets shop_supervisor approve discount, price override, and credit sale directly while keeping credit_override admin-only', () => {
+    expect(
+      requiredCheckoutApprovalActions({
+        role: 'shop_supervisor',
+        isCompletion: true,
+        hasDiscount: true,
+        hasPriceOverride: true,
+        hasCreditTender: true,
+        creditOverride: false,
+      })
+    ).toEqual([]);
+
+    expect(
+      requiredCheckoutApprovalActions({
+        role: 'shop_supervisor',
+        isCompletion: true,
+        hasDiscount: true,
+        hasPriceOverride: false,
+        hasCreditTender: true,
+        creditOverride: true,
+      })
+    ).toEqual(['credit_override']);
+  });
+
+  it('requires checkout approvals for factory_staff, accountant, and viewer', () => {
+    for (const role of ['factory_staff', 'accountant', 'viewer'] as const) {
       expect(
         requiredCheckoutApprovalActions({
           role,

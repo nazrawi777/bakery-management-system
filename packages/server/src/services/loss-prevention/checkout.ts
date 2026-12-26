@@ -97,7 +97,7 @@ function localTimeAt(iso: string, timeZone: string): string {
 }
 
 function policyRole(role: UserRole): LossPreventionRole | null {
-  if (role === 'cashier' || role === 'shop_supervisor') return 'cashier';
+  if (role === 'cashier') return 'cashier';
   if (role === 'manager') return 'manager';
   return null;
 }

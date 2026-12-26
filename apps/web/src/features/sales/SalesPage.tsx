@@ -672,7 +672,11 @@ export function SalesPage() {
         saleError={saleError}
         handleQuantityChange={handleQuantityChange}
         handleDiscountChange={handleDiscountChange}
-        handlePriceChange={user?.role === 'shop_supervisor' ? handlePriceChange : undefined}
+        handlePriceChange={
+          user?.role === 'cashier' || user?.role === 'shop_supervisor'
+            ? handlePriceChange
+            : undefined
+        }
         handleSerialSelectionChange={handleSerialSelectionChange}
         handleUnitChange={handleUnitChange}
         handleRemoveItem={handleMeasuredRemoveItem}

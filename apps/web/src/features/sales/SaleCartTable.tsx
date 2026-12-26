@@ -30,7 +30,7 @@ interface SaleCartTableProps {
   selectedItemKey: string | null;
   onQuantityChange: (itemKey: string, quantity: number) => void;
   onDiscountChange: (itemKey: string, discount: number) => void;
-  /** Optional line unit-price editor (enabled for shop_supervisor with approval). */
+  /** Optional line unit-price editor (cashier requires approval; shop_supervisor does not). */
   onPriceChange?: ((itemKey: string, unitPrice: number) => void) | undefined;
   onRemove: (itemKey: string) => void;
   onSelectItem: (itemKey: string) => void;

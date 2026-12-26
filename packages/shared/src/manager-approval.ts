@@ -26,7 +26,7 @@ export function canRolePerformApprovalActionDirectly(
   action: ManagerApprovalAction
 ): boolean {
   if (role === 'admin') return true;
-  return role === 'manager' && !ADMIN_ONLY_ACTIONS.has(action);
+  return (role === 'manager' || role === 'shop_supervisor') && !ADMIN_ONLY_ACTIONS.has(action);
 }
 
 export function requiredApprovalRole(action: ManagerApprovalAction): 'admin' | 'manager' {

@@ -43,7 +43,7 @@ import { tryBroadcastCompanionInvalidation } from '../../services/companion/inva
 import { dispatchOwnerPush } from '../../services/push/notify.js';
 import { criticalCommandCashierManagerOrAdminProcedure } from '../middleware/criticalCommand.js';
 import { cashierManagerOrAdminProcedure, managerOrAdminProcedure } from '../middleware/roles.js';
-import { ensureTenantSite } from '../middleware/tenantSite.js';
+import { ensureTenantSite, listAssignedSiteIdsForUser } from '../middleware/tenantSite.js';
 import {
   availableManagerApproversInput,
   cancelManagerApprovalInput,
@@ -165,6 +165,7 @@ export const managerApprovalsRouter = router({
         ? await ctx.db
             .select({
               requesterId: managerApprovalRequests.requesterId,
+              siteId: managerApprovalRequests.siteId,
               action: managerApprovalRequests.action,
               approvalEvidence: managerApprovalRequests.approvalEvidence,
             })
@@ -187,7 +188,8 @@ export const managerApprovalsRouter = router({
       const allowedRoles =
         requiredApproverLabel(input.action) === 'admin'
           ? (['admin'] as const)
-          : (['admin', 'manager'] as const);
+          : (['admin', 'manager', 'shop_supervisor'] as const);
+      const targetSiteId = request?.siteId ?? ctx.siteId ?? null;
       const rows = await ctx.db
         .select({
           id: users.id,
@@ -207,12 +209,24 @@ export const managerApprovalsRouter = router({
         .orderBy(users.name)
         .all();
 
-      return rows
-        .filter(approver => !previousApproverIds.has(approver.id))
-        .map(({ staffPinHash, ...approver }) => ({
-          ...approver,
-          hasPin: staffPinHash !== null,
-        }));
+      const filtered: typeof rows = [];
+      for (const approver of rows) {
+        if (previousApproverIds.has(approver.id)) continue;
+        if (approver.role === 'shop_supervisor') {
+          if (!targetSiteId) continue;
+          const assigned = await listAssignedSiteIdsForUser(ctx.db, {
+            tenantId: ctx.tenantId,
+            userId: approver.id,
+          });
+          if (!assigned.includes(targetSiteId)) continue;
+        }
+        filtered.push(approver);
+      }
+
+      return filtered.map(({ staffPinHash, ...approver }) => ({
+        ...approver,
+        hasPin: staffPinHash !== null,
+      }));
     }),
 
   mine: cashierManagerOrAdminProcedure
@@ -260,8 +274,19 @@ export const managerApprovalsRouter = router({
         await ensureTenantSite(ctx.db, ctx.tenantId, input.siteId);
         conditions.push(eq(managerApprovalRequests.siteId, input.siteId));
       }
-      if (ctx.user!.role === 'manager') {
+      if (ctx.user!.role === 'manager' || ctx.user!.role === 'shop_supervisor') {
         conditions.push(inArray(managerApprovalRequests.action, MANAGER_ACTIONS));
+      }
+      if (ctx.user!.role === 'shop_supervisor') {
+        const assignedSiteIds = await listAssignedSiteIdsForUser(ctx.db, {
+          tenantId: ctx.tenantId,
+          userId: ctx.user!.id,
+        });
+        if (assignedSiteIds.length === 0) {
+          conditions.push(sql`1 = 0`);
+        } else {
+          conditions.push(inArray(managerApprovalRequests.siteId, assignedSiteIds));
+        }
       }
 
       const [approver, rows] = await Promise.all([
@@ -607,12 +632,22 @@ export const managerApprovalsRouter = router({
         )
         .get();
       const approverRole = approver?.role as UserRole | undefined;
+      const approverAssignedToRequestSite =
+        approverRole !== 'shop_supervisor' ||
+        (approver !== undefined &&
+          (
+            await listAssignedSiteIdsForUser(criticalCtx.db, {
+              tenantId: criticalCtx.tenantId,
+              userId: approver.id,
+            })
+          ).includes(request.siteId));
       const actorCanPresentDecision =
         criticalCtx.user.id === request.requesterId || criticalCtx.user.id === input.approverId;
       const eligible =
         actorCanPresentDecision &&
         approverRole !== undefined &&
         approver?.id !== request.requesterId &&
+        approverAssignedToRequestSite &&
         !request.approvalEvidence.some(evidence => evidence.approverId === approver?.id) &&
         canRoleApproveAction(approverRole, request.action);
       const dummyPinHash = await getDummyStaffPinHash();

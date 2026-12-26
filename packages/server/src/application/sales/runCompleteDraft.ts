@@ -666,9 +666,8 @@ export async function runCompleteDraft(
     role: ctx.user.role as UserRole,
     isCompletion: true,
     // Cashier/manager discounts use the configured per-role threshold;
-    // shop_supervisor always escalates any discount.
-    hasDiscount:
-      ctx.user.role === 'shop_supervisor' && approvalContext.discountAmount > 0,
+    // shop_supervisor needs no approval for their own discount.
+    hasDiscount: false,
     hasPriceOverride: draftPriceOverrides.length > 0 || hasLegacyUnverifiablePrice,
     hasCreditTender: creditSaleAmount > 0,
     creditOverride: input.creditOverride === true,
