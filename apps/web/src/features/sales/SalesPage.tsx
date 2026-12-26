@@ -158,6 +158,7 @@ export function SalesPage() {
     activePriceTier,
     handleQuantityChange,
     handleDiscountChange,
+    handlePriceChange,
     handleSerialSelectionChange,
     handleUnitChange,
     handleRemoveItem,
@@ -671,6 +672,7 @@ export function SalesPage() {
         saleError={saleError}
         handleQuantityChange={handleQuantityChange}
         handleDiscountChange={handleDiscountChange}
+        handlePriceChange={user?.role === 'shop_supervisor' ? handlePriceChange : undefined}
         handleSerialSelectionChange={handleSerialSelectionChange}
         handleUnitChange={handleUnitChange}
         handleRemoveItem={handleMeasuredRemoveItem}

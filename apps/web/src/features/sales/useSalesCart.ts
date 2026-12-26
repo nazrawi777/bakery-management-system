@@ -227,6 +227,16 @@ export function useSalesCart({
     );
   };
 
+  const handlePriceChange = (itemKey: string, unitPrice: number) => {
+    if (itemsLocked) return;
+    const sanitized = Number.isFinite(unitPrice) && unitPrice >= 0 ? unitPrice : 0;
+    setCartItems(currentItems =>
+      currentItems.map(item =>
+        item.key === itemKey ? updateCartItem(item, { unitPrice: sanitized }) : item
+      )
+    );
+  };
+
   const handleRemoveItem = (itemKey: string) => {
     if (itemsLocked) return;
     setCartItems(currentItems => currentItems.filter(item => item.key !== itemKey));
@@ -284,6 +294,7 @@ export function useSalesCart({
     activePriceTier: activeWorkspace?.priceTier ?? 1,
     handleQuantityChange,
     handleDiscountChange,
+    handlePriceChange,
     handleSerialSelectionChange,
     handleUnitChange,
     handleRemoveItem,

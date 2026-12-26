@@ -17,6 +17,7 @@ interface SalesCartWorkspaceProps {
   saleError: string | null;
   onQuantityChange: (itemKey: string, quantity: number) => void;
   onDiscountChange: (itemKey: string, discount: number) => void;
+  onPriceChange?: ((itemKey: string, unitPrice: number) => void) | undefined;
   onRemove: (itemKey: string) => void;
   onSelectItem: (itemKey: string | null) => void;
   onSerialSelectionChange?:
@@ -52,6 +53,7 @@ export function SalesCartWorkspace({
   saleError,
   onQuantityChange,
   onDiscountChange,
+  onPriceChange,
   onRemove,
   onSelectItem,
   onSerialSelectionChange = () => {},
@@ -128,6 +130,7 @@ export function SalesCartWorkspace({
           selectedItemKey={selectedItemKey}
           onQuantityChange={onQuantityChange}
           onDiscountChange={onDiscountChange}
+          onPriceChange={onPriceChange}
           onRemove={onRemove}
           onSelectItem={itemKey => onSelectItem(itemKey)}
           onSerialSelectionChange={onSerialSelectionChange}

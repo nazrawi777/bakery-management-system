@@ -139,6 +139,7 @@ export interface SalesScreenProps {
   saleError: CartProps['saleError'];
   handleQuantityChange: CartProps['onQuantityChange'];
   handleDiscountChange: CartProps['onDiscountChange'];
+  handlePriceChange?: CartProps['onPriceChange'];
   handleSerialSelectionChange: CartProps['onSerialSelectionChange'];
   handleUnitChange: NonNullable<CartProps['onUnitChange']>;
   handleRemoveItem: CartProps['onRemove'];
@@ -300,6 +301,7 @@ export function SalesScreen({
   saleError,
   handleQuantityChange,
   handleDiscountChange,
+  handlePriceChange,
   handleSerialSelectionChange,
   handleUnitChange,
   handleRemoveItem,
@@ -614,6 +616,7 @@ export function SalesScreen({
             saleError={saleError}
             onQuantityChange={handleQuantityChange}
             onDiscountChange={handleDiscountChange}
+            onPriceChange={handlePriceChange}
             onSerialSelectionChange={handleSerialSelectionChange}
             onUnitChange={sellsInUnits ? handleUnitChange : undefined}
             priceTier={activePriceTier}

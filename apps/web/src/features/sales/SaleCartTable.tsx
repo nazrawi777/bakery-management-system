@@ -30,6 +30,8 @@ interface SaleCartTableProps {
   selectedItemKey: string | null;
   onQuantityChange: (itemKey: string, quantity: number) => void;
   onDiscountChange: (itemKey: string, discount: number) => void;
+  /** Optional line unit-price editor (enabled for shop_supervisor with approval). */
+  onPriceChange?: ((itemKey: string, unitPrice: number) => void) | undefined;
   onRemove: (itemKey: string) => void;
   onSelectItem: (itemKey: string) => void;
   onSerialSelectionChange?:
@@ -52,6 +54,7 @@ export function SaleCartTable({
   selectedItemKey,
   onQuantityChange,
   onDiscountChange,
+  onPriceChange,
   onRemove,
   onSelectItem,
   onSerialSelectionChange = () => {},
@@ -429,8 +432,33 @@ export function SaleCartTable({
                   {item.unitName}
                 </span>
                 <span className="sales-ticket-price">
-                  <span className="sr-only">{t('cart.price')} </span>
-                  {formatCurrency(item.unitPrice)}
+                  {onPriceChange && !itemsLocked ? (
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      inputMode="decimal"
+                      className="w-24 rounded border border-line bg-surface-1 px-1.5 py-0.5 text-right text-sm tabular-nums"
+                      aria-label={`${t('cart.price')} ${lineName}`}
+                      data-testid="cart-item-price-input"
+                      value={item.unitPrice}
+                      onFocus={() => onSelectItem(item.key)}
+                      onChange={event => {
+                        const parsed = Number.parseFloat(event.target.value);
+                        if (Number.isFinite(parsed) && parsed >= 0) {
+                          onPriceChange(item.key, parsed);
+                        }
+                      }}
+                      onKeyDown={event => {
+                        if (event.key === 'Enter') event.currentTarget.blur();
+                      }}
+                    />
+                  ) : (
+                    <>
+                      <span className="sr-only">{t('cart.price')} </span>
+                      {formatCurrency(item.unitPrice)}
+                    </>
+                  )}
                 </span>
                 <span className="sales-ticket-total">
                   <span className="sr-only">{t('cart.lineTotal')} </span>

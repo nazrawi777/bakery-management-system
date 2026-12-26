@@ -703,4 +703,19 @@ describe('SaleCartTable pharmacy lines', () => {
       expect(screen.queryByTestId('cart-list-price-SRV-CUT')).not.toBeInTheDocument();
     });
   });
+
+  describe('line price edit', () => {
+    it('keeps unit price read-only when onPriceChange is omitted', () => {
+      renderTable([baseItem]);
+      expect(screen.queryByTestId('cart-item-price-input')).not.toBeInTheDocument();
+    });
+
+    it('renders an editable price input and calls onPriceChange when provided', () => {
+      const onPriceChange = vi.fn();
+      renderTable([baseItem], { onPriceChange });
+      const input = screen.getByTestId('cart-item-price-input');
+      fireEvent.change(input, { target: { value: '4.25' } });
+      expect(onPriceChange).toHaveBeenCalledWith(baseItem.key, 4.25);
+    });
+  });
 });
