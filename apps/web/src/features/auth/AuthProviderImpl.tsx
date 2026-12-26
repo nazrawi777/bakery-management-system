@@ -29,6 +29,7 @@ import {
   allowSessionResumeAfterSignIn,
 } from './authStorage';
 import { clearAllCustomerDisplayProjections } from '@/features/surfaces/customerDisplayStorage';
+import { clearStoredSiteId } from '@/features/tenant/siteStorage';
 import {
   authBootstrapRecovery,
   isUnauthorizedAuthFailure,
@@ -153,6 +154,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }) => {
       if (options.clearPersistedSession !== false) {
         try {
+          clearStoredSiteId();
           clearAuthSession();
         } catch (error) {
           // Tenant references are not authority. Inaccessible browser storage

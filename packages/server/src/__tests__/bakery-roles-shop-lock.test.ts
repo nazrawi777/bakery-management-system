@@ -527,4 +527,36 @@ describe('Bakery roles and shop lock', () => {
       })
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
+
+  it('resolves the remaining assigned shop when a revoked shop is no longer requested', async () => {
+    const adminCaller = appRouter.createCaller(makeCtx(adminUserId, 'admin', shopAId));
+    const switchedUserId = `user-switch-${nanoid(6)}`;
+    const db = getDatabase();
+    const now = new Date().toISOString();
+    db.insert(users)
+      .values({
+        id: switchedUserId,
+        tenantId,
+        email: `${switchedUserId}@bakery.test`,
+        name: 'Switched Cashier',
+        passwordHash: 'hash',
+        role: 'cashier',
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .run();
+
+    await adminCaller.users.assignShop({ userId: switchedUserId, siteId: shopAId });
+    await adminCaller.users.assignShop({ userId: switchedUserId, siteId: shopBId });
+    await adminCaller.users.revokeShop({ userId: switchedUserId, siteId: shopAId });
+
+    await expect(runCreateContext(switchedUserId, 'cashier', shopAId)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      message: 'You are not assigned to this shop',
+    });
+
+    const fallbackCtx = await runCreateContext(switchedUserId, 'cashier', null);
+    expect(fallbackCtx.siteId).toBe(shopBId);
+  });
 });

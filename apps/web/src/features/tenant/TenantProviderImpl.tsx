@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { Site } from '@/types';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { trpc } from '@/lib/trpc';
+import { clearStoredSiteId, getRequestSiteId } from './siteStorage';
 import { normalizeSites, useActiveSite } from './siteSelection';
 import { TenantContext, type TenantContextType } from './TenantContext';
 
@@ -42,15 +43,41 @@ export function TenantProvider({ children }: TenantProviderProps) {
       void refetchSites();
     }
   }, [isForeignSiteList, refetchSites]);
-  const isLoadingSites = sitesQuery.isLoading || isForeignSiteList;
+
+  // If the previously stored/document site was revoked or belonged to another
+  // user on the same browser, `sites.list` fails with FORBIDDEN because
+  // `createContext` validates the stale `x-site-id` header. Clear it once and
+  // retry without `x-site-id` so the server falls back to an assigned shop.
+  const staleSiteRetryRef = useRef<string | null>(null);
+  const sitesError = sitesQuery.error as { data?: { code?: string }; message?: string } | null;
+  useEffect(() => {
+    if (!tenant || !sitesError || sitesError.data?.code !== 'FORBIDDEN') {
+      if (!sitesError && sitesQuery.data !== undefined) {
+        staleSiteRetryRef.current = null;
+      }
+      return;
+    }
+    const staleSiteId = getRequestSiteId();
+    const retryKey = `${tenant.id}:${staleSiteId ?? ''}`;
+    if (staleSiteId && staleSiteRetryRef.current !== retryKey) {
+      staleSiteRetryRef.current = retryKey;
+      clearStoredSiteId(tenant.id);
+      void refetchSites();
+    }
+  }, [tenant, sitesError, sitesQuery.data, refetchSites]);
+
+  const isRetryingStaleSite =
+    !!tenant &&
+    sitesError?.data?.code === 'FORBIDDEN' &&
+    !!getRequestSiteId();
+  const isLoadingSites = sitesQuery.isLoading || isForeignSiteList || isRetryingStaleSite;
   const siteAccessError = useMemo(() => {
-    const err = sitesQuery.error as { data?: { code?: string }; message?: string } | null;
-    if (!err) return null;
-    if (err.data?.code === 'FORBIDDEN') {
-      return err.message || 'No shop assigned, ask the owner';
+    if (!sitesError || isRetryingStaleSite) return null;
+    if (sitesError.data?.code === 'FORBIDDEN') {
+      return sitesError.message || 'No shop assigned, ask the owner';
     }
     return null;
-  }, [sitesQuery.error]);
+  }, [sitesError, isRetryingStaleSite]);
 
   // Site scoping rides on the `x-site-id` header, NOT on the React Query
   // keys — so a cached `sales.list`/`listDrafts`/etc. entry from the
