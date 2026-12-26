@@ -705,17 +705,29 @@ describe('SaleCartTable pharmacy lines', () => {
   });
 
   describe('line price edit', () => {
+    const lineProps = {
+      selectedItemKey: null,
+      onQuantityChange: vi.fn(),
+      onDiscountChange: vi.fn(),
+      onRemove: vi.fn(),
+      onSelectItem: vi.fn(),
+      quantityInputRefFor: () => () => {},
+      discountInputRefFor: () => () => {},
+    };
+
     it('keeps unit price read-only when onPriceChange is omitted', () => {
-      renderTable([baseItem]);
+      const item = createCartItem({ productName: 'Croissant', unitPrice: 5.5 });
+      render(<SaleCartTable {...lineProps} items={[item]} />);
       expect(screen.queryByTestId('cart-item-price-input')).not.toBeInTheDocument();
     });
 
     it('renders an editable price input and calls onPriceChange when provided', () => {
+      const item = createCartItem({ productName: 'Croissant', unitPrice: 5.5 });
       const onPriceChange = vi.fn();
-      renderTable([baseItem], { onPriceChange });
+      render(<SaleCartTable {...lineProps} items={[item]} onPriceChange={onPriceChange} />);
       const input = screen.getByTestId('cart-item-price-input');
       fireEvent.change(input, { target: { value: '4.25' } });
-      expect(onPriceChange).toHaveBeenCalledWith(baseItem.key, 4.25);
+      expect(onPriceChange).toHaveBeenCalledWith(item.key, 4.25);
     });
   });
 });
