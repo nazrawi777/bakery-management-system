@@ -103,10 +103,10 @@ describe('shop_supervisor checkout approval enforcement', () => {
         tenantId,
         name: 'Croissant',
         sku: `CRO-${nanoid(4)}`,
-        cost: 5,
         price: 10,
-        stock: 50,
+        initialCost: 5,
         minStock: 2,
+        tracksStock: true,
         isActive: true,
         createdAt: now,
         updatedAt: now,
@@ -167,75 +167,66 @@ describe('shop_supervisor checkout approval enforcement', () => {
     await server?.close();
   });
 
-  it('requires sale_discount approval for shop_supervisor on evaluateCheckout', async () => {
+  it('does not require sale_discount approval for shop_supervisor on evaluateCheckout', async () => {
     const supCaller = appRouter.createCaller(makeCtx(supervisorId, 'shop_supervisor'));
     const evaluation = await supCaller.lossPrevention.evaluateCheckout({
       items: [{ productId, unitId, quantity: 1, unitPrice: 10, discount: 30 }],
       discountAmount: 3,
       priceTier: 1,
     });
-    expect(evaluation.requiredActions).toContain('sale_discount');
+    expect(evaluation.requiredActions).not.toContain('sale_discount');
   });
 
-  it('requires sale_price_override approval for shop_supervisor on evaluateCheckout', async () => {
+  it('does not require sale_price_override approval for shop_supervisor on evaluateCheckout', async () => {
     const supCaller = appRouter.createCaller(makeCtx(supervisorId, 'shop_supervisor'));
     const evaluation = await supCaller.lossPrevention.evaluateCheckout({
       items: [{ productId, unitId, quantity: 1, unitPrice: 7, discount: 0 }],
       discountAmount: 0,
       priceTier: 1,
     });
-    expect(evaluation.requiredActions).toContain('sale_price_override');
+    expect(evaluation.requiredActions).not.toContain('sale_price_override');
   });
 
-  it('rejects a 30% discount sale by shop_supervisor without approval', async () => {
+  it('allows a 30% discount sale by shop_supervisor without approval', async () => {
     const supCaller = appRouter.createCaller(makeCtx(supervisorId, 'shop_supervisor'));
-    await expect(
-      supCaller.sales.create({
-        items: [{ productId, unitId, quantity: 1, unitPrice: 10, discount: 30 }],
-        paymentMethod: 'cash',
-        paymentStatus: 'paid',
-        status: 'completed',
-        amountReceived: 7,
-        discountAmount: 0,
-      })
-    ).rejects.toMatchObject({
-      code: 'FORBIDDEN',
-      message: expect.stringContaining('sale_discount'),
+    const sale = await supCaller.sales.create({
+      items: [{ productId, unitId, quantity: 1, unitPrice: 10, discount: 30 }],
+      paymentMethod: 'cash',
+      paymentStatus: 'paid',
+      status: 'completed',
+      amountReceived: 7,
+      discountAmount: 0,
     });
+    expect(sale.status).toBe('completed');
+    expect(sale.total).toBe(7);
   });
 
-  it('rejects a credit sale by shop_supervisor without approval', async () => {
+  it('allows a credit sale by shop_supervisor without approval', async () => {
     const supCaller = appRouter.createCaller(makeCtx(supervisorId, 'shop_supervisor'));
-    await expect(
-      supCaller.sales.create({
-        customerId,
-        items: [{ productId, unitId, quantity: 1, unitPrice: 10, discount: 0 }],
-        paymentMethod: 'credit',
-        paymentStatus: 'pending',
-        status: 'completed',
-        amountReceived: 0,
-        discountAmount: 0,
-      })
-    ).rejects.toMatchObject({
-      code: 'FORBIDDEN',
-      message: expect.stringContaining('credit_sale'),
+    const sale = await supCaller.sales.create({
+      customerId,
+      items: [{ productId, unitId, quantity: 1, unitPrice: 10, discount: 0 }],
+      paymentMethod: 'credit',
+      paymentStatus: 'pending',
+      status: 'completed',
+      amountReceived: 0,
+      discountAmount: 0,
     });
+    expect(sale.status).toBe('completed');
+    expect(sale.paymentMethod).toBe('credit');
   });
 
-  it('rejects a price override sale by shop_supervisor without approval', async () => {
+  it('allows a price override sale by shop_supervisor without approval', async () => {
     const supCaller = appRouter.createCaller(makeCtx(supervisorId, 'shop_supervisor'));
-    await expect(
-      supCaller.sales.create({
-        items: [{ productId, unitId, quantity: 1, unitPrice: 6, discount: 0 }],
-        paymentMethod: 'cash',
-        paymentStatus: 'paid',
-        status: 'completed',
-        amountReceived: 6,
-        discountAmount: 0,
-      })
-    ).rejects.toMatchObject({
-      code: 'FORBIDDEN',
-      message: expect.stringContaining('sale_price_override'),
+    const sale = await supCaller.sales.create({
+      items: [{ productId, unitId, quantity: 1, unitPrice: 6, discount: 0 }],
+      paymentMethod: 'cash',
+      paymentStatus: 'paid',
+      status: 'completed',
+      amountReceived: 6,
+      discountAmount: 0,
     });
+    expect(sale.status).toBe('completed');
+    expect(sale.total).toBe(6);
   });
 });

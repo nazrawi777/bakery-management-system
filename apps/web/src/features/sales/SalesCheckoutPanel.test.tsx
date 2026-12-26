@@ -346,11 +346,21 @@ describe('SalesCheckoutPanel dock', () => {
   it('shows why Open cash session is disabled when another user has the register open', () => {
     const occupied = {
       id: 'reg-1',
+      tenantId: 'tenant-1',
       siteId: 'site-1',
       registerName: 'Register 1',
       label: 'Register 1',
+      openingFloat: 100,
+      denominations: [],
+      sortOrder: 0,
+      isActive: true,
       isOccupied: true,
+      activeSessionId: 'cash-session-1',
+      activeCashierId: 'cashier-1',
       activeCashierName: 'Alice Baker',
+      openedAt: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
     renderDock({
       cashSession: null,
