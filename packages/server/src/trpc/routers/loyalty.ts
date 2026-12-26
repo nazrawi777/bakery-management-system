@@ -19,6 +19,7 @@ import { z } from 'zod';
 
 import { router } from '../init.js';
 import { tenantProcedure } from '../middleware/tenant.js';
+import { nonFactoryStaffProcedure } from '../middleware/roles.js';
 import { adminProcedure, managerOrAdminProcedure } from '../middleware/roles.js';
 import {
   DEFAULT_LOYALTY_SETTINGS,
@@ -61,7 +62,7 @@ export const adjustLoyaltyInput = z.object({
 });
 
 export const loyaltyRouter = router({
-  forCustomer: tenantProcedure.input(loyaltyForCustomerInput).query(async ({ ctx, input }) => {
+  forCustomer: nonFactoryStaffProcedure.input(loyaltyForCustomerInput).query(async ({ ctx, input }) => {
     const currencyCode = await resolveTenantCurrency(ctx.db, ctx.tenantId);
     const [loyalty, storeCredit, settings] = await Promise.all([
       getLoyaltyForCustomer(ctx.db, {

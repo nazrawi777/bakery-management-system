@@ -32,6 +32,7 @@ import {
 } from '../../../application/peripherals/cashDrawerApproval.js';
 import { ensureTenantSite } from '../../middleware/tenantSite.js';
 import { tenantProcedure } from '../../middleware/tenant.js';
+import { nonFactoryStaffProcedure } from '../../middleware/roles.js';
 import {
   activeForSiteInput,
   buildDrawerKickBytesInput,
@@ -107,7 +108,7 @@ export const peripheralsQueryProcedures = {
    * sale/fiscal template, preserving upgrade compatibility without bypassing a
    * configured template.
    */
-  renderReceiptHtml: tenantProcedure.input(renderReceiptHtmlInput).query(async ({ ctx, input }) => {
+  renderReceiptHtml: nonFactoryStaffProcedure.input(renderReceiptHtmlInput).query(async ({ ctx, input }) => {
     const sale = await getSaleRecord(ctx.db, ctx.tenantId, input.saleId);
     await ensureTenantSite(ctx.db, ctx.tenantId, input.siteId);
     if (ctx.user) {
@@ -150,7 +151,7 @@ export const peripheralsQueryProcedures = {
    * sale-time template context. Pre-template historical sales retain a small,
    * localized text-only fallback instead of borrowing today's configuration.
    */
-  renderReceiptShare: tenantProcedure
+  renderReceiptShare: nonFactoryStaffProcedure
     .input(renderReceiptShareInput)
     .query(async ({ ctx, input }) => {
       const sale = await getSaleRecord(ctx.db, ctx.tenantId, input.saleId);
@@ -246,7 +247,7 @@ export const peripheralsQueryProcedures = {
    * `ensureTenantSite`. Same role gate as `printReceipt`
    * (`tenantProcedure` — cashier+).
    */
-  buildReceiptBytes: tenantProcedure.input(buildReceiptBytesInput).query(async ({ ctx, input }) => {
+  buildReceiptBytes: nonFactoryStaffProcedure.input(buildReceiptBytesInput).query(async ({ ctx, input }) => {
     // Cross-tenant guard. Throws SALE_NOT_FOUND for foreign ids.
     const sale = await getSaleRecord(ctx.db, ctx.tenantId, input.saleId);
     await ensureTenantSite(ctx.db, ctx.tenantId, input.siteId);

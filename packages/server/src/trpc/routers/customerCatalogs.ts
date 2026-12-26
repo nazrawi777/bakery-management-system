@@ -13,6 +13,7 @@ import { enqueueSync } from '../../services/sync/enqueue.js';
 import { router } from '../init.js';
 import { adminProcedure } from '../middleware/roles.js';
 import { tenantProcedure } from '../middleware/tenant.js';
+import { nonFactoryStaffProcedure } from '../middleware/roles.js';
 import {
   createCustomerCatalogItemInput,
   deleteCustomerCatalogItemInput,
@@ -90,7 +91,7 @@ function buildCustomerCatalogRouter(definition: CustomerCatalogDefinition) {
   const table = definition.table;
 
   return router({
-    list: tenantProcedure.input(listCustomerCatalogItemsInput).query(async ({ ctx, input }) => {
+    list: nonFactoryStaffProcedure.input(listCustomerCatalogItemsInput).query(async ({ ctx, input }) => {
       const { page, perPage, search, isActive } = input;
       const offset = (page - 1) * perPage;
       const conditions = [eq(table.tenantId, ctx.tenantId)];
@@ -130,7 +131,7 @@ function buildCustomerCatalogRouter(definition: CustomerCatalogDefinition) {
       };
     }),
 
-    getById: tenantProcedure.input(getCustomerCatalogItemInput).query(async ({ ctx, input }) => {
+    getById: nonFactoryStaffProcedure.input(getCustomerCatalogItemInput).query(async ({ ctx, input }) => {
       const item = await ctx.db
         .select()
         .from(table)
@@ -256,7 +257,7 @@ function buildCustomerCatalogRouter(definition: CustomerCatalogDefinition) {
         return { success: true, id: input.id };
       }),
 
-    search: tenantProcedure.input(searchCustomerCatalogItemsInput).query(async ({ ctx, input }) => {
+    search: nonFactoryStaffProcedure.input(searchCustomerCatalogItemsInput).query(async ({ ctx, input }) => {
       const conditions = [eq(table.tenantId, ctx.tenantId)];
 
       if (input.isActive !== undefined) {

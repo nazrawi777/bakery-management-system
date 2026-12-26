@@ -15,6 +15,7 @@ import {
 import { isCarriedOverSql } from '../../../application/sales/carryDraftOver.js';
 
 import { tenantProcedure } from '../../middleware/tenant.js';
+import { nonFactoryStaffProcedure } from '../../middleware/roles.js';
 import { cashierManagerOrAdminProcedure, dashboardReadProcedure } from '../../middleware/roles.js';
 import {
   cashSessions,
@@ -122,7 +123,7 @@ export const salesQueryProcedures = {
   /**
    * List sales for the current tenant with pagination and filtering
    */
-  list: tenantProcedure.input(listSalesInput).query(async ({ ctx, input }) => {
+  list: nonFactoryStaffProcedure.input(listSalesInput).query(async ({ ctx, input }) => {
     const { page, perPage, customerId, status, paymentStatus, fromDate, toDate } = input;
     const offset = (page - 1) * perPage;
 
@@ -308,7 +309,7 @@ export const salesQueryProcedures = {
     );
   }),
   /** Get a single sale with its line items. */
-  getById: tenantProcedure.input(getSaleInput).query(async ({ ctx, input }) => {
+  getById: nonFactoryStaffProcedure.input(getSaleInput).query(async ({ ctx, input }) => {
     const sale = await getSaleRecord(ctx.db, ctx.tenantId, input.id);
     if (ctx.user) {
       assertCanViewSaleDraft(

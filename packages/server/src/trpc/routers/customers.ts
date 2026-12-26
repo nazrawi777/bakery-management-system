@@ -20,6 +20,7 @@ import { createCustomer } from '../../application/customers/index.js';
 import { assertVersionedWriteApplied } from '../../lib/optimisticVersion.js';
 import { router } from '../init.js';
 import { tenantProcedure } from '../middleware/tenant.js';
+import { nonFactoryStaffProcedure } from '../middleware/roles.js';
 import { adminProcedure, managerOrAdminProcedure } from '../middleware/roles.js';
 import {
   auditLogs,
@@ -61,7 +62,7 @@ export const customersRouter = router({
   /**
    * List customers for the current tenant with pagination
    */
-  list: tenantProcedure.input(listCustomersInput).query(async ({ ctx, input }) => {
+  list: nonFactoryStaffProcedure.input(listCustomersInput).query(async ({ ctx, input }) => {
     const { page, perPage, search, isActive } = input;
     const offset = (page - 1) * perPage;
 
@@ -108,7 +109,7 @@ export const customersRouter = router({
   /**
    * Get a single customer by ID
    */
-  getById: tenantProcedure.input(getCustomerInput).query(async ({ ctx, input }) => {
+  getById: nonFactoryStaffProcedure.input(getCustomerInput).query(async ({ ctx, input }) => {
     const customer = await ctx.db
       .select()
       .from(customers)
@@ -675,7 +676,7 @@ export const customersRouter = router({
   /**
    * Search customers by name, email, or phone
    */
-  search: tenantProcedure.input(searchCustomersInput).query(async ({ ctx, input }) => {
+  search: nonFactoryStaffProcedure.input(searchCustomersInput).query(async ({ ctx, input }) => {
     const items = await ctx.db
       .select()
       .from(customers)

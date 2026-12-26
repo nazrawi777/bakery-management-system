@@ -95,3 +95,19 @@ export const taxReadProcedure = tenantProcedure.use(
     'Only authorized staff can view tax rates'
   )
 );
+
+/**
+ * Blocks `factory_staff` from commercial, sales, supplier, customer, and
+ * cash-session endpoints without changing what any other role can access.
+ */
+export const nonFactoryStaffProcedure = tenantProcedure.use(
+  middleware(async ({ ctx, next }) => {
+    if (ctx.user?.role === 'factory_staff') {
+      throw new TRPCError({
+        code: 'FORBIDDEN',
+        message: 'Factory staff cannot access commercial or financial data',
+      });
+    }
+    return next();
+  })
+);

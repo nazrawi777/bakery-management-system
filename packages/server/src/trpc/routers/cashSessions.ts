@@ -24,6 +24,7 @@ import { asCriticalCommandContext } from '../middleware/commandEnvelope.js';
 import { router } from '../init.js';
 import { roundMoney } from '../../lib/money.js';
 import { tenantProcedure } from '../middleware/tenant.js';
+import { nonFactoryStaffProcedure } from '../middleware/roles.js';
 import { ensureTenantSite } from '../middleware/tenantSite.js';
 import { cashierManagerOrAdminProcedure, managerOrAdminProcedure } from '../middleware/roles.js';
 import {
@@ -214,7 +215,7 @@ export function buildCashSessionContext(ctx: Context): CashSessionContext {
 }
 
 export const cashSessionsRouter = router({
-  registerAssignments: tenantProcedure.query(async ({ ctx }) => {
+  registerAssignments: nonFactoryStaffProcedure.query(async ({ ctx }) => {
     if (!ctx.siteId) {
       return [];
     }
@@ -260,7 +261,7 @@ export const cashSessionsRouter = router({
     });
   }),
 
-  getActive: tenantProcedure.input(getActiveCashSessionInput).query(async ({ ctx, input }) => {
+  getActive: nonFactoryStaffProcedure.input(getActiveCashSessionInput).query(async ({ ctx, input }) => {
     const effectiveSiteId = input?.siteId ?? ctx.siteId;
     if (!effectiveSiteId || !ctx.user) {
       return null;
@@ -332,7 +333,7 @@ export const cashSessionsRouter = router({
    * the personal best scans only that cashier's closed sessions. Null when
    * no session is open (the HUD simply hides).
    */
-  pace: tenantProcedure.query(async ({ ctx }) => {
+  pace: nonFactoryStaffProcedure.query(async ({ ctx }) => {
     if (!ctx.siteId || !ctx.user) {
       return null;
     }
@@ -376,7 +377,7 @@ export const cashSessionsRouter = router({
       .limit(20);
   }),
 
-  report: tenantProcedure.input(cashSessionReportInput).query(async ({ ctx, input }) => {
+  report: nonFactoryStaffProcedure.input(cashSessionReportInput).query(async ({ ctx, input }) => {
     if (!ctx.user || !ctx.siteId) {
       return {
         summary: buildCashSessionReportSummary([], []),
@@ -473,7 +474,7 @@ export const cashSessionsRouter = router({
       });
     }),
 
-  movements: tenantProcedure.input(cashSessionMovementsInput).query(async ({ ctx, input }) => {
+  movements: nonFactoryStaffProcedure.input(cashSessionMovementsInput).query(async ({ ctx, input }) => {
     if (!ctx.user || !ctx.siteId) {
       return [];
     }
@@ -549,7 +550,7 @@ export const cashSessionsRouter = router({
       );
   }),
 
-  pendingChecks: tenantProcedure.input(pendingChecksInput).query(async ({ ctx, input }) => {
+  pendingChecks: nonFactoryStaffProcedure.input(pendingChecksInput).query(async ({ ctx, input }) => {
     if (!ctx.user || !ctx.siteId) {
       return EMPTY_PENDING_CHECKS_RESPONSE;
     }

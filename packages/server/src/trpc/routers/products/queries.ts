@@ -13,6 +13,7 @@ import { and, desc, eq, gte, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 import { tenantProcedure } from '../../middleware/tenant.js';
+import { nonFactoryStaffProcedure } from '../../middleware/roles.js';
 import { ensureTenantSite } from '../../middleware/tenantSite.js';
 import {
   categories,
@@ -197,7 +198,7 @@ export const productQueryProcedures = {
   }),
 
   /** Products this site sold most lately, priced for a one-touch key. */
-  topSelling: tenantProcedure.input(topSellingProductsInput).query(async ({ ctx, input }) => {
+  topSelling: nonFactoryStaffProcedure.input(topSellingProductsInput).query(async ({ ctx, input }) => {
     await ensureTenantSite(ctx.db, ctx.tenantId, input.siteId);
     const since = new Date(Date.now() - input.days * 24 * 60 * 60 * 1000).toISOString();
     const quantity = sql<number>`sum(${saleItems.quantity} * coalesce(${saleItems.unitEquivalence}, 1))`;
@@ -731,6 +732,27 @@ export const productQueryProcedures = {
       },
       ctx.user?.role
     );
+
+    if (ctx.user?.role === 'factory_staff') {
+      const {
+        priceMajor: _priceMajor,
+        priceMinor: _priceMinor,
+        ...safeParsed
+      } = parsed as typeof parsed & { priceMajor?: unknown; priceMinor?: unknown };
+      return {
+        product,
+        parsed: safeParsed,
+        resolvedUnitId,
+        suggestedQuantity,
+      } as unknown as {
+        product: typeof product;
+        parsed: typeof parsed;
+        resolvedUnitId: string | null;
+        resolvedUnitPrice: number | null;
+        suggestedQuantity: number | null;
+        suggestedPrice: number | null;
+      };
+    }
 
     return {
       product,

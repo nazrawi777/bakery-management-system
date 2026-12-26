@@ -125,14 +125,57 @@ export function canViewProductCost(role: string | undefined): boolean {
   return role === 'admin' || role === 'manager';
 }
 
+const FACTORY_STRIPPED_PRODUCT_KEYS = new Set([
+  'price',
+  'price2',
+  'price3',
+  'baseUnitPrice',
+  'cost',
+  'initialCost',
+  'marginPercent1',
+  'marginPercent2',
+  'marginPercent3',
+  'marginAmount1',
+  'marginAmount2',
+  'marginAmount3',
+  'returnableDepositAmount',
+  'providerId',
+  'providerName',
+  'provider',
+]);
+
+const FACTORY_FORBIDDEN_KEY_PATTERN = /cost|price|value|amount|total|margin|profit/i;
+
+function stripFactoryProductFields<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map(item => stripFactoryProductFields(item)) as T;
+  }
+  if (value !== null && typeof value === 'object' && !(value instanceof Date)) {
+    const out: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value)) {
+      if (FACTORY_STRIPPED_PRODUCT_KEYS.has(key) || FACTORY_FORBIDDEN_KEY_PATTERN.test(key)) {
+        continue;
+      }
+      out[key] = stripFactoryProductFields(entry);
+    }
+    return out as T;
+  }
+  return value;
+}
+
 /**
  * Redact catalog purchase-cost and margin fields to `null` when the caller lacks
  * cost-visibility privileges, preserving the shape for privileged roles.
+ * For `factory_staff`, omit selling prices, costs, margins, and supplier data
+ * completely so no financial or provider keys leave the server.
  */
 export function maskProductCostFields<T extends ProductCostFields>(
   product: T,
   role: string | undefined
 ): Omit<T, keyof ProductCostFields> & ProductCostFields {
+  if (role === 'factory_staff') {
+    return stripFactoryProductFields(product);
+  }
   if (canViewProductCost(role)) {
     return product;
   }

@@ -28,6 +28,7 @@ import { enqueueSyncInTransaction } from '../../services/sync/enqueue.js';
 import { ensureCityExists } from '../../services/geography/city-validation.js';
 import { adminProcedure } from '../middleware/roles.js';
 import { tenantProcedure } from '../middleware/tenant.js';
+import { nonFactoryStaffProcedure } from '../middleware/roles.js';
 import { router } from '../init.js';
 import {
   createProviderInput,
@@ -77,7 +78,7 @@ function buildProviderSelection() {
 }
 
 export const providersRouter = router({
-  list: tenantProcedure.input(listProvidersInput).query(async ({ ctx, input }) => {
+  list: nonFactoryStaffProcedure.input(listProvidersInput).query(async ({ ctx, input }) => {
     const { page, perPage, search, isActive } = input;
     const offset = (page - 1) * perPage;
 
@@ -154,7 +155,7 @@ export const providersRouter = router({
     };
   }),
 
-  getById: tenantProcedure.input(getProviderInput).query(async ({ ctx, input }) => {
+  getById: nonFactoryStaffProcedure.input(getProviderInput).query(async ({ ctx, input }) => {
     const provider = await ctx.db
       .select(buildProviderSelection())
       .from(providers)
@@ -491,7 +492,7 @@ export const providersRouter = router({
     return { success: true, id: input.id };
   }),
 
-  search: tenantProcedure.input(searchProvidersInput).query(async ({ ctx, input }) => {
+  search: nonFactoryStaffProcedure.input(searchProvidersInput).query(async ({ ctx, input }) => {
     const items = await ctx.db
       .select(buildProviderSelection())
       .from(providers)

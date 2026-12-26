@@ -432,7 +432,51 @@ describe('Bakery roles and shop lock', () => {
     });
     assertNoFinancialKeys(transformations, 'inventoryTransformations.list');
 
-    // factory_staff cannot call financial/report endpoints
+    // products reads keep the factory inventory/transformations screen working
+    // while stripping every financial and supplier key
+    const prodList = await caller.products.list({ page: 1, perPage: 20 });
+    assertNoFinancialKeys(prodList.items, 'products.list.items');
+    expect(prodList.items.length).toBeGreaterThan(0);
+    expect('providerId' in prodList.items[0]!).toBe(false);
+    expect('providerName' in prodList.items[0]!).toBe(false);
+
+    const prodById = await caller.products.getById({ id: productId });
+    assertNoFinancialKeys(prodById, 'products.getById');
+    expect('providerId' in prodById).toBe(false);
+
+    const prodSearch = await caller.products.search({ q: 'Bread', limit: 10 });
+    assertNoFinancialKeys(prodSearch, 'products.search');
+
+    const prodBarcode = await caller.products.lookupByBarcode({ barcode: 'NO-SUCH-BARCODE' });
+    expect(prodBarcode).toBeNull();
+
+    // factory_staff cannot call sales, providers, customers, cashSessions, topSelling, or report endpoints
+    await expect(
+      caller.products.topSelling({ siteId: shopAId, days: 30, limit: 10 })
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+
+    await expect(caller.sales.list({ page: 1, perPage: 10 })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(caller.sales.getById({ id: 'sale-1' })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+
+    await expect(caller.providers.list({ page: 1, perPage: 10 })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(caller.providers.getById({ id: 'prov-1' })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(caller.providers.search({ q: 'Flour', limit: 10 })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+
+    await expect(caller.customers.list({ page: 1, perPage: 10 })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(caller.cashSessions.pace()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+
     await expect(caller.reports.profit.margin({ fromDay: '2026-01-01', toDay: '2026-01-02', limit: 10 })).rejects.toMatchObject({
       code: 'FORBIDDEN',
     });
