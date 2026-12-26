@@ -342,4 +342,29 @@ describe('SalesCheckoutPanel dock', () => {
     expect(screen.getByTestId('checkout-primary-action')).toBeDisabled();
     expect(screen.getByTestId('checkout-credit')).toBeDisabled();
   });
+
+  it('shows why Open cash session is disabled when another user has the register open', () => {
+    const occupied = {
+      id: 'reg-1',
+      siteId: 'site-1',
+      registerName: 'Register 1',
+      label: 'Register 1',
+      isOccupied: true,
+      activeCashierName: 'Alice Baker',
+    };
+    renderDock({
+      cashSession: null,
+      canOpenCashSession: false,
+      registerAssignments: [occupied],
+      selectedRegisterAssignment: occupied,
+    });
+
+    expect(screen.getByTestId('checkout-primary-action')).toBeDisabled();
+    expect(screen.getByTestId('register-occupied-reason')).toHaveTextContent(
+      'Register 1 · Open by Alice Baker'
+    );
+    expect(screen.getByTestId('open-cash-session-disabled-reason')).toHaveTextContent(
+      'Register 1 · Open by Alice Baker'
+    );
+  });
 });

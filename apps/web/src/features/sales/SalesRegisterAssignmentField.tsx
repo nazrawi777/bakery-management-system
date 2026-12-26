@@ -42,11 +42,14 @@ export function SalesRegisterAssignmentField({
     label: getAssignmentOptionLabel(assignment, t),
     disabled: assignment.isOccupied,
   }));
+  const isSelectedOccupied = !!selectedAssignment?.isOccupied;
   const helperMessage =
     assignments.length === 0
       ? t('cashSession.assignmentUnavailable')
       : selectedAssignment
-        ? t('cashSession.assignmentSelectedHint')
+        ? isSelectedOccupied
+          ? getAssignmentOptionLabel(selectedAssignment, t)
+          : t('cashSession.assignmentSelectedHint')
         : t('cashSession.assignmentHint');
 
   return (
@@ -62,7 +65,17 @@ export function SalesRegisterAssignmentField({
         disabled={disabled || assignments.length === 0}
         className="select-trigger"
       />
-      <p className="text-sm leading-5 text-secondary-500">{helperMessage}</p>
+      <p
+        className={
+          isSelectedOccupied
+            ? 'rounded-lg border border-warning-300 bg-warning-50 px-2.5 py-1.5 text-sm font-medium leading-5 text-warning-800'
+            : 'text-sm leading-5 text-secondary-500'
+        }
+        role={isSelectedOccupied ? 'alert' : undefined}
+        data-testid={isSelectedOccupied ? 'register-occupied-reason' : undefined}
+      >
+        {helperMessage}
+      </p>
     </div>
   );
 }

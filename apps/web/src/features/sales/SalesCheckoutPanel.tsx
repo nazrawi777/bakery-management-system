@@ -359,6 +359,22 @@ export function SalesCheckoutPanel({
         )}
 
         <div className={sideKeysShown ? 'sales-charge-row' : 'contents'}>
+          {!cashSession && !receivesSelected && !canOpenCashSession && selectedRegisterAssignment?.isOccupied && (
+            <p
+              className="mt-2 text-xs font-medium text-warning-800"
+              role="status"
+              data-testid="open-cash-session-disabled-reason"
+            >
+              {selectedRegisterAssignment.activeCashierName
+                ? t('cashSession.assignmentOccupiedBy', {
+                    label: selectedRegisterAssignment.label,
+                    cashier: selectedRegisterAssignment.activeCashierName,
+                  })
+                : t('cashSession.assignmentOccupiedFallback', {
+                    label: selectedRegisterAssignment.label,
+                  })}
+            </p>
+          )}
           <Button
             className={cashSession ? 'sales-charge-key' : 'min-h-14 w-full text-base'}
             onClick={primaryAction}
