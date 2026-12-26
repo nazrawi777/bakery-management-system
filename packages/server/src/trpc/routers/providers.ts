@@ -27,7 +27,6 @@ import { throwServerError } from '../../lib/errorCodes.js';
 import { enqueueSyncInTransaction } from '../../services/sync/enqueue.js';
 import { ensureCityExists } from '../../services/geography/city-validation.js';
 import { adminProcedure } from '../middleware/roles.js';
-import { tenantProcedure } from '../middleware/tenant.js';
 import { nonFactoryStaffProcedure } from '../middleware/roles.js';
 import { router } from '../init.js';
 import {

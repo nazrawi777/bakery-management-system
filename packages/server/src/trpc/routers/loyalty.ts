@@ -18,7 +18,6 @@
 import { z } from 'zod';
 
 import { router } from '../init.js';
-import { tenantProcedure } from '../middleware/tenant.js';
 import { nonFactoryStaffProcedure } from '../middleware/roles.js';
 import { adminProcedure, managerOrAdminProcedure } from '../middleware/roles.js';
 import {

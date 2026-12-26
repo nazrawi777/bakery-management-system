@@ -19,7 +19,6 @@ import { asc, eq, and, sql, like, or, inArray } from 'drizzle-orm';
 import { createCustomer } from '../../application/customers/index.js';
 import { assertVersionedWriteApplied } from '../../lib/optimisticVersion.js';
 import { router } from '../init.js';
-import { tenantProcedure } from '../middleware/tenant.js';
 import { nonFactoryStaffProcedure } from '../middleware/roles.js';
 import { adminProcedure, managerOrAdminProcedure } from '../middleware/roles.js';
 import {

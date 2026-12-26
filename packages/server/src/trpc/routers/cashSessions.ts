@@ -23,7 +23,6 @@ import type { Context } from '../context.js';
 import { asCriticalCommandContext } from '../middleware/commandEnvelope.js';
 import { router } from '../init.js';
 import { roundMoney } from '../../lib/money.js';
-import { tenantProcedure } from '../middleware/tenant.js';
 import { nonFactoryStaffProcedure } from '../middleware/roles.js';
 import { ensureTenantSite } from '../middleware/tenantSite.js';
 import { cashierManagerOrAdminProcedure, managerOrAdminProcedure } from '../middleware/roles.js';

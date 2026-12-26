@@ -14,7 +14,6 @@ import {
 } from '../../../application/sales/draft-ownership.js';
 import { isCarriedOverSql } from '../../../application/sales/carryDraftOver.js';
 
-import { tenantProcedure } from '../../middleware/tenant.js';
 import { nonFactoryStaffProcedure } from '../../middleware/roles.js';
 import { cashierManagerOrAdminProcedure, dashboardReadProcedure } from '../../middleware/roles.js';
 import {

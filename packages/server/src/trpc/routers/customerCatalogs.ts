@@ -12,7 +12,6 @@ import {
 import { enqueueSync } from '../../services/sync/enqueue.js';
 import { router } from '../init.js';
 import { adminProcedure } from '../middleware/roles.js';
-import { tenantProcedure } from '../middleware/tenant.js';
 import { nonFactoryStaffProcedure } from '../middleware/roles.js';
 import {
   createCustomerCatalogItemInput,
