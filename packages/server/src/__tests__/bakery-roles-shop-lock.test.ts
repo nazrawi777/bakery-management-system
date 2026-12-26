@@ -556,7 +556,7 @@ describe('Bakery roles and shop lock', () => {
       message: 'You are not assigned to this shop',
     });
 
-    const fallbackCtx = await runCreateContext(switchedUserId, 'cashier', null);
+    const fallbackCtx = await runCreateContext(switchedUserId, 'cashier', undefined);
     expect(fallbackCtx.siteId).toBe(shopBId);
   });
 });

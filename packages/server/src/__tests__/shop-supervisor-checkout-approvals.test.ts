@@ -91,8 +91,7 @@ describe('shop_supervisor checkout approval enforcement', () => {
         userId: supervisorId,
         siteId,
         isActive: true,
-        createdAt: now,
-        updatedAt: now,
+        grantedAt: now,
       })
       .run();
     db.insert(units)
@@ -104,9 +103,8 @@ describe('shop_supervisor checkout approval enforcement', () => {
         tenantId,
         name: 'Croissant',
         sku: `CRO-${nanoid(4)}`,
-        baseUnitId: unitId,
-        purchasePrice: 5,
-        salePrice: 10,
+        cost: 5,
+        price: 10,
         stock: 50,
         minStock: 2,
         isActive: true,
@@ -122,7 +120,6 @@ describe('shop_supervisor checkout approval enforcement', () => {
         equivalence: 1,
         price: 10,
         isBase: true,
-        isActive: true,
         createdAt: now,
         updatedAt: now,
       })
@@ -143,7 +140,6 @@ describe('shop_supervisor checkout approval enforcement', () => {
         tenantId,
         name: 'Regular Customer',
         creditLimit: 1000,
-        creditBalance: 0,
         isActive: true,
         createdAt: now,
         updatedAt: now,
