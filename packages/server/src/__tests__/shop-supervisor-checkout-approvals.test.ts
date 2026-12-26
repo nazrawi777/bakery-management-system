@@ -229,4 +229,18 @@ describe('shop_supervisor checkout approval enforcement', () => {
     expect(sale.status).toBe('completed');
     expect(sale.total).toBe(6);
   });
+
+  it('rejects amountReceived above 1,000,000 on sales.create', async () => {
+    const supCaller = appRouter.createCaller(makeCtx(supervisorId, 'shop_supervisor'));
+    await expect(
+      supCaller.sales.create({
+        items: [{ productId, unitId, quantity: 1, unitPrice: 10, discount: 0 }],
+        paymentMethod: 'cash',
+        paymentStatus: 'paid',
+        status: 'completed',
+        amountReceived: 1_000_001,
+        discountAmount: 0,
+      })
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
 });

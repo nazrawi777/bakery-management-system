@@ -230,7 +230,7 @@ export const createSaleInput = z
     paymentStatus: completablePaymentStatusEnum.default('pending'),
     status: saleStatusEnum.default('completed'),
     notes: z.string().optional(),
-    amountReceived: z.number().min(0).optional(),
+    amountReceived: z.number().finite().min(0).max(1_000_000).optional(),
     discountAmount: z.number().min(0).default(0),
     tipAmount: z.number().min(0).default(0),
     tipMethod: tipMethodEnum.optional(),
@@ -604,7 +604,7 @@ export const completeDraftInput = z
     paymentMethod: paymentMethodEnum.default('cash'),
     paymentStatus: completablePaymentStatusEnum.default('pending'),
     notes: z.string().optional(),
-    amountReceived: z.number().min(0).optional(),
+    amountReceived: z.number().finite().min(0).max(1_000_000).optional(),
     tipAmount: z.number().min(0).default(0),
     tipMethod: tipMethodEnum.optional(),
     /**
