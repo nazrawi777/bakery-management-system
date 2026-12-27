@@ -482,6 +482,68 @@ describe('Bakery roles and shop lock', () => {
     });
   });
 
+  it('keeps products.list safe for factory_staff', async () => {
+    const caller = appRouter.createCaller(makeCtx(factoryStaffUserId, 'factory_staff', shopAId));
+    const result = await caller.products.list({ page: 1, perPage: 20 });
+    expect(result.items.length).toBeGreaterThan(0);
+    assertNoFinancialKeys(result.items, 'products.list.items');
+    expect(result.items[0]).not.toHaveProperty('providerId');
+    expect(result.items[0]).not.toHaveProperty('providerName');
+  });
+
+  it('keeps products.getById safe for factory_staff', async () => {
+    const caller = appRouter.createCaller(makeCtx(factoryStaffUserId, 'factory_staff', shopAId));
+    const result = await caller.products.getById({ id: productId });
+    assertNoFinancialKeys(result, 'products.getById');
+    expect(result).not.toHaveProperty('providerId');
+  });
+
+  it('keeps products.search safe for factory_staff', async () => {
+    const caller = appRouter.createCaller(makeCtx(factoryStaffUserId, 'factory_staff', shopAId));
+    const result = await caller.products.search({ q: 'Bread', limit: 10 });
+    assertNoFinancialKeys(result, 'products.search');
+  });
+
+  it('keeps products.lookupByBarcode safe for factory_staff', async () => {
+    const caller = appRouter.createCaller(makeCtx(factoryStaffUserId, 'factory_staff', shopAId));
+    await expect(caller.products.lookupByBarcode({ barcode: 'NO-SUCH-BARCODE' })).resolves.toBeNull();
+  });
+
+  it('denies factory_staff access to sales.list', async () => {
+    const caller = appRouter.createCaller(makeCtx(factoryStaffUserId, 'factory_staff', shopAId));
+    await expect(caller.sales.list({ page: 1, perPage: 10 })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+  });
+
+  it('denies factory_staff access to sales.getById', async () => {
+    const caller = appRouter.createCaller(makeCtx(factoryStaffUserId, 'factory_staff', shopAId));
+    await expect(caller.sales.getById({ id: 'sale-1' })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+  });
+
+  it('denies factory_staff access to providers.list', async () => {
+    const caller = appRouter.createCaller(makeCtx(factoryStaffUserId, 'factory_staff', shopAId));
+    await expect(caller.providers.list({ page: 1, perPage: 10 })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+  });
+
+  it('denies factory_staff access to providers.getById', async () => {
+    const caller = appRouter.createCaller(makeCtx(factoryStaffUserId, 'factory_staff', shopAId));
+    await expect(caller.providers.getById({ id: 'prov-1' })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+  });
+
+  it('denies factory_staff access to providers.search', async () => {
+    const caller = appRouter.createCaller(makeCtx(factoryStaffUserId, 'factory_staff', shopAId));
+    await expect(caller.providers.search({ q: 'Flour', limit: 10 })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+  });
+
   it('rejects a user with no assigned shop with 403 and no crash, and supports assigning on users.create', async () => {
     await expect(runCreateContext(unassignedUserId, 'cashier')).rejects.toThrow(TRPCError);
     await expect(runCreateContext(unassignedUserId, 'cashier')).rejects.toMatchObject({
