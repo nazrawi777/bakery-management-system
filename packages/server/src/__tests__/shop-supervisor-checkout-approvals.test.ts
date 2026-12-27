@@ -6,6 +6,7 @@ import { getDatabase } from '../db/index.js';
 import {
   customers,
   inventoryBalances,
+  managerApprovalRequests,
   products,
   sites,
   units,
@@ -21,19 +22,28 @@ import { registerDevice as registerDeviceService } from '../services/devices/dev
 let server: PuntovivoServer;
 let tenantId: string;
 let siteId: string;
+let otherSiteId: string;
+let adminId: string;
 let supervisorId: string;
+let cashierId: string;
 let productId: string;
 let unitId: string;
 let customerId: string;
 let testDeviceId: string;
 
-function makeCtx(userId: string, role: 'shop_supervisor' | 'manager' | 'admin'): Context {
+const SUPERVISOR_PIN = '482913';
+
+function makeCtx(
+  userId: string,
+  role: 'shop_supervisor' | 'cashier' | 'manager' | 'admin',
+  ctxSiteId: string = siteId
+): Context {
   const db = getDatabase();
   const mockReq = {
     server: server.app,
     headers: makeEnvelopeHeadersProxy({
       getDeviceId: () => testDeviceId,
-      getSiteId: () => siteId,
+      getSiteId: () => ctxSiteId,
     }),
     user: { userId, email: `${userId}@localhost`, role, tenantId },
     jwtVerify: async () => {},
@@ -45,7 +55,7 @@ function makeCtx(userId: string, role: 'shop_supervisor' | 'manager' | 'admin'):
     db,
     user: { id: userId, email: `${userId}@localhost`, role, tenantId },
     tenantId,
-    siteId,
+    siteId: ctxSiteId,
   };
 }
 
@@ -62,15 +72,31 @@ describe('shop_supervisor checkout approval enforcement', () => {
       .get();
     if (!seededAdmin) throw new Error('Expected seeded admin');
 
+    adminId = seededAdmin.id;
     tenantId = seededAdmin.tenantId;
     const existingSites = await db.select().from(sites).where(eq(sites.tenantId, tenantId)).all();
     siteId = existingSites[0]!.id;
 
+    otherSiteId = `site-other-${nanoid(6)}`;
     supervisorId = `user-sup-${nanoid(6)}`;
+    cashierId = `user-cash-${nanoid(6)}`;
     unitId = `unit-sup-${nanoid(6)}`;
     productId = `prod-sup-${nanoid(6)}`;
     customerId = `cust-sup-${nanoid(6)}`;
 
+    db.insert(sites)
+      .values({
+        id: otherSiteId,
+        tenantId,
+        companyId: existingSites[0]!.companyId,
+        name: 'Other Bakery Branch',
+        code: `OTH-${nanoid(4)}`,
+        isActive: true,
+        isDefault: false,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .run();
     db.insert(users)
       .values({
         id: supervisorId,
@@ -79,6 +105,19 @@ describe('shop_supervisor checkout approval enforcement', () => {
         name: 'Shop Supervisor',
         passwordHash: 'hash',
         role: 'shop_supervisor',
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .run();
+    db.insert(users)
+      .values({
+        id: cashierId,
+        tenantId,
+        email: `${cashierId}@bakery.test`,
+        name: 'Shop Cashier',
+        passwordHash: 'hash',
+        role: 'cashier',
         isActive: true,
         createdAt: now,
         updatedAt: now,
@@ -242,5 +281,86 @@ describe('shop_supervisor checkout approval enforcement', () => {
         discountAmount: 0,
       })
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
+  it('allows shop_supervisor to see and approve assigned-shop requests, and blocks unassigned-shop requests', async () => {
+    const adminCaller = appRouter.createCaller(makeCtx(adminId, 'admin'));
+    await adminCaller.users.setStaffPin({
+      id: supervisorId,
+      pin: SUPERVISOR_PIN,
+    });
+
+    const db = getDatabase();
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const expiresAt = new Date(now.getTime() + 10 * 60_000).toISOString();
+    const assignedReqId = `req-assigned-${nanoid(6)}`;
+    const unassignedReqId = `req-unassigned-${nanoid(6)}`;
+
+    db.insert(managerApprovalRequests)
+      .values([
+        {
+          id: assignedReqId,
+          tenantId,
+          siteId,
+          requesterId: cashierId,
+          requesterRole: 'cashier',
+          action: 'sale_price_override',
+          resourceType: 'sale_checkout',
+          resourceId: `res-${assignedReqId}`,
+          reason: 'Assigned shop price edit',
+          summary: 'Assigned shop price edit',
+          status: 'pending',
+          requiredApprovals: 1,
+          approvalEvidence: [],
+          requestedAt: nowIso,
+          expiresAt,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        },
+        {
+          id: unassignedReqId,
+          tenantId,
+          siteId: otherSiteId,
+          requesterId: cashierId,
+          requesterRole: 'cashier',
+          action: 'sale_price_override',
+          resourceType: 'sale_checkout',
+          resourceId: `res-${unassignedReqId}`,
+          reason: 'Unassigned shop price edit',
+          summary: 'Unassigned shop price edit',
+          status: 'pending',
+          requiredApprovals: 1,
+          approvalEvidence: [],
+          requestedAt: nowIso,
+          expiresAt,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        },
+      ])
+      .run();
+
+    const supCaller = appRouter.createCaller(makeCtx(supervisorId, 'shop_supervisor', siteId));
+    const queue = await supCaller.managerApprovals.queue({ limit: 50 });
+    const queueIds = queue.items.map(item => item.id);
+    expect(queueIds).toContain(assignedReqId);
+    expect(queueIds).not.toContain(unassignedReqId);
+
+    const approved = await supCaller.managerApprovals.decideWithPin({
+      requestId: assignedReqId,
+      approverId: supervisorId,
+      pin: SUPERVISOR_PIN,
+      decision: 'approved',
+    });
+    expect(approved.status).toBe('approved');
+
+    await expect(
+      supCaller.managerApprovals.decideWithPin({
+        requestId: unassignedReqId,
+        approverId: supervisorId,
+        pin: SUPERVISOR_PIN,
+        decision: 'approved',
+      })
+    ).rejects.toThrow();
   });
 });

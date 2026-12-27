@@ -387,7 +387,7 @@ export function Header({ onOpenSidebar, onOpenFirstSaleGuide }: HeaderProps) {
                     <LossPreventionAlertCenter siteId={currentSite.id} variant="inline" />
                   </Suspense>
                 )}
-                {user && ['admin', 'manager'].includes(user.role) && (
+                {user && ['admin', 'manager', 'shop_supervisor'].includes(user.role) && (
                   <Suspense fallback={<p role="status">{t('common:status.loading')}</p>}>
                     <ManagerApprovalQueue />
                   </Suspense>
