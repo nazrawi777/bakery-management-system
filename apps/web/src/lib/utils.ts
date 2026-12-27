@@ -99,6 +99,7 @@ interface ActiveTenantLocaleSnapshot {
   displayDecimals: number;
   timezone: string;
   dateFormatShort: string;
+  calendar?: 'gregory' | 'ethiopic';
 }
 
 let activeTenantLocale: ActiveTenantLocaleSnapshot | null = null;
@@ -247,6 +248,13 @@ export function formatCalendarDay(day: string, locale?: string): string {
   if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== day) return '';
 
   const resolvedLocale = locale ?? activeTenantLocale?.locale ?? getActiveLocale();
+  if (activeTenantLocale?.calendar === 'ethiopic') {
+    return dateTimeFormatter(resolvedLocale, {
+      calendar: 'ethiopic',
+      timeZone: activeTenantLocale.timezone,
+      dateStyle: 'medium',
+    }).format(new Date(`${day}T12:00:00.000Z`));
+  }
   if (!locale && activeTenantLocale?.dateFormatShort) {
     return formatDateByPattern(date, activeTenantLocale.dateFormatShort, 'UTC');
   }
@@ -272,6 +280,15 @@ export function formatDate(
   const resolvedLocale = locale ?? activeTenantLocale?.locale ?? getActiveLocale();
   const resolvedTimezone = activeTenantLocale?.timezone;
 
+  if (activeTenantLocale?.calendar === 'ethiopic') {
+    return dateTimeFormatter(resolvedLocale, {
+      calendar: 'ethiopic',
+      timeZone: resolvedTimezone,
+      dateStyle: 'medium',
+      ...options,
+    }).format(d);
+  }
+
   if (!options && !locale && activeTenantLocale?.dateFormatShort) {
     return formatDateByPattern(d, activeTenantLocale.dateFormatShort, activeTenantLocale.timezone);
   }
@@ -289,6 +306,15 @@ export function formatDateTime(date: Date | string, locale?: string): string {
   const d = date instanceof Date ? date : new Date(date as string);
   if (!Number.isFinite(d.getTime())) return '';
   const resolvedLocale = locale ?? activeTenantLocale?.locale ?? getActiveLocale();
+
+  if (activeTenantLocale?.calendar === 'ethiopic') {
+    return dateTimeFormatter(resolvedLocale, {
+      calendar: 'ethiopic',
+      timeZone: activeTenantLocale.timezone,
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(d);
+  }
 
   if (!locale && activeTenantLocale?.dateFormatShort) {
     const time = dateTimeFormatter(resolvedLocale, {

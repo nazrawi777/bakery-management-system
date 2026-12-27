@@ -130,6 +130,7 @@ export function useLocaleSync(): void {
       displayDecimals: data.displayDecimals,
       timezone: data.timezone,
       dateFormatShort: data.dateFormatShort,
+      calendar: data.countryCode === 'ET' ? 'ethiopic' : 'gregory',
     });
     useLocaleStore.getState().setResolved(data);
 
@@ -150,7 +151,9 @@ export function useLocaleSync(): void {
 
     const userPreference = readLanguagePreference();
     const currentLang = i18n.resolvedLanguage ?? i18n.language;
-    if (userPreference === 'system' && data.language && currentLang !== data.language) {
+    if (userPreference !== 'system' && currentLang !== userPreference) {
+      void i18n.changeLanguage(userPreference);
+    } else if (userPreference === 'system' && data.language && currentLang !== data.language) {
       void i18n.changeLanguage(data.language);
     }
   }, [isAuthenticated, tenantId, query.data]);

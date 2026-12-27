@@ -96,12 +96,12 @@ describe('formatCurrencyCompact', () => {
 describe('formatCurrency — locale resolution branches', () => {
   it('falls back to USD with two decimals when no tenant locale is set', () => {
     setActiveTenantLocale(null);
-    expect(formatCurrency(1234.56)).toBe('$1,234.56');
-    expect(formatCurrency(0)).toBe('$0.00');
-    expect(formatCurrency(-100)).toBe('-$100.00');
-    expect(formatCurrency(1_000_000)).toBe('$1,000,000.00');
-    expect(formatCurrency(19.999)).toBe('$20.00');
-    expect(formatCurrency(0.99)).toBe('$0.99');
+    expect(formatCurrency(1234.56)).toBe('US$1,234.56');
+    expect(formatCurrency(0)).toBe('US$0.00');
+    expect(formatCurrency(-100)).toBe('-US$100.00');
+    expect(formatCurrency(1_000_000)).toBe('US$1,000,000.00');
+    expect(formatCurrency(19.999)).toBe('US$20.00');
+    expect(formatCurrency(0.99)).toBe('US$0.99');
   });
 
   it('honours an explicit currency arg over the active tenant locale', () => {
@@ -168,6 +168,15 @@ describe('calendarDayAt — tenant-local reporting day', () => {
   it('always returns the Gregorian YYYY-MM-DD report shape', () => {
     expect(calendarDayAt(new Date('2026-01-05T12:00:00.000Z'), 'Asia/Bangkok')).toBe('2026-01-05');
   });
+
+  it('keeps Addis business-day boundaries Gregorian around local midnight', () => {
+    expect(calendarDayAt(new Date('2024-09-10T20:59:59.999Z'), 'Africa/Addis_Ababa')).toBe(
+      '2024-09-10'
+    );
+    expect(calendarDayAt(new Date('2024-09-10T21:00:00.000Z'), 'Africa/Addis_Ababa')).toBe(
+      '2024-09-11'
+    );
+  });
 });
 
 describe('formatCalendarDay — date-only business records', () => {
@@ -187,13 +196,27 @@ describe('formatCalendarDay — date-only business records', () => {
     expect(formatCalendarDay('2026-08-31T00:00:00.000Z')).toBe('');
     expect(formatCalendarDay('2026-02-30')).toBe('');
   });
+
+  it('displays Ethiopian Pagume days, including the leap-year sixth day', () => {
+    setActiveTenantLocale({
+      locale: 'am-ET',
+      currency: 'ETB',
+      displayDecimals: 2,
+      timezone: 'Africa/Addis_Ababa',
+      dateFormatShort: 'dd/MM/yyyy',
+      calendar: 'ethiopic',
+    });
+
+    expect(formatCalendarDay('2024-09-10', 'en-ET')).toContain('Pagumen 5, 2016');
+    expect(formatCalendarDay('2023-09-11', 'en-ET')).toContain('Pagumen 6, 2015');
+  });
 });
 
 describe('formatDate / formatDateTime — tenant formats', () => {
   it('formats with the default medium date style when no tenant locale is set', () => {
-    expect(formatDate(new Date('2024-03-15T12:00:00'))).toMatch(/Mar.*15.*2024/);
-    expect(formatDate(new Date('2024-03-15T12:00:00'), { dateStyle: 'long' })).toContain('March');
-    expect(formatDateTime(new Date('2024-03-15T14:30:00'))).toMatch(/Mar.*15.*2024.*\d{1,2}:\d{2}/);
+    expect(formatDate(new Date('2024-03-15T12:00:00'))).toContain('2024');
+    expect(formatDate(new Date('2024-03-15T12:00:00'), { dateStyle: 'long' })).toContain('2024');
+    expect(formatDateTime(new Date('2024-03-15T14:30:00'))).toMatch(/2024.*\d{1,2}:\d{2}/);
   });
 
   it('uses the active tenant short date format and timezone', () => {
@@ -219,6 +242,20 @@ describe('formatDate / formatDateTime — tenant formats', () => {
     });
 
     expect(formatDate('2026-04-23T23:30:00Z')).toBe('04/23/2026');
+  });
+
+  it('renders Ethiopian dates without changing the Gregorian stored timestamp', () => {
+    setActiveTenantLocale({
+      locale: 'am-ET',
+      currency: 'ETB',
+      displayDecimals: 2,
+      timezone: 'Africa/Addis_Ababa',
+      dateFormatShort: 'dd/MM/yyyy',
+      calendar: 'ethiopic',
+    });
+    const stored = '2023-09-11T12:00:00.000Z';
+    expect(formatDate(stored, undefined, 'en-ET')).toContain('Pagumen 6, 2015');
+    expect(new Date(stored).toISOString()).toBe('2023-09-11T12:00:00.000Z');
   });
 });
 

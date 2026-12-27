@@ -64,6 +64,7 @@ function LocaleProbe() {
 
 describe('LocaleSync ( store-backed locale)', () => {
   beforeEach(async () => {
+    window.localStorage.clear();
     mockIsAuthenticated = false;
     mockTenant = null;
     mockLocale = undefined;
@@ -96,7 +97,7 @@ describe('LocaleSync ( store-backed locale)', () => {
     expect(i18n.resolvedLanguage ?? i18n.language).toBe('es');
   });
 
-  it('hydrates formatters and i18n from tenant locale after authentication', async () => {
+  it('uses the Amharic default when the authenticated user has no saved language', async () => {
     mockIsAuthenticated = true;
     mockTenant = { id: 'tenant-1' };
     mockLocale = colombiaLocale;
@@ -118,9 +119,7 @@ describe('LocaleSync ( store-backed locale)', () => {
         dateFormatShort: 'dd/MM/yyyy',
       });
     });
-    await waitFor(() => {
-      expect(i18n.resolvedLanguage ?? i18n.language).toBe('es');
-    });
+    await waitFor(() => expect(i18n.resolvedLanguage ?? i18n.language).toBe('am'));
   });
 
   it('resets the resolved locale to the fallback on logout', async () => {
