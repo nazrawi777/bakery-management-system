@@ -41,6 +41,9 @@ export function SitesPage() {
     isActive: !!location.isActive,
   }));
   const canManage = canManageSites(user?.role);
+  const hasBakeryDefaults = ['MAIN', 'SHOP1', 'SHOP2', 'SHOP3'].every(code =>
+    sites.some(site => site.siteCode === code)
+  );
   const siteLocationAssignmentsQuery = trpc.sites.listLocationAssignments.useQuery(
     { siteId: siteForLocations?.id ?? '' },
     { enabled: !!siteForLocations?.id }
@@ -60,6 +63,15 @@ export function SitesPage() {
       await invalidateSiteReads();
       handleCloseModal();
       toast.success({ title: t('sites.toast.created') });
+    },
+    onError: onErrorToast(toast, t, { titleKey: 'settings:sites.toast.createError' }),
+  });
+
+  const initializeBakeryMutation = trpc.sites.initializeBakeryDefaults.useMutation({
+    onSuccess: async () => {
+      await Promise.all([utils.sites.list.invalidate(), utils.tenantLocale.get.invalidate()]);
+      void utils.setupReadiness.get.invalidate();
+      toast.success({ title: t('sites.toast.defaultsCreated') });
     },
     onError: onErrorToast(toast, t, { titleKey: 'settings:sites.toast.createError' }),
   });
@@ -176,14 +188,25 @@ export function SitesPage() {
           </h1>
           <p className="mt-1 text-sm text-secondary-500">{t('sites.description')}</p>
         </div>
-        <button
-          className="btn-primary flex items-center gap-2"
-          onClick={handleOpenCreate}
-          disabled={!company || !canManage}
-        >
-          <Plus className="h-5 w-5" />
-          {t('sites.add')}
-        </button>
+        <div className="flex gap-2">
+          {!hasBakeryDefaults && canManage && (
+            <button
+              className="btn-secondary"
+              onClick={() => void initializeBakeryMutation.mutateAsync()}
+              disabled={!company || initializeBakeryMutation.isPending}
+            >
+              {t('sites.initializeBakery')}
+            </button>
+          )}
+          <button
+            className="btn-primary flex items-center gap-2"
+            onClick={handleOpenCreate}
+            disabled={!company || !canManage}
+          >
+            <Plus className="h-5 w-5" />
+            {t('sites.add')}
+          </button>
+        </div>
       </div>
 
       {!companyQuery.isLoading && !company && (

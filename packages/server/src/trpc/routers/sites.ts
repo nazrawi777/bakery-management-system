@@ -19,7 +19,15 @@ import { router } from '../init.js';
 import { tenantProcedure } from '../middleware/tenant.js';
 import { adminProcedure } from '../middleware/roles.js';
 import { ensureTenantSite, listAssignedSiteIdsForUser } from '../middleware/tenantSite.js';
-import { companies, locationXSite, locations, sequentials, sites } from '../../db/schema.js';
+import {
+  companies,
+  locationXSite,
+  locations,
+  sequentials,
+  sites,
+  tenantLocaleSettings,
+  tenants,
+} from '../../db/schema.js';
 import { enqueueSync } from '../../services/sync/enqueue.js';
 import {
   createSiteInput,
@@ -31,6 +39,100 @@ import {
 } from '../schemas/sites.js';
 
 export const sitesRouter = router({
+  initializeBakeryDefaults: adminProcedure.mutation(async ({ ctx }) => {
+    const company = await ctx.db
+      .select({ id: companies.id })
+      .from(companies)
+      .where(eq(companies.tenantId, ctx.tenantId))
+      .orderBy(asc(companies.name))
+      .get();
+    if (!company) throw new TRPCError({ code: 'NOT_FOUND', message: 'Company not found' });
+
+    const now = new Date().toISOString();
+    const defaults = [
+      { siteCode: 'MAIN', siteType: 'factory' as const, name: 'Main Bakery (ዋና ዳቦ ቤት)' },
+      { siteCode: 'SHOP1', siteType: 'shop' as const, name: 'Shop 1 (ሱቅ 1)' },
+      { siteCode: 'SHOP2', siteType: 'shop' as const, name: 'Shop 2 (ሱቅ 2)' },
+      { siteCode: 'SHOP3', siteType: 'shop' as const, name: 'Shop 3 (ሱቅ 3)' },
+    ];
+
+    const createdSiteIds: string[] = [];
+    for (const item of defaults) {
+      const existingByCode = await ctx.db
+        .select({ id: sites.id })
+        .from(sites)
+        .where(and(eq(sites.tenantId, ctx.tenantId), eq(sites.siteCode, item.siteCode)))
+        .get();
+      if (existingByCode) continue;
+
+      const existingByName = await ctx.db
+        .select({ id: sites.id, siteCode: sites.siteCode })
+        .from(sites)
+        .where(and(eq(sites.tenantId, ctx.tenantId), eq(sites.name, item.name)))
+        .get();
+      if (existingByName) {
+        if (existingByName.siteCode === null) {
+          await ctx.db
+            .update(sites)
+            .set({ siteType: item.siteType, siteCode: item.siteCode, updatedAt: now })
+            .where(and(eq(sites.id, existingByName.id), eq(sites.tenantId, ctx.tenantId)));
+        }
+        continue;
+      }
+
+      const id = nanoid();
+      await ctx.db.insert(sites).values({
+        id,
+        tenantId: ctx.tenantId,
+        companyId: company.id,
+        name: item.name,
+        siteType: item.siteType,
+        siteCode: item.siteCode,
+        address: null,
+        phone: null,
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+      });
+      createdSiteIds.push(id);
+    }
+
+    ctx.db.transaction(
+      tx => {
+        const locale = tx
+          .select({ version: tenantLocaleSettings.version })
+          .from(tenantLocaleSettings)
+          .where(eq(tenantLocaleSettings.tenantId, ctx.tenantId))
+          .get();
+        if (locale) {
+          tx.update(tenantLocaleSettings)
+            .set({
+              countryCode: 'ET',
+              localeOverride: null,
+              currencyOverride: null,
+              timezoneOverride: null,
+              firstDayOfWeekOverride: null,
+              version: locale.version + 1,
+              updatedAt: now,
+            })
+            .where(eq(tenantLocaleSettings.tenantId, ctx.tenantId))
+            .run();
+        } else {
+          tx.insert(tenantLocaleSettings)
+            .values({ tenantId: ctx.tenantId, countryCode: 'ET', version: 1, updatedAt: now })
+            .run();
+        }
+        tx.update(tenants)
+          .set({ defaultCurrencyCode: 'ETB', updatedAt: now })
+          .where(eq(tenants.id, ctx.tenantId))
+          .run();
+      },
+      { behavior: 'immediate' }
+    );
+
+    return { createdSiteIds, sites: await ctx.db.select().from(sites).where(eq(sites.tenantId, ctx.tenantId)).all() };
+  }),
+
   list: tenantProcedure.input(listSitesInput).query(async ({ ctx, input }) => {
     const conditions = [eq(sites.tenantId, ctx.tenantId)];
 

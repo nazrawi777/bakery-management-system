@@ -93,6 +93,7 @@
     "title": "Sites",
     "description": "Manage physical locations tied to the current company.",
     "add": "Add Site",
+    "initializeBakery": "Set up bakery sites",
     "noCompany": "Create the company profile first before adding sites.",
     "loading": "Loading sites...",
     "error": "Unable to load sites",
@@ -154,7 +155,8 @@
       "updated": "Site updated",
       "updateError": "Unable to update site",
       "deleted": "Site deleted",
-      "deleteError": "Unable to delete site"
+      "deleteError": "Unable to delete site",
+      "defaultsCreated": "Bakery sites and ETB settings are ready"
     }
   },
   "company": {

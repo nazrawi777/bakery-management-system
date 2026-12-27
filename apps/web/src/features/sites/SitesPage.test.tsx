@@ -6,6 +6,7 @@ import { SitesPage } from './SitesPage';
 const invalidateSites = vi.fn(async () => undefined);
 const invalidateReadiness = vi.fn(async () => undefined);
 const createSite = vi.fn();
+const initializeDefaults = vi.fn();
 const updateSite = vi.fn();
 const deleteSite = vi.fn();
 const toastSuccess = vi.fn();
@@ -39,6 +40,7 @@ vi.mock('@/lib/trpc', () => {
     trpc: {
       useUtils: () => ({
         sites: { list: { invalidate: invalidateSites } },
+        tenantLocale: { get: { invalidate: vi.fn(async () => undefined) } },
         setupReadiness: { get: { invalidate: invalidateReadiness } },
       }),
       companies: { getCurrent: { useQuery: () => ({ data: { id: 'company-1' } }) } },
@@ -63,6 +65,7 @@ vi.mock('@/lib/trpc', () => {
         },
         listLocationAssignments: { useQuery: () => ({ data: undefined }) },
         create: mutation(input => createSite(input)),
+        initializeBakeryDefaults: mutation(() => initializeDefaults()),
         update: mutation(input => updateSite(input)),
         delete: mutation(input => deleteSite(input)),
         replaceLocationAssignments: mutation(vi.fn()),
@@ -95,6 +98,14 @@ describe('SitesPage readiness refresh', () => {
       expect.objectContaining({ name: 'New site', isActive: true })
     );
     await expectFreshReads();
+  });
+
+  it('runs the idempotent bakery site setup from the sites page', async () => {
+    const user = userEvent.setup();
+    render(<SitesPage />);
+    await user.click(screen.getByRole('button', { name: 'Set up bakery sites' }));
+    expect(initializeDefaults).toHaveBeenCalledOnce();
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledOnce());
   });
 
   it.each([true, false])('refreshes the guide after saving active=%s', async isActive => {

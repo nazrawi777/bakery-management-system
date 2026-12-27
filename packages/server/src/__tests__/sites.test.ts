@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { createServer, type PuntovivoServer } from '../index.js';
 import { getDatabase } from '../db/index.js';
-import { companies, locations, sites, tenants, users } from '../db/schema.js';
+import { companies, locations, sites, tenantLocaleSettings, tenants, users } from '../db/schema.js';
 import { signAccessToken } from '../security/authTokens.js';
 import { appRouter } from '../trpc/router.js';
 import { createContext, type Context } from '../trpc/context.js';
@@ -312,6 +312,47 @@ describe('Sites tRPC Router', () => {
         { registerName: 'Main register', openingFloat: 0, denominations: [] }
       )
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
+  it('initializes four bakery sites and Ethiopia locale idempotently without replacing old sites', async () => {
+    const caller = appRouter.createCaller(await createTestContext());
+    const db = getDatabase();
+    const original = await db
+      .select()
+      .from(sites)
+      .where(and(eq(sites.tenantId, tenantId), eq(sites.name, 'Main Site')))
+      .get();
+    if (!original) throw new Error('Expected original Main Site');
+    const beforeSetup = await db.select().from(sites).where(eq(sites.tenantId, tenantId)).all();
+
+    await caller.sites.initializeBakeryDefaults();
+    const afterFirstSetup = await db.select().from(sites).where(eq(sites.tenantId, tenantId)).all();
+    expect(afterFirstSetup).toHaveLength(beforeSetup.length + 4);
+    expect(afterFirstSetup.find(site => site.id === original.id)).toMatchObject({
+      name: 'Main Site',
+      siteType: null,
+      siteCode: null,
+    });
+    expect(afterFirstSetup.filter(site => site.siteCode)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ siteCode: 'MAIN', siteType: 'factory' }),
+        expect.objectContaining({ siteCode: 'SHOP1', siteType: 'shop' }),
+        expect.objectContaining({ siteCode: 'SHOP2', siteType: 'shop' }),
+        expect.objectContaining({ siteCode: 'SHOP3', siteType: 'shop' }),
+      ])
+    );
+
+    await caller.sites.initializeBakeryDefaults();
+    const afterSecondSetup = await db.select().from(sites).where(eq(sites.tenantId, tenantId)).all();
+    expect(afterSecondSetup).toHaveLength(beforeSetup.length + 4);
+    expect(
+      await db
+        .select({ countryCode: tenantLocaleSettings.countryCode })
+        .from(tenantLocaleSettings)
+        .where(eq(tenantLocaleSettings.tenantId, tenantId))
+        .get()
+    ).toMatchObject({ countryCode: 'ET' });
+    expect(await db.select({ currency: tenants.defaultCurrencyCode }).from(tenants).where(eq(tenants.id, tenantId)).get()).toMatchObject({ currency: 'ETB' });
   });
 
   it('assigns tenant locations to a site and exposes the count in site listings', async () => {
