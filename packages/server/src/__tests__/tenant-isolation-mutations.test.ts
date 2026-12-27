@@ -314,6 +314,8 @@ describe('Cross-tenant mutation isolation (hardened DELETE/UPDATE guards)', () =
       const created = await callerA.sites.create({
         companyId: tenantA.companyId,
         name: `Branch ${nanoid(6)}`,
+        siteType: 'shop',
+        siteCode: `BRANCH-${nanoid(6)}`,
         address: null,
         phone: null,
         isActive: true,

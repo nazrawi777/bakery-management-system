@@ -461,6 +461,8 @@ describe('pharmacy daily-operation invariants', () => {
     const secondarySite = await caller().sites.create({
       companyId: company.id,
       name: `Pharmacy renewal site ${nanoid(6)}`,
+      siteType: 'shop',
+      siteCode: `PHARMACY-${nanoid(6)}`,
       isActive: true,
     });
     const credential = `RETHUS-RENEW-${nanoid(12)}`;

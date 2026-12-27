@@ -86,6 +86,8 @@ export interface Site {
   tenantId: string;
   companyId: string;
   name: string;
+  siteType?: 'factory' | 'shop' | null;
+  siteCode?: string | null;
   address?: string | null;
   phone?: string | null;
   isActive: boolean;

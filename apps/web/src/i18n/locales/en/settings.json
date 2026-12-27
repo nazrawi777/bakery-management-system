@@ -119,6 +119,10 @@
       "fields": {
         "name": "Site Name",
         "nameRequired": "Site name is required",
+        "code": "Site Code",
+        "type": "Site Type",
+        "factory": "Factory",
+        "shop": "Shop",
         "address": "Address",
         "phone": "Phone",
         "isActive": "Site is active"

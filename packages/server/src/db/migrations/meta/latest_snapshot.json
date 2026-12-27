@@ -6,11 +6,11 @@
   },
   "dialect": "sqlite",
   "enums": {},
-  "id": "d494dd4c-46fd-473a-b7b4-1bb5f45d8e3e",
+  "id": "541bbb13-d0b9-490c-b05d-e695698eb8df",
   "internal": {
     "indexes": {}
   },
-  "prevId": "4bbce8ac-c6f1-4393-a21c-796e8cfb8ffc",
+  "prevId": "d494dd4c-46fd-473a-b7b4-1bb5f45d8e3e",
   "tables": {
     "account_recovery_codes": {
       "checkConstraints": {},
@@ -36897,6 +36897,20 @@
           "primaryKey": false,
           "type": "text"
         },
+        "site_code": {
+          "autoincrement": false,
+          "name": "site_code",
+          "notNull": false,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "site_type": {
+          "autoincrement": false,
+          "name": "site_type",
+          "notNull": false,
+          "primaryKey": false,
+          "type": "text"
+        },
         "tenant_id": {
           "autoincrement": false,
           "name": "tenant_id",
@@ -36956,6 +36970,15 @@
           ],
           "isUnique": false,
           "name": "idx_sites_tenant"
+        },
+        "idx_sites_tenant_code": {
+          "columns": [
+            "tenant_id",
+            "site_code"
+          ],
+          "isUnique": true,
+          "name": "idx_sites_tenant_code",
+          "where": "\"sites\".\"site_code\" IS NOT NULL"
         },
         "idx_sites_tenant_name": {
           "columns": [

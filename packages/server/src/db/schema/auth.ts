@@ -9,7 +9,7 @@
  * @module db/schema/auth
  */
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import { nowIso, sqliteNow, userRoleEnum } from './base.js';
 import {
   categories,
@@ -340,6 +340,10 @@ export const sites = sqliteTable(
       .notNull()
       .references(() => companies.id),
     name: text('name').notNull(),
+    /** Physical business location kind. Nullable only for legacy rows preserved by migration. */
+    siteType: text('site_type', { enum: ['factory', 'shop'] }),
+    /** Tenant-unique short code used to identify a site in business records. */
+    siteCode: text('site_code'),
     address: text('address'),
     phone: text('phone'),
     isActive: integer('is_active', { mode: 'boolean' }).default(true),
@@ -350,6 +354,9 @@ export const sites = sqliteTable(
     index('idx_sites_tenant').on(table.tenantId),
     index('idx_sites_company').on(table.companyId),
     uniqueIndex('idx_sites_tenant_name').on(table.tenantId, table.name),
+    uniqueIndex('idx_sites_tenant_code')
+      .on(table.tenantId, table.siteCode)
+      .where(sql`${table.siteCode} IS NOT NULL`),
   ]
 );
 

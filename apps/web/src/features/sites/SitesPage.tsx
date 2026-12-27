@@ -128,6 +128,8 @@ export function SitesPage() {
         id: editingSite.id,
         companyId: company.id,
         name: values.name,
+        siteType: values.siteType,
+        siteCode: values.siteCode,
         address: values.address || null,
         phone: values.phone || null,
         isActive: values.isActive,
@@ -138,6 +140,8 @@ export function SitesPage() {
     await createMutation.mutateAsync({
       companyId: company.id,
       name: values.name,
+      siteType: values.siteType,
+      siteCode: values.siteCode,
       address: values.address || null,
       phone: values.phone || null,
       isActive: values.isActive,

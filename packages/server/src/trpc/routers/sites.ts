@@ -108,6 +108,15 @@ export const sitesRouter = router({
       throw new TRPCError({ code: 'NOT_FOUND', message: 'Company not found' });
     }
 
+    const codeOwner = await ctx.db
+      .select({ id: sites.id })
+      .from(sites)
+      .where(and(eq(sites.tenantId, ctx.tenantId), eq(sites.siteCode, input.siteCode)))
+      .get();
+    if (codeOwner) {
+      throw new TRPCError({ code: 'CONFLICT', message: 'Site code is already in use' });
+    }
+
     const now = new Date().toISOString();
     const id = nanoid();
 
@@ -116,6 +125,8 @@ export const sitesRouter = router({
       tenantId: ctx.tenantId,
       companyId: input.companyId,
       name: input.name,
+      siteType: input.siteType,
+      siteCode: input.siteCode,
       address: input.address ?? null,
       phone: input.phone ?? null,
       isActive: input.isActive,
@@ -163,6 +174,20 @@ export const sitesRouter = router({
 
     if (updates.companyId !== undefined) updateData.companyId = updates.companyId;
     if (updates.name !== undefined) updateData.name = updates.name;
+    if (updates.siteType !== undefined) updateData.siteType = updates.siteType;
+    if (updates.siteCode !== undefined) {
+      if (updates.siteCode !== null) {
+        const codeOwner = await ctx.db
+          .select({ id: sites.id })
+          .from(sites)
+          .where(and(eq(sites.tenantId, ctx.tenantId), eq(sites.siteCode, updates.siteCode)))
+          .get();
+        if (codeOwner && codeOwner.id !== id) {
+          throw new TRPCError({ code: 'CONFLICT', message: 'Site code is already in use' });
+        }
+      }
+      updateData.siteCode = updates.siteCode;
+    }
     if (updates.address !== undefined) updateData.address = updates.address ?? null;
     if (updates.phone !== undefined) updateData.phone = updates.phone ?? null;
     if (updates.isActive !== undefined) updateData.isActive = updates.isActive;

@@ -7,6 +7,7 @@ import { companies, locations, sites, tenants, users } from '../db/schema.js';
 import { signAccessToken } from '../security/authTokens.js';
 import { appRouter } from '../trpc/router.js';
 import { createContext, type Context } from '../trpc/context.js';
+import { openCashSession } from '../application/cash-sessions/openCashSession.js';
 
 let server: PuntovivoServer;
 let tenantId: string;
@@ -226,12 +227,15 @@ describe('Sites tRPC Router', () => {
     const created = await caller.sites.create({
       companyId: company.id,
       name: 'Back Office',
+      siteType: 'shop',
+      siteCode: 'BACKOFFICE',
       address: 'Office block',
       phone: '2222222222',
       isActive: true,
     });
 
     expect(created.name).toBe('Back Office');
+    expect(created).toMatchObject({ siteType: 'shop', siteCode: 'BACKOFFICE' });
 
     const filtered = await caller.sites.list({ search: 'Back', isActive: true });
     expect(filtered.items.some(site => site.id === created.id)).toBe(true);
@@ -250,6 +254,64 @@ describe('Sites tRPC Router', () => {
 
     const removed = await caller.sites.delete({ id: created.id });
     expect(removed.success).toBe(true);
+  });
+
+  it('rejects duplicate site codes case-insensitively', async () => {
+    const caller = appRouter.createCaller(await createTestContext());
+    const company = await getDatabase()
+      .select({ id: companies.id })
+      .from(companies)
+      .where(eq(companies.tenantId, tenantId))
+      .get();
+    if (!company) throw new Error('Expected seeded company');
+
+    await caller.sites.create({
+      companyId: company.id,
+      name: 'Code One',
+      siteType: 'shop',
+      siteCode: 'DUPLICATE-1',
+      isActive: true,
+    });
+    await expect(
+      caller.sites.create({
+        companyId: company.id,
+        name: 'Code Two',
+        siteType: 'factory',
+        siteCode: 'duplicate-1',
+        isActive: true,
+      })
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
+  it('rejects opening a cash session at an inactive site', async () => {
+    const caller = appRouter.createCaller(await createTestContext());
+    const company = await getDatabase()
+      .select({ id: companies.id })
+      .from(companies)
+      .where(eq(companies.tenantId, tenantId))
+      .get();
+    if (!company) throw new Error('Expected seeded company');
+    const inactive = await caller.sites.create({
+      companyId: company.id,
+      name: 'Inactive Bakery Site',
+      siteType: 'factory',
+      siteCode: `INACTIVE-${nanoid(6)}`,
+      isActive: false,
+    });
+    const inactiveContext = await createTestContext(inactive.id);
+    expect(inactiveContext.siteId).toBeNull();
+
+    await expect(
+      openCashSession(
+        {
+          db: getDatabase(),
+          tenantId,
+          siteId: inactiveContext.siteId,
+          user: { id: userId, role: 'admin' },
+        },
+        { registerName: 'Main register', openingFloat: 0, denominations: [] }
+      )
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
   });
 
   it('assigns tenant locations to a site and exposes the count in site listings', async () => {

@@ -11,6 +11,14 @@ export const listSitesInput = z
 export const createSiteInput = z.object({
   companyId: z.string().min(1, 'Company is required'),
   name: z.string().min(1, 'Site name is required').max(255),
+  siteType: z.enum(['factory', 'shop']),
+  siteCode: z
+    .string()
+    .trim()
+    .min(1)
+    .max(32)
+    .regex(/^[A-Za-z0-9_-]+$/)
+    .transform(value => value.toUpperCase()),
   address: z.string().nullable().optional(),
   phone: z.string().nullable().optional(),
   isActive: z.boolean().default(true),
@@ -20,6 +28,16 @@ export const updateSiteInput = z.object({
   id: z.string().min(1, 'ID is required'),
   companyId: z.string().min(1, 'Company is required').optional(),
   name: z.string().min(1, 'Site name is required').max(255).optional(),
+  siteType: z.enum(['factory', 'shop']).optional(),
+  siteCode: z
+    .string()
+    .trim()
+    .min(1)
+    .max(32)
+    .regex(/^[A-Za-z0-9_-]+$/)
+    .transform(value => value.toUpperCase())
+    .nullable()
+    .optional(),
   address: z.string().nullable().optional(),
   phone: z.string().nullable().optional(),
   isActive: z.boolean().optional(),

@@ -46,7 +46,17 @@ vi.mock('@/lib/trpc', () => {
       sites: {
         list: {
           useQuery: () => ({
-            data: { items: [{ id: 'site-1', name: 'Test Site', isActive: existingSiteActive }] },
+            data: {
+              items: [
+                {
+                  id: 'site-1',
+                  name: 'Test Site',
+                  siteType: 'shop',
+                  siteCode: 'TEST-1',
+                  isActive: existingSiteActive,
+                },
+              ],
+            },
             isLoading: false,
             error: null,
           }),
@@ -78,6 +88,7 @@ describe('SitesPage readiness refresh', () => {
     render(<SitesPage />);
     await user.click(screen.getByRole('button', { name: 'Add Site' }));
     await user.type(screen.getByRole('textbox', { name: 'Site Name' }), 'New site');
+    await user.type(screen.getByRole('textbox', { name: 'Site Code' }), 'NEW-1');
     await user.click(screen.getByRole('button', { name: 'Create Site' }));
 
     expect(createSite).toHaveBeenCalledWith(

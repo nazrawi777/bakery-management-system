@@ -5,6 +5,8 @@ import type { Company, Site } from '@/types';
 
 export interface SiteFormValues {
   name: string;
+  siteType: 'factory' | 'shop';
+  siteCode: string;
   address: string;
   phone: string;
   isActive: boolean;
@@ -12,6 +14,8 @@ export interface SiteFormValues {
 
 const defaultValues: SiteFormValues = {
   name: '',
+  siteType: 'shop',
+  siteCode: '',
   address: '',
   phone: '',
   isActive: true,
@@ -24,6 +28,8 @@ function mapSiteToForm(site: Site | null): SiteFormValues {
 
   return {
     name: site.name,
+    siteType: site.siteType ?? 'shop',
+    siteCode: site.siteCode ?? '',
     address: site.address ?? '',
     phone: site.phone ?? '',
     isActive: site.isActive,
@@ -90,6 +96,21 @@ export function SiteFormModal({
           {form.formState.errors.name && (
             <p className="mt-1 text-sm text-danger-500">{form.formState.errors.name.message}</p>
           )}
+        </div>
+        <div>
+          <label htmlFor="site-code" className="label">
+            {t('sites.form.fields.code')}
+          </label>
+          <input id="site-code" className="input mt-1" {...form.register('siteCode', { required: true })} />
+        </div>
+        <div>
+          <label htmlFor="site-type" className="label">
+            {t('sites.form.fields.type')}
+          </label>
+          <select id="site-type" className="input mt-1" {...form.register('siteType')}>
+            <option value="factory">{t('sites.form.fields.factory')}</option>
+            <option value="shop">{t('sites.form.fields.shop')}</option>
+          </select>
         </div>
         <div>
           <label htmlFor="site-address" className="label">
