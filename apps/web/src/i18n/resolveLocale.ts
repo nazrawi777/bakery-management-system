@@ -65,7 +65,7 @@ function isLanguagePreference(value: unknown): value is LanguagePreference {
 
 export function readLanguagePreference(): LanguagePreference {
   const stored = readStorage(LANGUAGE_STORAGE_KEY);
-  return isLanguagePreference(stored) ? stored : 'system';
+  return isLanguagePreference(stored) ? stored : 'am';
 }
 
 /**

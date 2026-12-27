@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, like, or, sql } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { router } from '../init.js';
 import { adminProcedure } from '../middleware/roles.js';
+import { tenantProcedure } from '../middleware/tenant.js';
 import { criticalCommandAdminProcedure } from '../middleware/criticalCommand.js';
 import { sites, userSiteAssignments, users } from '../../db/schema.js';
 import { enqueueSync } from '../../services/sync/enqueue.js';
@@ -14,6 +15,7 @@ import {
   resetUserPasswordInput,
   revokeShopInput,
   setUserStaffPinInput,
+  setMyLanguagePreferenceInput,
   shopAssignmentsInput,
   updateUserInput,
 } from '../schemas/users.js';
@@ -28,6 +30,30 @@ import {
 } from '../../services/password-policy.js';
 
 export const usersRouter = router({
+  getMyLanguagePreference: tenantProcedure.query(async ({ ctx }) => {
+    const row = await ctx.db
+      .select({ language: users.preferredLanguage })
+      .from(users)
+      .where(and(eq(users.id, ctx.user!.id), eq(users.tenantId, ctx.tenantId)))
+      .get();
+    if (!row) throw new TRPCError({ code: 'NOT_FOUND', message: 'User not found' });
+    return { language: row.language };
+  }),
+
+  setMyLanguagePreference: tenantProcedure
+    .input(setMyLanguagePreferenceInput)
+    .mutation(async ({ ctx, input }) => {
+      const result = await ctx.db
+        .update(users)
+        .set({ preferredLanguage: input.language, updatedAt: new Date().toISOString() })
+        .where(and(eq(users.id, ctx.user!.id), eq(users.tenantId, ctx.tenantId)))
+        .run();
+      if (result.changes !== 1) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'User not found' });
+      }
+      return { language: input.language };
+    }),
+
   list: adminProcedure.input(listUsersInput).query(async ({ ctx, input }) => {
     const { page, perPage, search, isActive } = input;
     const offset = (page - 1) * perPage;

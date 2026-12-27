@@ -33,6 +33,10 @@ export const updateUserInput = z
   })
   .strict();
 
+export const setMyLanguagePreferenceInput = z
+  .object({ language: z.enum(['am', 'en', 'es']).nullable() })
+  .strict();
+
 export const resetUserPasswordInput = z
   .object({
     id: z.string().min(1, 'ID is required'),

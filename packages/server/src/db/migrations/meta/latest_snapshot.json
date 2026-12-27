@@ -6,11 +6,11 @@
   },
   "dialect": "sqlite",
   "enums": {},
-  "id": "541bbb13-d0b9-490c-b05d-e695698eb8df",
+  "id": "40163e03-15ab-486e-9251-fb52fe639696",
   "internal": {
     "indexes": {}
   },
-  "prevId": "d494dd4c-46fd-473a-b7b4-1bb5f45d8e3e",
+  "prevId": "541bbb13-d0b9-490c-b05d-e695698eb8df",
   "tables": {
     "account_recovery_codes": {
       "checkConstraints": {},
@@ -39572,6 +39572,13 @@
           "autoincrement": false,
           "name": "password_hash",
           "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "preferred_language": {
+          "autoincrement": false,
+          "name": "preferred_language",
+          "notNull": false,
           "primaryKey": false,
           "type": "text"
         },

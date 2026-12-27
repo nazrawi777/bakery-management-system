@@ -282,4 +282,18 @@ describe('tenantLocale router', () => {
     expect(tenantCurrencies.find(row => row.id === primaryTenantId)?.currency).toBe('COP');
     expect(tenantCurrencies.find(row => row.id === secondaryTenantId)?.currency).toBe('USD');
   });
+
+  it('stores and clears the signed-in user language preference', async () => {
+    const caller = appRouter.createCaller(
+      createCallerContext({ tenantId: primaryTenantId, userId: adminUserId, role: 'admin' })
+    );
+
+    expect(await caller.users.getMyLanguagePreference()).toEqual({ language: null });
+    await expect(caller.users.setMyLanguagePreference({ language: 'en' })).resolves.toEqual({
+      language: 'en',
+    });
+    expect(await caller.users.getMyLanguagePreference()).toEqual({ language: 'en' });
+    await caller.users.setMyLanguagePreference({ language: null });
+    expect(await caller.users.getMyLanguagePreference()).toEqual({ language: null });
+  });
 });
