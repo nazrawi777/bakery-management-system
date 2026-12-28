@@ -12,6 +12,7 @@ import {
 import { createServer, type PuntovivoServer } from '../index.js';
 import {
   companies,
+  itemUnitPackages,
   products,
   sites,
   tenants,
@@ -185,6 +186,16 @@ describe('Feature 25: bakery unit conversion', () => {
       expect(converted.baseQuantity).toBe(500000);
       expect(converted.baseUnit).toBe('g');
 
+      await expect(
+        owner.units.savePackage({
+          productId,
+          packageName: 'bottle',
+          packageSize: 1,
+          packageUnit: 'litre',
+          baseUnit: 'g',
+        })
+      ).rejects.toThrow(/same measurement dimension/i);
+
       const snap = await cashier.units.recordConversionSnapshot({
         productId,
         referenceType: 'receipt',
@@ -195,7 +206,7 @@ describe('Feature 25: bakery unit conversion', () => {
       expect(snap.baseQuantity).toBe(200000);
       expect(snap.packageSizeUsed).toBe(50);
 
-      await owner.units.savePackage({
+      const resized = await owner.units.savePackage({
         id: pkg.id,
         productId,
         packageName: 'bag',
@@ -203,6 +214,20 @@ describe('Feature 25: bakery unit conversion', () => {
         packageUnit: 'kg',
         baseUnit: 'g',
       });
+      expect(resized.id).not.toBe(pkg.id);
+      expect(resized.packageSize).toBe(25);
+
+      const packageHistory = await server.db
+        .select()
+        .from(itemUnitPackages)
+        .where(eq(itemUnitPackages.productId, productId))
+        .all();
+      expect(packageHistory).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: pkg.id, packageSize: 50, isActive: false }),
+          expect.objectContaining({ id: resized.id, packageSize: 25, isActive: true }),
+        ])
+      );
 
       const afterResize = await cashier.units.convert({
         quantity: 4,

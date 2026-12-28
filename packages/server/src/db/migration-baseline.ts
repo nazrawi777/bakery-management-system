@@ -913,6 +913,13 @@ export function ensureMigrationBaseline(sqlite: Database.Database, migrationsFol
     if (entry.tag === '0054_split_return_state') {
       return !tableExists('sales');
     }
+    // Feature 25 package snapshots reference the catalog, tenant and user
+    // tables. Partial legacy fixtures without the catalog parents have no
+    // applicable target schema; full adopted installations still run this
+    // additive migration normally.
+    if (entry.tag === '0125_bakery_unit_packages') {
+      return !tableExists('products') || !tableExists('providers') || !tableExists('users');
+    }
     return false;
   };
   const adoptionEntries = orderedEntries.filter(

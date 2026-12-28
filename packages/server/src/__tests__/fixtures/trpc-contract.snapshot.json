@@ -3354,6 +3354,12 @@
     "output": "inferred"
   },
   {
+    "path": "units.convert",
+    "kind": "query",
+    "input": "object{decimalPrecision?:integer[min=0,max=9]=6,densityApproved?:boolean,densityGramsPerMl?:number[min>0]|null,fromUnit:string[minLength=1],packageSize?:number[min>0]|null,packageUnit?:string[minLength=1]|null,productId?:string[minLength=1],quantity:number[min=0],supplierId?:string[minLength=1]|null,toUnit?:string[minLength=1]|null}",
+    "output": "inferred"
+  },
+  {
     "path": "units.create",
     "kind": "mutation",
     "input": "object{abbreviation:string[minLength=1,maxLength=20],dimension?:enum(\"count\"|\"mass\"|\"volume\"|\"length\"|\"area\"|\"time\"|\"other\"),isActive?:boolean=true,name:string[minLength=1,maxLength=255],referenceFactor?:number[min>0],standardCode?:string[minLength=1,maxLength=12]}",
@@ -3375,6 +3381,24 @@
     "path": "units.list",
     "kind": "query",
     "input": "object{isActive?:boolean,page?:integer[min=1,max=9007199254740991]=1,perPage?:integer[min=1,max=200]=50,search?:string}",
+    "output": "inferred"
+  },
+  {
+    "path": "units.listPackages",
+    "kind": "query",
+    "input": "object{includeInactive?:boolean=false,productId?:string[minLength=1],supplierId?:string[minLength=1]}",
+    "output": "inferred"
+  },
+  {
+    "path": "units.recordConversionSnapshot",
+    "kind": "mutation",
+    "input": "object{decimalPrecision?:integer[min=0,max=9]=6,densityApproved?:boolean,densityGramsPerMl?:number[min>0]|null,fromUnit:string[minLength=1],packageSize?:number[min>0]|null,packageUnit?:string[minLength=1]|null,productId:string[minLength=1],quantity:number[min=0],referenceId:string[minLength=1,maxLength=128],referenceType:string[minLength=1,maxLength=64],supplierId?:string[minLength=1]|null,toUnit?:string[minLength=1]|null}",
+    "output": "inferred"
+  },
+  {
+    "path": "units.savePackage",
+    "kind": "mutation",
+    "input": "object{baseUnit:enum(\"g\"|\"ml\"|\"piece\"),densityApproved?:boolean=false,densityGramsPerMl?:number[min>0]|null,effectiveFrom?:string[minLength=1],id?:string[minLength=1],isActive?:boolean=true,packageName?:string[minLength=1,maxLength=64]=\"bag\",packageSize:number[min>0],packageUnit:enum(\"kg\"|\"g\"|\"litre\"|\"ml\"|\"piece\"),productId:string[minLength=1],supplierId?:string[minLength=1]|null}",
     "output": "inferred"
   },
   {

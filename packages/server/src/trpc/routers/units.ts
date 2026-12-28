@@ -17,7 +17,11 @@
 import { TRPCError } from '@trpc/server';
 import { and, desc, eq, isNull, like, or } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
-import { convertBakeryQuantity, UnitConversionError } from '@puntovivo/shared/units';
+import {
+  convertBakeryQuantity,
+  normalizeBakeryUnit,
+  UnitConversionError,
+} from '@puntovivo/shared/units';
 import { router } from '../init.js';
 import { tenantProcedure } from '../middleware/tenant.js';
 import { adminProcedure, createRoleGuard } from '../middleware/roles.js';
@@ -341,6 +345,18 @@ export const unitsRouter = router({
       }
     }
 
+    const packageUnit = normalizeBakeryUnit(input.packageUnit);
+    if (
+      !packageUnit ||
+      packageUnit.dimension === 'package' ||
+      packageUnit.baseUnit !== input.baseUnit
+    ) {
+      throw new TRPCError({
+        code: 'BAD_REQUEST',
+        message: 'Package unit and base unit must use the same measurement dimension',
+      });
+    }
+
     const now = new Date().toISOString();
     const densityApproved = Boolean(input.densityApproved && input.densityGramsPerMl != null);
 
@@ -357,7 +373,19 @@ export const unitsRouter = router({
           if (!existing) {
             throw new TRPCError({ code: 'NOT_FOUND', message: 'Unit package not found' });
           }
-          const updated = {
+          const updated = { isActive: false, updatedAt: now };
+          tx.update(itemUnitPackages)
+            .set(updated)
+            .where(
+              and(eq(itemUnitPackages.id, input.id), eq(itemUnitPackages.tenantId, ctx.tenantId))
+            )
+            .run();
+          const id = nanoid();
+          const row = {
+            id,
+            tenantId: ctx.tenantId,
+            productId: input.productId,
+            supplierId: input.supplierId ?? null,
             packageName: input.packageName,
             packageSize: input.packageSize,
             packageUnit: input.packageUnit,
@@ -368,21 +396,18 @@ export const unitsRouter = router({
             densityApprovedAt: densityApproved ? now : null,
             effectiveFrom: input.effectiveFrom ?? now,
             isActive: input.isActive,
+            createdBy: ctx.user!.id,
+            createdAt: now,
             updatedAt: now,
           };
-          tx.update(itemUnitPackages)
-            .set(updated)
-            .where(
-              and(eq(itemUnitPackages.id, input.id), eq(itemUnitPackages.tenantId, ctx.tenantId))
-            )
-            .run();
+          tx.insert(itemUnitPackages).values(row).run();
           writeAuditLog({
             tx,
             tenantId: ctx.tenantId,
             actorId: ctx.user!.id,
-            action: 'unit_package.update',
+            action: 'unit.update',
             resourceType: 'unit',
-            resourceId: input.id,
+            resourceId: id,
             before: {
               packageSize: existing.packageSize,
               packageUnit: existing.packageUnit,
@@ -390,13 +415,13 @@ export const unitsRouter = router({
               densityApproved: existing.densityApproved,
             },
             after: {
-              packageSize: updated.packageSize,
-              packageUnit: updated.packageUnit,
-              densityGramsPerMl: updated.densityGramsPerMl,
-              densityApproved: updated.densityApproved,
+              packageSize: row.packageSize,
+              packageUnit: row.packageUnit,
+              densityGramsPerMl: row.densityGramsPerMl,
+              densityApproved: row.densityApproved,
             },
           });
-          return { ...existing, ...updated };
+          return row;
         }
 
         const id = nanoid();
@@ -424,7 +449,7 @@ export const unitsRouter = router({
           tx,
           tenantId: ctx.tenantId,
           actorId: ctx.user!.id,
-          action: 'unit_package.create',
+          action: 'unit.create',
           resourceType: 'unit',
           resourceId: id,
           before: null,

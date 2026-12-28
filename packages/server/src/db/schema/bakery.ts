@@ -15,9 +15,9 @@ import { providers } from './catalogs.js';
 
 /**
  * Per-item and optional per-supplier package size & approved density config
- * (Feature 25). Changing a package size inserts or updates the active config
- * row; historical conversion snapshots remain untouched in
- * `unit_conversion_snapshots`.
+ * (Feature 25). Changing a package size retires the previous configuration
+ * and inserts a new version; conversion snapshots retain their exact package
+ * row and values in `unit_conversion_snapshots`.
  */
 export const itemUnitPackages = sqliteTable(
   'item_unit_packages',
