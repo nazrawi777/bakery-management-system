@@ -1,5 +1,6 @@
 {
   "server": {
+    "PRODUCT_PRICE_OWNER_ONLY": "የምርት ዋጋ መመደብ ወይም መቀየር ባለቤቱ ብቻ ይችላል።",
     "SITE_ACCESS_DENIED": "ለዚህ ሱቅ አልተመደቡም።",
     "NO_ASSIGNED_SITE": "የተመደበ ሱቅ የለም፤ ባለቤቱን ይጠይቁ።"
   }

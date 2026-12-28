@@ -89,6 +89,12 @@
     "chipPrefix": "Suggested"
   },
   "form": {
+    "sitePrice": {
+      "title": "Price for this site",
+      "site": "Site: {{site}}",
+      "price": "Site selling price",
+      "save": "Save site price"
+    },
     "unsavedChanges": {
       "status": "Unsaved product changes",
       "title": "Discard product changes?",
@@ -158,6 +164,11 @@
       "nameRequired": "Product name is required",
       "sku": "SKU",
       "skuRequired": "SKU is required",
+      "productKind": "Product type",
+      "productKindRequired": "Choose produced or resale",
+      "productKindChoose": "Choose type",
+      "produced": "Produced by this bakery",
+      "resale": "Purchased for resale",
       "description": "Description",
       "category": "Category",
       "noCategory": "No category",

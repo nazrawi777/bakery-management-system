@@ -199,6 +199,7 @@ describe('ProductFormModal — AI category suggestion', () => {
 
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Acetaminophen 500 mg' } });
     fireEvent.change(screen.getByLabelText('SKU'), { target: { value: 'MED-001' } });
+    fireEvent.change(screen.getByLabelText(/የምርት ዓይነት/), { target: { value: 'produced' } });
 
     await act(async () => {
       fireEvent.click(screen.getByRole('tab', { name: 'Pharmacy' }));
@@ -632,6 +633,7 @@ describe('ProductFormModal — AI category suggestion', () => {
 
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Test product' } });
     fireEvent.change(screen.getByLabelText('SKU'), { target: { value: 'TEST-001' } });
+    fireEvent.change(screen.getByLabelText(/የምርት ዓይነት/), { target: { value: 'produced' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Create Product' }));
       await Promise.resolve();
@@ -646,6 +648,7 @@ describe('ProductFormModal — AI category suggestion', () => {
     renderModal({
       vatRates: [...VAT_RATES, { id: 'inc-8', name: 'INC 8%', rate: 8, kind: 'inc' }],
     });
+    fireEvent.change(screen.getByLabelText(/የምርት ዓይነት/), { target: { value: 'produced' } });
 
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Mixed tax meal' } });
     fireEvent.change(screen.getByLabelText('SKU'), { target: { value: 'MIXED-TAX-01' } });
@@ -671,6 +674,7 @@ describe('ProductFormModal — AI category suggestion', () => {
   it('blocks a GTIN with a bad check digit but accepts internal codes', async () => {
     onSubmitMock.mockResolvedValue(undefined);
     renderModal();
+    fireEvent.change(screen.getByLabelText(/የምርት ዓይነት/), { target: { value: 'produced' } });
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Arroz' } });
     fireEvent.change(screen.getByLabelText('SKU'), { target: { value: 'ARROZ-01' } });
     const barcode = screen.getByLabelText('Barcode');
@@ -846,6 +850,7 @@ describe('ProductFormModal — AI category suggestion', () => {
 
   it(' — permits metadata edits when persisted lot stock is positive', async () => {
     renderModal({ mode: 'edit', product: createMockProduct({ stock: 4, tracksLots: true }) });
+    fireEvent.change(screen.getByLabelText(/የምርት ዓይነት/), { target: { value: 'produced' } });
 
     expect(screen.getByRole('checkbox', { name: 'Track lots and expiry' })).toBeChecked();
     expect(screen.getByLabelText('Stock')).toHaveAttribute('readonly');

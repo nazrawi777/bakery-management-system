@@ -36,6 +36,7 @@ export const productSelection = {
   tenantId: products.tenantId,
   name: products.name,
   sku: products.sku,
+  productKind: products.productKind,
   description: products.description,
   categoryId: products.categoryId,
   price: products.price,

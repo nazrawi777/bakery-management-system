@@ -19,6 +19,7 @@ import {
   customers,
   inventoryBalances,
   products,
+  productSitePrices,
   sequentials,
   sites,
   unitXProduct,
@@ -329,6 +330,19 @@ export async function resolveSaleItems(
     unitAssignments.map(assignment => [`${assignment.productId}:${assignment.unitId}`, assignment])
   );
 
+  const sitePriceRows = await db
+    .select({ productId: productSitePrices.productId, price: productSitePrices.price })
+    .from(productSitePrices)
+    .where(
+      and(
+        eq(productSitePrices.tenantId, tenantId),
+        eq(productSitePrices.siteId, siteId),
+        inArray(productSitePrices.productId, productIds)
+      )
+    )
+    .all();
+  const sitePriceByProduct = new Map(sitePriceRows.map(row => [row.productId, row.price]));
+
   const siteBalanceRows = await db
     .select({
       productId: inventoryBalances.productId,
@@ -382,6 +396,9 @@ export async function resolveSaleItems(
         details: { productName: product.name, unitId: item.unitId },
       });
     }
+    const siteBasePrice = sitePriceByProduct.get(item.productId);
+    const assignmentPrice =
+      assignment.isBase && siteBasePrice !== undefined ? siteBasePrice : assignment.price;
 
     assertSaleQuantityAllowed(item.quantity, {
       name: product.name,
@@ -493,11 +510,11 @@ export async function resolveSaleItems(
     taxAmount = roundMoney(taxAmount + lineTax);
 
     const catalogUnitPrices = {
-      price: roundMoney(assignment.price),
+      price: roundMoney(assignmentPrice),
       price2: roundMoney(
         resolveTierUnitPrice({
           tier: 2,
-          assignmentPrice: assignment.price,
+          assignmentPrice,
           assignmentPrice2: assignment.price2,
           assignmentPrice3: assignment.price3,
           isBaseUnit: assignment.isBase,
@@ -507,7 +524,7 @@ export async function resolveSaleItems(
       price3: roundMoney(
         resolveTierUnitPrice({
           tier: 3,
-          assignmentPrice: assignment.price,
+          assignmentPrice,
           assignmentPrice2: assignment.price2,
           assignmentPrice3: assignment.price3,
           isBaseUnit: assignment.isBase,
@@ -527,12 +544,12 @@ export async function resolveSaleItems(
       referenceUnitPrice: roundMoney(
         resolveTierUnitPrice({
           tier: priceTier,
-          assignmentPrice: assignment.price,
+          assignmentPrice,
           assignmentPrice2: assignment.price2,
           assignmentPrice3: assignment.price3,
           isBaseUnit: assignment.isBase,
           productPrices: {
-            price: product.price,
+            price: siteBasePrice ?? product.price,
             price2: product.price2,
             price3: product.price3,
           },
@@ -541,7 +558,7 @@ export async function resolveSaleItems(
       // The line's tier-1 catalog price. Selling a tier customer at
       // RETAIL is not a manual override - it is simply not applying the
       // discount - so the detector tolerates both prices.
-      retailUnitPrice: roundMoney(assignment.price + modifierAmount),
+      retailUnitPrice: roundMoney(assignmentPrice + modifierAmount),
       catalogUnitPrices,
       unitStandardCode: assignment.standardCode ?? null,
       productName: product.name,

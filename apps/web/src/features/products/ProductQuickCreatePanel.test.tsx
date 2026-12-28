@@ -261,6 +261,7 @@ describe('ProductFormModal quick experience', () => {
     fireEvent.change(screen.getByLabelText('Product code'), {
       target: { value: '7701234567890' },
     });
+    fireEvent.change(screen.getByLabelText(/የምርት ዓይነት/), { target: { value: 'produced' } });
     fireEvent.change(screen.getByLabelText('Selling price'), {
       target: { value: '8900' },
     });
@@ -282,6 +283,7 @@ describe('ProductFormModal quick experience', () => {
       expect.objectContaining({
         name: 'Whole grain bread',
         sku: '7701234567890',
+        productKind: 'produced',
         barcode: '7701234567890',
         price: 8900,
         vatRateId: 'inc-8',
@@ -300,6 +302,7 @@ describe('ProductFormModal quick experience', () => {
     fireEvent.change(screen.getByLabelText('Product name'), {
       target: { value: 'Café de origen' },
     });
+    fireEvent.change(screen.getByLabelText(/የምርት ዓይነት/), { target: { value: 'resale' } });
     fireEvent.click(screen.getByRole('button', { name: 'Generate code' }));
 
     const code = (screen.getByLabelText('Product code') as HTMLInputElement).value;
@@ -313,6 +316,7 @@ describe('ProductFormModal quick experience', () => {
     expect(onSubmitMock).toHaveBeenCalledWith(
       expect.objectContaining({
         sku: code,
+        productKind: 'resale',
         barcode: code,
       })
     );

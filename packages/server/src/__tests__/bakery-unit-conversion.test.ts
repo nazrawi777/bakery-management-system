@@ -82,6 +82,7 @@ describe('Feature 25: bakery unit conversion', () => {
     let tenantId: string;
     let siteId: string;
     let adminId: string;
+    let managerId: string;
     let cashierId: string;
     let viewerId: string;
     let accountantId: string;
@@ -99,6 +100,7 @@ describe('Feature 25: bakery unit conversion', () => {
       tenantId = nanoid();
       siteId = nanoid();
       adminId = nanoid();
+      managerId = nanoid();
       cashierId = nanoid();
       viewerId = nanoid();
       accountantId = nanoid();
@@ -127,6 +129,7 @@ describe('Feature 25: bakery unit conversion', () => {
       }).run();
       for (const [id, role] of [
         [adminId, 'admin'],
+        [managerId, 'manager'],
         [cashierId, 'cashier'],
         [viewerId, 'viewer'],
         [accountantId, 'accountant'],
@@ -272,6 +275,43 @@ describe('Feature 25: bakery unit conversion', () => {
           fromUnit: 'kg',
         })
       ).rejects.toThrow();
+    });
+
+    it('reserves product price writes to the owner', async () => {
+      const manager = appRouter.createCaller(
+        makeContext(server, { tenantId, userId: managerId, role: 'manager', siteId })
+      );
+      const product = await server.db
+        .select()
+        .from(products)
+        .where(eq(products.id, productId))
+        .get();
+      expect(product).toBeDefined();
+
+      await expect(
+        manager.products.create({ name: 'Manager attempt', sku: `MGR-${nanoid(4)}`, productKind: 'produced' })
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      await expect(
+        manager.products.update({ id: productId, version: product!.version, price: 125 })
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    });
+
+    it('uses an owner-approved price for the selected site', async () => {
+      const owner = appRouter.createCaller(
+        makeContext(server, { tenantId, userId: adminId, role: 'admin', siteId })
+      );
+      const manager = appRouter.createCaller(
+        makeContext(server, { tenantId, userId: managerId, role: 'manager', siteId })
+      );
+      await expect(
+        manager.products.setSitePrice({ productId, siteId, price: 90 })
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+
+      await owner.products.setSitePrice({ productId, siteId, price: 90 });
+      const sitePrices = await owner.products.sitePrices({ productId, siteId });
+      expect(sitePrices.items).toEqual([expect.objectContaining({ productId, siteId, price: 90 })]);
+      const catalog = await owner.products.list({ page: 1, perPage: 50, siteId });
+      expect(catalog.items.find(item => item.id === productId)?.price).toBe(90);
     });
   });
 });

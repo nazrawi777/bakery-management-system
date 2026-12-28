@@ -325,6 +325,7 @@ export async function updateProduct(ctx: ProductMutationContext, input: UpdatePr
 
   if (updates.name !== undefined) updateData.name = updates.name;
   if (updates.sku !== undefined) updateData.sku = updates.sku;
+  if (updates.productKind !== undefined) updateData.productKind = updates.productKind;
   if (updates.description !== undefined) updateData.description = updates.description;
   if (updates.categoryId !== undefined) updateData.categoryId = resolvedCategoryId;
   if (normalizedProviderState) updateData.providerId = normalizedProviderState.providerId;

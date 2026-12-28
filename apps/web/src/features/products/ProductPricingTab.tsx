@@ -1,6 +1,10 @@
-import { useId } from 'react';
+import { useContext, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { UseFormRegisterReturn } from 'react-hook-form';
+import { Button } from '@/components/ui';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { TenantContext } from '@/features/tenant/TenantContext';
+import { trpc } from '@/lib/trpc';
 import { parseNumber } from './productForm.helpers';
 import type { MarginAmountField, MarginPercentField, PricingField } from './productForm.types';
 import type { UseProductFormReturn } from './useProductForm';
@@ -17,13 +21,24 @@ interface PricingTierSectionProps {
 
 interface ProductPricingTabProps {
   formBundle: UseProductFormReturn;
+  productId: string | null;
 }
 
-export function ProductPricingTab({ formBundle }: ProductPricingTabProps) {
+export function ProductPricingTab({ formBundle, productId }: ProductPricingTabProps) {
   const { t } = useTranslation('products');
+  const currentSite = useContext(TenantContext)?.currentSite ?? null;
+  const { user } = useAuth();
   const { form, costField, initialCostField, syncAllTiersFromCost, syncTier } = formBundle;
   return (
     <div id="product-tabpanel-pricing" role="tabpanel" aria-labelledby="product-tab-pricing">
+      {user?.role === 'admin' && productId && currentSite && (
+        <SitePriceEditor
+          productId={productId}
+          siteId={currentSite.id}
+          siteName={currentSite.name}
+          fallbackPrice={form.getValues('price')}
+        />
+      )}
       <div className="grid gap-4 md:grid-cols-2">
         <div className="pv-field">
           <label htmlFor="product-cost" className="label">
@@ -105,6 +120,66 @@ export function ProductPricingTab({ formBundle }: ProductPricingTabProps) {
         />
       </div>
     </div>
+  );
+}
+
+function SitePriceEditor({
+  productId,
+  siteId,
+  siteName,
+  fallbackPrice,
+}: {
+  productId: string;
+  siteId: string;
+  siteName: string;
+  fallbackPrice: number;
+}) {
+  const { t } = useTranslation('products');
+  const utils = trpc.useUtils();
+  const query = trpc.products.sitePrices.useQuery(
+    { productId: productId ?? '', siteId },
+    { enabled: Boolean(productId && siteId) }
+  );
+  const setPrice = trpc.products.setSitePrice.useMutation({
+    onSuccess: async () => {
+      await Promise.all([
+        utils.products.sitePrices.invalidate(),
+        utils.products.list.invalidate(),
+        utils.products.getById.invalidate(),
+      ]);
+    },
+  });
+  const savedPrice = query.data?.items[0]?.price;
+  const [price, setLocalPrice] = useState(fallbackPrice);
+  useEffect(() => setLocalPrice(savedPrice ?? fallbackPrice), [fallbackPrice, savedPrice]);
+  return (
+    <section className="mb-4 rounded-xl border border-secondary-200 p-4" aria-label={t('form.sitePrice.title')}>
+      <div className="mb-3">
+        <h3 className="font-medium">{t('form.sitePrice.title')}</h3>
+        <p className="text-sm text-secondary-600">{t('form.sitePrice.site', { site: siteName })}</p>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="pv-field min-w-40">
+          <label htmlFor="product-site-price" className="label">{t('form.sitePrice.price')}</label>
+          <input
+            id="product-site-price"
+            type="number"
+            min="0"
+            step="0.01"
+            className="pv-input"
+            value={price}
+            onChange={event => setLocalPrice(Number(event.target.value))}
+          />
+        </div>
+        <Button
+          type="button"
+          disabled={setPrice.isPending || query.isLoading || !Number.isFinite(price) || price < 0}
+          onClick={() => setPrice.mutate({ productId, siteId, price })}
+        >
+          {t('form.sitePrice.save')}
+        </Button>
+      </div>
+    </section>
   );
 }
 

@@ -147,6 +147,23 @@ export function ProductGeneralTab({
               {...form.register('sku', { required: t('form.fields.skuRequired') })}
             />
           </SimpleFormField>
+          <SimpleFormField
+            label={t('form.fields.productKind')}
+            htmlFor="product-kind"
+            className={REQUIRED_LABEL}
+            {...errorProp(errors.productKind?.message)}
+          >
+            <select
+              id="product-kind"
+              aria-required="true"
+              className={cn('pv-input', errors.productKind && 'error')}
+              {...form.register('productKind', { required: t('form.fields.productKindRequired') })}
+            >
+              <option value="">{t('form.fields.productKindChoose')}</option>
+              <option value="produced">{t('form.fields.produced')}</option>
+              <option value="resale">{t('form.fields.resale')}</option>
+            </select>
+          </SimpleFormField>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">

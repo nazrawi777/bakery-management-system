@@ -6,6 +6,7 @@
     "reload": "Reload App"
   },
   "server": {
+    "PRODUCT_PRICE_OWNER_ONLY": "Only the owner can set or change product prices.",
     "TENANT_TIMEZONE_INVALID": "The company time zone is invalid. Ask an administrator to correct or clear the time zone override in Company settings, then retry.",
     "AUTH_INVALID_CREDENTIALS": "Email or password is incorrect.",
     "AUTH_USER_DISABLED": "Your account has been disabled. Please contact an administrator.",

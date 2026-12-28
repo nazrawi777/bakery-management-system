@@ -133,10 +133,23 @@ export const getProductInput = z.object({
   siteId: z.string().min(1).optional(),
 });
 
+export const getProductSitePricesInput = z.object({
+  productId: z.string().min(1),
+  siteId: z.string().min(1),
+});
+
+export const setProductSitePriceInput = z.object({
+  productId: z.string().min(1),
+  siteId: z.string().min(1),
+  price: z.number().min(0).finite(),
+  effectiveFrom: z.string().min(1).optional(),
+});
+
 export const createProductInput = z
   .object({
     name: z.string().min(1, 'Name is required').max(255),
     sku: z.string().min(1, 'SKU is required').max(100),
+    productKind: z.enum(['produced', 'resale']).optional(),
     description: z.string().nullable().optional(),
     categoryId: z.string().nullable().optional(),
     price: z.number().min(0, 'Price must be non-negative').default(0),
@@ -225,6 +238,7 @@ export const updateProductInput = z
     version: z.number().int().nonnegative(),
     name: z.string().min(1).max(255).optional(),
     sku: z.string().min(1).max(100).optional(),
+    productKind: z.enum(['produced', 'resale']).optional(),
     description: z.string().nullable().optional(),
     categoryId: z.string().nullable().optional(),
     price: z.number().min(0).optional(),

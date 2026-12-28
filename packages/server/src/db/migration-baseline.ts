@@ -920,6 +920,9 @@ export function ensureMigrationBaseline(sqlite: Database.Database, migrationsFol
     if (entry.tag === '0125_bakery_unit_packages') {
       return !tableExists('products') || !tableExists('providers') || !tableExists('users');
     }
+    if (entry.tag === '0126_product_site_prices') {
+      return !tableExists('products') || !tableExists('sites') || !tableExists('users');
+    }
     return false;
   };
   const adoptionEntries = orderedEntries.filter(

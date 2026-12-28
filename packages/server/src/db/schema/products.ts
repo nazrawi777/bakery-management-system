@@ -22,7 +22,7 @@ import {
 } from 'drizzle-orm/sqlite-core';
 import { relations, sql } from 'drizzle-orm';
 import { moneyPositiveChecks, nowIso, sqliteNow, syncStatusEnum, taxKindEnum } from './base.js';
-import { tenants } from './auth.js';
+import { sites, tenants, users } from './auth.js';
 import { categories, locations, providers, units, vatRates } from './catalogs.js';
 import { orderItems, purchaseItems } from './purchasing.js';
 import { saleItems } from './salesAux.js';
@@ -48,6 +48,8 @@ export const products = sqliteTable(
       .references(() => tenants.id),
     name: text('name').notNull(),
     sku: text('sku').notNull(),
+    /** Null only for legacy rows until the owner classifies them. */
+    productKind: text('product_kind', { enum: ['produced', 'resale'] }),
     description: text('description'),
     categoryId: text('category_id').references(() => categories.id),
     price: real('price').notNull().default(0),
@@ -280,6 +282,33 @@ export const unitXProductRelations = relations(unitXProduct, ({ one }) => ({
     references: [units.id],
   }),
 }));
+
+/** Current owner-approved selling price for one product at one business site. */
+export const productSitePrices = sqliteTable(
+  'product_site_prices',
+  {
+    id: text('id').primaryKey(),
+    tenantId: text('tenant_id')
+      .notNull()
+      .references(() => tenants.id),
+    siteId: text('site_id')
+      .notNull()
+      .references(() => sites.id),
+    productId: text('product_id')
+      .notNull()
+      .references(() => products.id),
+    price: real('price').notNull(),
+    effectiveFrom: text('effective_from').notNull().default(sqliteNow).$defaultFn(nowIso),
+    createdBy: text('created_by').references(() => users.id),
+    createdAt: text('created_at').notNull().default(sqliteNow).$defaultFn(nowIso),
+    updatedAt: text('updated_at').notNull().default(sqliteNow).$defaultFn(nowIso),
+  },
+  table => [
+    uniqueIndex('idx_product_site_prices_scope').on(table.tenantId, table.siteId, table.productId),
+    index('idx_product_site_prices_product').on(table.tenantId, table.productId),
+    ...moneyPositiveChecks('product_site_prices_price', table.price),
+  ]
+);
 
 // ============================================================================
 // PRODUCT X PROVIDER

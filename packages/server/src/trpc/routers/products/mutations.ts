@@ -26,15 +26,40 @@ import {
   updateProductInput,
 } from '../../schemas/products.js';
 import { setBundleComponents } from '../../../services/product-bundles.js';
+import { throwServerError } from '../../../lib/errorCodes.js';
 
 export const productMutationProcedures = {
   create: managerOrAdminProcedure
     .input(createProductInput)
-    .mutation(({ ctx, input }) => createProduct({ ...ctx, user: ctx.user! }, input)),
+    .mutation(({ ctx, input }) => {
+      if (ctx.user?.role !== 'admin') {
+        throwServerError({
+          trpcCode: 'FORBIDDEN',
+          errorCode: 'PRODUCT_PRICE_OWNER_ONLY',
+          message: 'Only the owner can set product prices',
+        });
+      }
+      return createProduct({ ...ctx, user: ctx.user! }, input);
+    }),
 
   update: managerOrAdminProcedure
     .input(updateProductInput)
-    .mutation(({ ctx, input }) => updateProduct({ ...ctx, user: ctx.user! }, input)),
+    .mutation(({ ctx, input }) => {
+      if (
+        ctx.user?.role !== 'admin' &&
+        (input.price !== undefined ||
+          input.price2 !== undefined ||
+          input.price3 !== undefined ||
+          input.unitAssignments !== undefined)
+      ) {
+        throwServerError({
+          trpcCode: 'FORBIDDEN',
+          errorCode: 'PRODUCT_PRICE_OWNER_ONLY',
+          message: 'Only the owner can change product prices',
+        });
+      }
+      return updateProduct({ ...ctx, user: ctx.user! }, input);
+    }),
 
   createVariantMatrix: managerOrAdminProcedure
     .input(createProductVariantMatrixInput)

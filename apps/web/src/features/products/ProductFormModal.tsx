@@ -362,7 +362,7 @@ export function ProductFormModal({
                 />
               }
             >
-              {activeTab === 'pricing' && <ProductPricingTab formBundle={formBundle} />}
+              {activeTab === 'pricing' && <ProductPricingTab formBundle={formBundle} productId={product?.id ?? null} />}
 
               {activeTab === 'pharmacy' && (
                 <ProductPharmacyTab

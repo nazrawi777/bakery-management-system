@@ -138,6 +138,24 @@ export function ProductQuickCreatePanel({
         </SimpleFormField>
 
         <SimpleFormField
+          label={t('fields.productKind')}
+          htmlFor="product-kind"
+          className={REQUIRED_LABEL}
+          {...errorProp(errors.productKind?.message)}
+        >
+          <select
+            id="product-kind"
+            aria-required="true"
+            className={cn('pv-input', errors.productKind && 'error')}
+            {...form.register('productKind', { required: t('fields.productKindRequired') })}
+          >
+            <option value="">{t('fields.productKindChoose')}</option>
+            <option value="produced">{t('fields.produced')}</option>
+            <option value="resale">{t('fields.resale')}</option>
+          </select>
+        </SimpleFormField>
+
+        <SimpleFormField
           label={t('fields.code')}
           htmlFor="product-sku"
           className={REQUIRED_LABEL}

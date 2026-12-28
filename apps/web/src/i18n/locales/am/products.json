@@ -1,0 +1,17 @@
+{
+  "form": {
+    "sitePrice": {
+      "title": "የዚህ ቦታ ዋጋ",
+      "site": "ቦታ፦ {{site}}",
+      "price": "የቦታ መሸጫ ዋጋ",
+      "save": "የቦታ ዋጋ አስቀምጥ"
+    },
+    "fields": {
+      "productKind": "የምርት ዓይነት",
+      "productKindRequired": "በዚህ ዳቦ ቤት የተመረተ ወይም ለዳግም ሽያጭ የተገዛ ይምረጡ",
+      "productKindChoose": "ዓይነት ይምረጡ",
+      "produced": "በዚህ ዳቦ ቤት የተመረተ",
+      "resale": "ለዳግም ሽያጭ የተገዛ"
+    }
+  }
+}

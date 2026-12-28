@@ -11,6 +11,7 @@ export interface Product {
   tenantId: string;
   name: string;
   sku: string;
+  productKind?: 'produced' | 'resale' | null | undefined;
   description?: string | null | undefined;
   categoryId?: string | null | undefined;
   price: number;

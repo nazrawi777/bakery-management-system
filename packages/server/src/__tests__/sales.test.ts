@@ -840,6 +840,7 @@ describe('Sales tRPC Router', () => {
     });
 
     const caller = appRouter.createCaller(createTestContext());
+    await caller.products.setSitePrice({ productId, siteId, price: 12 });
 
     const result = await caller.sales.create({
         items: [
@@ -847,14 +848,14 @@ describe('Sales tRPC Router', () => {
             productId,
             unitId: baseUnitId,
             quantity: 2,
-            unitPrice: 10,
+            unitPrice: 12,
             discount: 0,
           },
           {
             productId,
             unitId: baseUnitId,
             quantity: 2,
-            unitPrice: 10,
+            unitPrice: 12,
             discount: 0,
           },
         ],
@@ -864,6 +865,17 @@ describe('Sales tRPC Router', () => {
         discountAmount: 0,
       });
     expect(result.saleNumber).toBeTruthy();
+    const savedSale = await db
+      .select({ id: sales.id })
+      .from(sales)
+      .where(and(eq(sales.tenantId, tenantId), eq(sales.saleNumber, result.saleNumber)))
+      .get();
+    const savedLine = await db
+      .select({ catalogUnitPrice1: saleItems.catalogUnitPrice1 })
+      .from(saleItems)
+      .where(eq(saleItems.saleId, savedSale!.id))
+      .get();
+    expect(savedLine?.catalogUnitPrice1).toBe(12);
     const balance = await db
       .select({ onHand: inventoryBalances.onHand })
       .from(inventoryBalances)

@@ -9,7 +9,7 @@
  */
 import { TRPCError } from '@trpc/server';
 import { roundQuantity } from '@puntovivo/shared/unit-math';
-import { and, desc, eq, gte, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 import { tenantProcedure } from '../../middleware/tenant.js';
@@ -21,6 +21,7 @@ import {
   locations,
   pharmacyProductProfiles,
   products,
+  productSitePrices,
   providers,
   unitXProduct,
   vatRates,
@@ -187,9 +188,28 @@ export const productQueryProcedures = {
     ]);
 
     const totalItems = countResult?.count ?? 0;
+    const sitePrices = siteId && items.length > 0
+      ? await ctx.db
+          .select({ productId: productSitePrices.productId, price: productSitePrices.price })
+          .from(productSitePrices)
+          .where(
+            and(
+              eq(productSitePrices.tenantId, ctx.tenantId),
+              eq(productSitePrices.siteId, siteId),
+              inArray(productSitePrices.productId, items.map(item => item.id))
+            )
+          )
+          .all()
+      : [];
+    const priceByProduct = new Map(sitePrices.map(row => [row.productId, row.price]));
 
     return {
-      items: items.map(item => maskProductCostFields(item, ctx.user?.role)),
+      items: items.map(item =>
+        maskProductCostFields(
+          priceByProduct.has(item.id) ? { ...item, price: priceByProduct.get(item.id)! } : item,
+          ctx.user?.role
+        )
+      ),
       page,
       perPage,
       totalItems,
@@ -207,7 +227,10 @@ export const productQueryProcedures = {
         productId: products.id,
         name: products.name,
         sku: products.sku,
-        price: products.price,
+        price: sql<number>`coalesce((select ${productSitePrices.price} from ${productSitePrices}
+          where ${productSitePrices.tenantId} = ${ctx.tenantId}
+            and ${productSitePrices.siteId} = ${input.siteId}
+            and ${productSitePrices.productId} = ${products.id}), ${products.price})`,
         categoryId: products.categoryId,
         quantity,
       })
@@ -276,8 +299,24 @@ export const productQueryProcedures = {
       throw new TRPCError({ code: 'NOT_FOUND', message: 'Product not found' });
     }
 
+    const sitePrice = input.siteId
+      ? await ctx.db
+          .select({ price: productSitePrices.price })
+          .from(productSitePrices)
+          .where(
+            and(
+              eq(productSitePrices.tenantId, ctx.tenantId),
+              eq(productSitePrices.siteId, input.siteId),
+              eq(productSitePrices.productId, input.id)
+            )
+          )
+          .get()
+      : undefined;
+
     return maskProductCostFields(
-      withSiteStock(ctx.db, ctx.tenantId, input.siteId, [product])[0]!,
+      withSiteStock(ctx.db, ctx.tenantId, input.siteId, [
+        sitePrice ? { ...product, price: sitePrice.price } : product,
+      ])[0]!,
       ctx.user?.role
     );
   }),
@@ -677,6 +716,19 @@ export const productQueryProcedures = {
     // binding that only ever holds an explicitly marked base.
     const baseUnit = unitAssignments.find(a => a.isBase) ?? unitAssignments[0];
     const explicitBaseUnit = unitAssignments.find(a => a.isBase) ?? null;
+    const sitePrice = input.siteId
+      ? await ctx.db
+          .select({ price: productSitePrices.price })
+          .from(productSitePrices)
+          .where(
+            and(
+              eq(productSitePrices.tenantId, ctx.tenantId),
+              eq(productSitePrices.siteId, input.siteId),
+              eq(productSitePrices.productId, item.id)
+            )
+          )
+          .get()
+      : undefined;
     let suggestedQuantity: number | null = null;
     if (parsed.kind === 'gs1-weight' && parsed.weightKg !== undefined) {
       if (
@@ -720,7 +772,9 @@ export const productQueryProcedures = {
 
     const product = maskProductCostFields(
       {
-        ...withSiteStock(ctx.db, ctx.tenantId, input.siteId, [item])[0]!,
+        ...withSiteStock(ctx.db, ctx.tenantId, input.siteId, [
+          sitePrice ? { ...item, price: sitePrice.price } : item,
+        ])[0]!,
         unitAssignments: unitAssignments.map(a => ({
           ...a,
           isBase: a.isBase ?? false,
@@ -728,7 +782,7 @@ export const productQueryProcedures = {
         baseUnitId: baseUnit?.unitId ?? null,
         baseUnitName: baseUnit?.unitName ?? null,
         baseUnitAbbreviation: baseUnit?.unitAbbreviation ?? null,
-        baseUnitPrice: baseUnit?.price ?? item.price,
+        baseUnitPrice: baseUnit?.isBase && sitePrice ? sitePrice.price : (baseUnit?.price ?? item.price),
       },
       ctx.user?.role
     );
@@ -761,7 +815,8 @@ export const productQueryProcedures = {
       // barcode. When set, the renderer selects this unit (price +
       // equivalence come from its assignment).
       resolvedUnitId,
-      resolvedUnitPrice: resolvedUnit?.price ?? null,
+      resolvedUnitPrice:
+        resolvedUnit?.price ?? (resolvedUnitId === null ? (sitePrice?.price ?? null) : null),
       // GS1 weight/price overrides for the cart line. Renderer uses
       // these verbatim when present; otherwise it falls back to
       // `quantity = 1` and the product's base unit price.

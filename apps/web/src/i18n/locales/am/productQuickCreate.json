@@ -1,0 +1,9 @@
+{
+  "fields": {
+    "productKind": "የምርት ዓይነት",
+    "productKindRequired": "በዚህ ዳቦ ቤት የተመረተ ወይም ለዳግም ሽያጭ የተገዛ ይምረጡ",
+    "productKindChoose": "ዓይነት ይምረጡ",
+    "produced": "በዚህ ዳቦ ቤት የተመረተ",
+    "resale": "ለዳግም ሽያጭ የተገዛ"
+  }
+}

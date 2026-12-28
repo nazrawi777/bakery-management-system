@@ -8,6 +8,7 @@ export function createDefaultValues(pharmacyEnabled = false): ProductFormValues 
   return {
     name: '',
     sku: '',
+    productKind: '',
     description: '',
     categoryId: '',
     providerId: '',
@@ -78,6 +79,7 @@ export function mapProductToForm(
   return {
     name: product.name,
     sku: product.sku,
+    productKind: product.productKind ?? '',
     description: product.description ?? '',
     categoryId: product.categoryId ?? '',
     providerId: normalizedProviders.primaryProviderId ?? '',

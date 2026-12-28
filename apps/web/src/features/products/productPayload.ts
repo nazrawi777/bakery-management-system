@@ -47,6 +47,7 @@ export async function buildProductPayload(
   return {
     name: values.name,
     sku: values.sku,
+    ...(values.productKind ? { productKind: values.productKind } : {}),
     description: values.description || null,
     categoryId: values.categoryId || null,
     providerId: providerPayload.providerId,

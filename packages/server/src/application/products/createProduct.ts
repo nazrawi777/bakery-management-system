@@ -219,6 +219,7 @@ async function persistProduct(
           tenantId: ctx.tenantId,
           name: input.name,
           sku: input.sku,
+          productKind: input.productKind ?? null,
           description: input.description ?? null,
           categoryId: resolvedCategoryId,
           price: normalizedPricing.price,

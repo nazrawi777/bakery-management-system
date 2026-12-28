@@ -32,9 +32,11 @@ import { router } from '../../init.js';
 import { productQueryProcedures } from './queries.js';
 import { productMutationProcedures } from './mutations.js';
 import { productSemanticProcedures } from './semantic.js';
+import { productSitePriceProcedures } from './site-prices.js';
 
 export const productsRouter = router({
   ...productQueryProcedures,
   ...productMutationProcedures,
   ...productSemanticProcedures,
+  ...productSitePriceProcedures,
 });

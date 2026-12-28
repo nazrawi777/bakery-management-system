@@ -26,6 +26,7 @@ export interface VatRateOption extends LookupOption {
 export interface ProductFormValues {
   name: string;
   sku: string;
+  productKind: 'produced' | 'resale' | '';
   description: string;
   categoryId: string;
   providerId: string;
