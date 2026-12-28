@@ -6,27 +6,18 @@ const LANGUAGE_STORAGE_KEY = 'puntovivo-language-preference';
  * caches what the SERVER answered, and the user's choice always wins.
  */
 const TENANT_LANGUAGE_STORAGE_KEY = 'puntovivo-tenant-language';
-const DEFAULT_LANGUAGE = 'en';
+const DEFAULT_LANGUAGE = 'am';
 export type SupportedAppLocale = 'en' | 'es' | 'am';
 type SupportedElectronLocale = 'en' | 'es';
 
 /**
- * Resolves the active language from the user preference or browser/OS language.
- * Returns a language code compatible with i18next fallback chain: es-CO → es → en.
+ * Resolves an explicit user preference, defaulting to Amharic when none is set.
+ * i18next falls back to English for keys or namespaces missing in Amharic.
  */
 export function resolveLocale(preference: LanguagePreference): string {
   if (preference !== 'system') return preference;
 
-  if (typeof navigator === 'undefined') {
-    return DEFAULT_LANGUAGE;
-  }
-
-  // navigator is available in both browser and Electron renderer
-  const browserLang = navigator.languages?.[0] ?? navigator.language ?? DEFAULT_LANGUAGE;
-
-  // Keep regional variants (es-CO, es-MX) so i18next fallback chain works:
-  // es-CO → es → en
-  return typeof browserLang === 'string' && browserLang.length > 0 ? browserLang : DEFAULT_LANGUAGE;
+  return DEFAULT_LANGUAGE;
 }
 
 /**
