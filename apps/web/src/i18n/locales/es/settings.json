@@ -1,4 +1,15 @@
 {
+  "businessCalendar": {
+    "title": "Notas de festivos y temporadas",
+    "description": "Guarde notas sencillas para festivos y temporadas.",
+    "kind": "Tipo",
+    "holiday": "Festivo",
+    "season": "Temporada",
+    "name": "Nombre",
+    "note": "Nota",
+    "add": "Agregar nota",
+    "delete": "Eliminar"
+  },
   "providers": {
     "title": "Proveedores",
     "add": "Agregar proveedor",
