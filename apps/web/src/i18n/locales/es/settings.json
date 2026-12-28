@@ -132,7 +132,11 @@
         "nameRequired": "El nombre de la sede es obligatorio",
         "address": "Dirección",
         "phone": "Teléfono",
-        "isActive": "Sede activa"
+        "isActive": "Sede activa",
+        "code": "Código del sitio",
+        "type": "Tipo de sitio",
+        "factory": "Fábrica",
+        "shop": "Tienda"
       }
     },
     "locations": {
@@ -161,8 +165,10 @@
       "updated": "Sede actualizada",
       "updateError": "No se pudo actualizar la sede",
       "deleted": "Sede eliminada",
-      "deleteError": "No se pudo eliminar la sede"
-    }
+      "deleteError": "No se pudo eliminar la sede",
+      "defaultsCreated": "Sitios de panadería configurados"
+    },
+    "initializeBakery": "Configurar sitios de panadería"
   },
   "company": {
     "title": "Empresa",
