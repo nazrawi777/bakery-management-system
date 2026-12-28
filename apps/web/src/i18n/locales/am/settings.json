@@ -63,5 +63,19 @@
       "revokedToast": "የሱቅ መዳረሻ ተሰርዟል",
       "revokeError": "የሱቅ መዳረሻ መሰረዝ አልተቻለም"
     }
+  },
+  "sites": {
+    "initializeBakery": "የዳቦ ቤት ቦታዎችን አዘጋጅ",
+    "form": {
+      "fields": {
+        "code": "የቦታ ኮድ",
+        "type": "የቦታ ዓይነት",
+        "factory": "ፋብሪካ",
+        "shop": "ሱቅ"
+      }
+    },
+    "toast": {
+      "defaultsCreated": "የዳቦ ቤት ቦታዎች ተዘጋጅተዋል"
+    }
   }
 }
