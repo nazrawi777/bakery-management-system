@@ -1,4 +1,15 @@
 {
+  "businessCalendar": {
+    "title": "Holiday and season notes",
+    "description": "Keep simple business notes for holidays and seasons.",
+    "kind": "Type",
+    "holiday": "Holiday",
+    "season": "Season",
+    "name": "Name",
+    "note": "Note",
+    "add": "Add note",
+    "delete": "Delete"
+  },
   "providers": {
     "title": "Providers",
     "add": "Add Provider",

@@ -6,11 +6,11 @@
   },
   "dialect": "sqlite",
   "enums": {},
-  "id": "40163e03-15ab-486e-9251-fb52fe639696",
+  "id": "6aefde95-c2ee-4914-8f57-8a25e121a530",
   "internal": {
     "indexes": {}
   },
-  "prevId": "541bbb13-d0b9-490c-b05d-e695698eb8df",
+  "prevId": "40163e03-15ab-486e-9251-fb52fe639696",
   "tables": {
     "account_recovery_codes": {
       "checkConstraints": {},
@@ -939,6 +939,111 @@
         }
       },
       "name": "auth_refresh_families",
+      "uniqueConstraints": {}
+    },
+    "business_calendar_notes": {
+      "checkConstraints": {},
+      "columns": {
+        "created_at": {
+          "autoincrement": false,
+          "default": "(datetime('now'))",
+          "name": "created_at",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "created_by": {
+          "autoincrement": false,
+          "name": "created_by",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "id": {
+          "autoincrement": false,
+          "name": "id",
+          "notNull": true,
+          "primaryKey": true,
+          "type": "text"
+        },
+        "kind": {
+          "autoincrement": false,
+          "name": "kind",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "note": {
+          "autoincrement": false,
+          "default": "''",
+          "name": "note",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "tenant_id": {
+          "autoincrement": false,
+          "name": "tenant_id",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "title": {
+          "autoincrement": false,
+          "name": "title",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "updated_at": {
+          "autoincrement": false,
+          "default": "(datetime('now'))",
+          "name": "updated_at",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "foreignKeys": {
+        "business_calendar_notes_created_by_users_id_fk": {
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "name": "business_calendar_notes_created_by_users_id_fk",
+          "onDelete": "no action",
+          "onUpdate": "no action",
+          "tableFrom": "business_calendar_notes",
+          "tableTo": "users"
+        },
+        "business_calendar_notes_tenant_id_tenants_id_fk": {
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "name": "business_calendar_notes_tenant_id_tenants_id_fk",
+          "onDelete": "no action",
+          "onUpdate": "no action",
+          "tableFrom": "business_calendar_notes",
+          "tableTo": "tenants"
+        }
+      },
+      "indexes": {
+        "idx_business_calendar_notes_tenant_kind": {
+          "columns": [
+            "tenant_id",
+            "kind"
+          ],
+          "isUnique": false,
+          "name": "idx_business_calendar_notes_tenant_kind"
+        }
+      },
+      "name": "business_calendar_notes",
       "uniqueConstraints": {}
     },
     "cash_movements": {

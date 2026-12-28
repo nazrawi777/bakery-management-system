@@ -13,6 +13,7 @@ import { CompanyClFiscalCard } from './CompanyClFiscalCard';
 import { CompanyCoFiscalCard } from './CompanyCoFiscalCard';
 import { CompanyCoNumberingCard } from './CompanyCoNumberingCard';
 import { CompanyLocaleSettingsCard } from './CompanyLocaleSettingsCard';
+import { BusinessCalendarNotesCard } from './BusinessCalendarNotesCard';
 import { CompanyModulesCard } from './CompanyModulesCard';
 import { CompanyRegisterZonesCard } from './CompanyRegisterZonesCard';
 import { CompanyMxFiscalCard } from './CompanyMxFiscalCard';
@@ -180,6 +181,7 @@ export function CompanySettingsPanels({
       {activeTab === 'locale' && (
         <div className="space-y-6">
           <CompanyLocaleSettingsCard />
+          <BusinessCalendarNotesCard />
         </div>
       )}
 

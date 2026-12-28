@@ -2,6 +2,8 @@
 
 ## Two-Site Transfers (Batch 4)
 
+For zero-price factory-to-shop transfers, the transfer record's cost is retained in its valuation snapshots: `transfer_order_items.shipped_inventory_value_cents`, `shipped_cogs_value_cents`, `received_inventory_value_cents`, and `received_cogs_value_cents`. Transfer lot records also retain the unit-cost values used by inventory valuation. These remain cost/valuation data; the transfer sale price stays zero. No transfer behavior was changed for Batch 1.
+
 Transfers between two shops (e.g. Main bakery dispatching to Shop A, or Shop A transferring to Shop B) legitimately reference two distinct `siteId` values (`fromSiteId` and `toSiteId`):
 - **Dispatch (`transfers.create`)**: The caller must have an active, non-expired assignment to `fromSiteId` (enforced via `ensureUserSiteAccess`). `toSiteId` must be a valid active site in the same tenant (`ensureTenantSite`), even if the dispatcher is not assigned to the destination shop.
 - **Receive (`transfers.receive`)**: In Batch 4 (Feature 5), receiving an `in_transit` transfer should verify that the receiving operator has an active, non-expired assignment to the transfer's `toSiteId` (destination shop), while `void` should require assignment to `fromSiteId` (or admin/owner).

@@ -36,6 +36,7 @@ import { inventoryLotsRouter } from './routers/inventoryLots.js';
 import { productSerialsRouter } from './routers/productSerials.js';
 import { locationsRouter } from './routers/locations.js';
 import { sitesRouter } from './routers/sites.js';
+import { businessCalendarNotesRouter } from './routers/businessCalendarNotes.js';
 import { syncRouter } from './routers/sync/index.js';
 import { transfersRouter } from './routers/transfers.js';
 import { quotationsRouter } from './routers/quotations.js';
@@ -124,6 +125,7 @@ export const appRouter = router({
   productSerials: productSerialsRouter,
   locations: locationsRouter,
   sites: sitesRouter,
+  businessCalendarNotes: businessCalendarNotesRouter,
   sync: syncRouter,
   transfers: transfersRouter,
   quotations: quotationsRouter,
