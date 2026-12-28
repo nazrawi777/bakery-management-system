@@ -3,19 +3,26 @@
  * Domain mutations and outbox payloads are not renderer IPC capabilities.
  * @module main/server-host/desktop-sync
  */
-import { and, eq, sql, syncConflicts, syncOutbox } from '@puntovivo/server';
+import {
+  and,
+  eq,
+  sql,
+  syncConflicts,
+  syncOutbox,
+  ensureSyncConflict,
+  findEntity,
+  getSyncEntityConfiguration,
+  hasPendingConflict,
+  markEntityAsSynced,
+  markOutboxFailure,
+  saveLastSyncAt,
+} from '@puntovivo/server';
 import type { DesktopSyncStatusResult, DesktopSyncTriggerResult } from './contract.ts';
 import {
   type SyncDatabase,
-  SYNC_ENTITY_CONFIG,
   desktopPendingSyncWhere,
   desktopProcessableSyncWhere,
-  ensurePendingConflict,
-  findLocalSyncEntity,
   getLastSyncAt,
-  incrementQueueFailure,
-  markSyncEntityAsSynced,
-  saveLastSyncAt,
 } from './desktop-sync-helpers.ts';
 
 export async function getDesktopSyncStatus(
@@ -61,70 +68,86 @@ export async function handleDesktopTriggerSync(
   tenantId: string
 ): Promise<DesktopSyncTriggerResult> {
   const items = await database
-    .select()
+    .select({ id: syncOutbox.id })
     .from(syncOutbox)
     .where(desktopProcessableSyncWhere(tenantId))
     .orderBy(syncOutbox.createdAt)
     .all();
   const processedIds: string[] = [];
   const errors: string[] = [];
-  const now = new Date().toISOString();
 
   for (const item of items) {
-    const existingConflict = await database
-      .select({ id: syncConflicts.id })
-      .from(syncConflicts)
-      .where(
-        and(
-          eq(syncConflicts.tenantId, tenantId),
-          eq(syncConflicts.entityType, item.entityType),
-          eq(syncConflicts.entityId, item.entityId),
-          eq(syncConflicts.status, 'pending')
-        )
-      )
-      .get();
+    const outcome = database.transaction(
+      () => {
+        const current = database
+          .select({
+            status: syncOutbox.status,
+            entityType: syncOutbox.entityType,
+            entityId: syncOutbox.entityId,
+            operation: syncOutbox.operation,
+            payload: syncOutbox.payload,
+          })
+          .from(syncOutbox)
+          .where(and(eq(syncOutbox.id, item.id), eq(syncOutbox.tenantId, tenantId)))
+          .get();
+        if (!current || (current.status !== 'queued' && current.status !== 'retrying')) {
+          return { kind: 'skipped' } as const;
+        }
+        const now = new Date().toISOString();
 
-    if (existingConflict?.id) {
-      const message = `Pending conflict blocks ${item.entityType}:${item.entityId}`;
-      await incrementQueueFailure(database, tenantId, item.id, message);
-      errors.push(message);
-      continue;
-    }
-
-    if (!(item.entityType in SYNC_ENTITY_CONFIG)) {
-      const message = `Unsupported sync entity type: ${item.entityType}`;
-      await incrementQueueFailure(database, tenantId, item.id, message);
-      errors.push(message);
-      continue;
-    }
-
-    const entityType = item.entityType as keyof typeof SYNC_ENTITY_CONFIG;
-    if (item.operation !== 'delete') {
-      const exists = findLocalSyncEntity(database, entityType, tenantId, item.entityId);
-      if (!exists) {
-        const message = `Unable to sync ${item.entityType}:${item.entityId} because the local record is missing`;
-        await ensurePendingConflict(
+        const existingConflictId = hasPendingConflict(
           database,
           tenantId,
-          item.entityType,
-          item.entityId,
-          (item.payload ?? {}) as Record<string, unknown>,
-          {}
+          current.entityType,
+          current.entityId
         );
-        await incrementQueueFailure(database, tenantId, item.id, message);
-        errors.push(message);
-        continue;
-      }
+        if (existingConflictId) {
+          const message = `Pending conflict blocks ${current.entityType}:${current.entityId}`;
+          markOutboxFailure(database, tenantId, item.id, message, now);
+          return { kind: 'failure', message } as const;
+        }
 
-      markSyncEntityAsSynced(database, entityType, tenantId, item.entityId, now);
+        const config = getSyncEntityConfiguration(current.entityType);
+        if (!config) {
+          const message = `Unsupported sync entity type: ${current.entityType}`;
+          markOutboxFailure(database, tenantId, item.id, message, now);
+          return { kind: 'failure', message } as const;
+        }
+
+        if (current.operation !== 'delete') {
+          const exists = findEntity(database, config, tenantId, current.entityId);
+          if (!exists) {
+            const message = `Unable to sync ${current.entityType}:${current.entityId} because the local record is missing`;
+            ensureSyncConflict(database, {
+              tenantId,
+              entityType: current.entityType,
+              entityId: current.entityId,
+              localData: (current.payload ?? {}) as Record<string, unknown>,
+              remoteData: {},
+            });
+            markOutboxFailure(database, tenantId, item.id, message, now);
+            return { kind: 'failure', message } as const;
+          }
+
+          markEntityAsSynced(database, config, tenantId, current.entityId, now);
+        }
+
+        database
+          .update(syncOutbox)
+          .set({ status: 'synced', lastError: null, updatedAt: now })
+          .where(and(eq(syncOutbox.id, item.id), eq(syncOutbox.tenantId, tenantId)))
+          .run();
+        saveLastSyncAt(database, tenantId, now);
+        return { kind: 'processed' } as const;
+      },
+      { behavior: 'immediate' }
+    );
+
+    if (outcome.kind === 'processed') {
+      processedIds.push(item.id);
+    } else if (outcome.kind === 'failure') {
+      errors.push(outcome.message);
     }
-
-    await database.delete(syncOutbox).where(eq(syncOutbox.id, item.id)).run();
-    processedIds.push(item.id);
-  }
-
-  if (processedIds.length > 0) {
-    await saveLastSyncAt(database, tenantId, now);
   }
 
   const status = await getDesktopSyncStatus(database, tenantId);

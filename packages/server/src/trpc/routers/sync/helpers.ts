@@ -32,6 +32,17 @@ export const PENDING_STATUSES = ['queued', 'submitting', 'retrying'] as const;
 export type PendingStatus = (typeof PENDING_STATUSES)[number];
 
 export const syncEntityConfig = {
+  audit_logs: { tableName: 'audit_logs', supportsSyncMetadata: false, touchUpdatedAt: false },
+  cash_movements: {
+    tableName: 'cash_movements',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  cash_sessions: {
+    tableName: 'cash_sessions',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
   category_x_provider: {
     tableName: 'category_x_provider',
     supportsSyncMetadata: false,
@@ -48,7 +59,72 @@ export const syncEntityConfig = {
   companies: { tableName: 'companies', supportsSyncMetadata: false, touchUpdatedAt: false },
   countries: { tableName: 'countries', supportsSyncMetadata: false, touchUpdatedAt: false },
   customers: { tableName: 'customers', supportsSyncMetadata: true, touchUpdatedAt: true },
+  delivery_orders: {
+    tableName: 'delivery_orders',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
   departments: { tableName: 'departments', supportsSyncMetadata: false, touchUpdatedAt: false },
+  employee_availability: {
+    tableName: 'employee_availability',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  employee_schedule_plans: {
+    tableName: 'employee_schedule_plans',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  employee_shift_reconciliations: {
+    tableName: 'employee_shift_reconciliations',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  employee_shift_swaps: {
+    tableName: 'employee_shift_swaps',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  employee_shifts: {
+    tableName: 'employee_shifts',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  employee_time_off: {
+    tableName: 'employee_time_off',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  employment_contracts: {
+    tableName: 'employment_contracts',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  external_orders: {
+    tableName: 'external_orders',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  fiscal_certificates: {
+    tableName: 'fiscal_certificates',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  fiscal_document_items: {
+    tableName: 'fiscal_document_items',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  fiscal_documents: {
+    tableName: 'fiscal_documents',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  fiscal_numbering_resolutions: {
+    tableName: 'fiscal_numbering_resolutions',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
   identification_types: {
     tableName: 'identification_types',
     supportsSyncMetadata: false,
@@ -58,6 +134,11 @@ export const syncEntityConfig = {
     tableName: 'initial_inventory',
     supportsSyncMetadata: true,
     touchUpdatedAt: false,
+  },
+  inventory_balances: {
+    tableName: 'inventory_balances',
+    supportsSyncMetadata: true,
+    touchUpdatedAt: true,
   },
   inventory_movements: {
     tableName: 'inventory_movements',
@@ -79,6 +160,11 @@ export const syncEntityConfig = {
     supportsSyncMetadata: true,
     touchUpdatedAt: true,
   },
+  inventory_lot_events: {
+    tableName: 'inventory_lot_events',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
   inventory_lots: {
     tableName: 'inventory_lots',
     supportsSyncMetadata: true,
@@ -93,6 +179,86 @@ export const syncEntityConfig = {
     tableName: 'inventory_transformation_recipes',
     supportsSyncMetadata: true,
     touchUpdatedAt: true,
+  },
+  loyalty_accounts: {
+    tableName: 'loyalty_accounts',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  loyalty_movements: {
+    tableName: 'loyalty_movements',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  manager_approval_requests: {
+    tableName: 'manager_approval_requests',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  pharmacy_customer_allergies: {
+    tableName: 'pharmacy_customer_allergies',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  pharmacy_dispensations: {
+    tableName: 'pharmacy_dispensations',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  pharmacy_environmental_logs: {
+    tableName: 'pharmacy_environmental_logs',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  pharmacy_fne_authorizations: {
+    tableName: 'pharmacy_fne_authorizations',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  pharmacy_fne_ledger: {
+    tableName: 'pharmacy_fne_ledger',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  pharmacy_invima_catalog: {
+    tableName: 'pharmacy_invima_catalog',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  pharmacy_lot_fractionations: {
+    tableName: 'pharmacy_lot_fractionations',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  pharmacy_prescription_evidence: {
+    tableName: 'pharmacy_prescription_evidence',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  pharmacy_product_profiles: {
+    tableName: 'pharmacy_product_profiles',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  pharmacy_professional_authorizations: {
+    tableName: 'pharmacy_professional_authorizations',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  pharmacy_recall_lots: {
+    tableName: 'pharmacy_recall_lots',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  pharmacy_recalls: {
+    tableName: 'pharmacy_recalls',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  price_suggestions: {
+    tableName: 'price_suggestions',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
   },
   product_serials: {
     tableName: 'product_serials',
@@ -153,8 +319,23 @@ export const syncEntityConfig = {
     supportsSyncMetadata: true,
     touchUpdatedAt: true,
   },
+  receipt_templates: {
+    tableName: 'receipt_templates',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
   regime_types: { tableName: 'regime_types', supportsSyncMetadata: false, touchUpdatedAt: false },
+  restaurant_reservations: {
+    tableName: 'restaurant_reservations',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
   sale_items: { tableName: 'sale_items', supportsSyncMetadata: false, touchUpdatedAt: false },
+  sale_item_lots: {
+    tableName: 'sale_item_lots',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
   sale_item_promotions: {
     tableName: 'sale_item_promotions',
     supportsSyncMetadata: false,
@@ -170,9 +351,24 @@ export const syncEntityConfig = {
     supportsSyncMetadata: false,
     touchUpdatedAt: false,
   },
+  sale_payments: {
+    tableName: 'sale_payments',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
   sale_returns: { tableName: 'sale_returns', supportsSyncMetadata: true, touchUpdatedAt: true },
   sales: { tableName: 'sales', supportsSyncMetadata: true, touchUpdatedAt: true },
+  scheduled_shifts: {
+    tableName: 'scheduled_shifts',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
   sequentials: { tableName: 'sequentials', supportsSyncMetadata: false, touchUpdatedAt: false },
+  site_peripherals: {
+    tableName: 'site_peripherals',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
   sites: { tableName: 'sites', supportsSyncMetadata: false, touchUpdatedAt: false },
   store_credit_accounts: {
     tableName: 'store_credit_accounts',
@@ -181,6 +377,11 @@ export const syncEntityConfig = {
   },
   store_credit_movements: {
     tableName: 'store_credit_movements',
+    supportsSyncMetadata: false,
+    touchUpdatedAt: false,
+  },
+  transfer_order_items: {
+    tableName: 'transfer_order_items',
     supportsSyncMetadata: false,
     touchUpdatedAt: false,
   },
@@ -430,6 +631,63 @@ export function findEntity(
          FROM order_items oi
          INNER JOIN orders o ON o.id = oi.order_id
          WHERE oi.id = ? AND o.tenant_id = ?
+         LIMIT 1`
+      )
+      .get(entityId, tenantId) as { id: string } | undefined;
+  }
+
+  if (config.tableName === 'fiscal_document_items') {
+    return getSqliteClient(db)
+      .prepare(
+        `SELECT fdi.id
+         FROM fiscal_document_items fdi
+         INNER JOIN fiscal_documents fd ON fd.id = fdi.fiscal_document_id
+         WHERE fdi.id = ? AND fd.tenant_id = ?
+         LIMIT 1`
+      )
+      .get(entityId, tenantId) as { id: string } | undefined;
+  }
+
+  if (config.tableName === 'transfer_order_items') {
+    return getSqliteClient(db)
+      .prepare(
+        `SELECT toi.id
+         FROM transfer_order_items toi
+         INNER JOIN transfer_orders t ON t.id = toi.transfer_order_id
+         WHERE toi.id = ? AND t.tenant_id = ?
+         LIMIT 1`
+      )
+      .get(entityId, tenantId) as { id: string } | undefined;
+  }
+
+  if (config.tableName === 'pharmacy_product_profiles') {
+    return getSqliteClient(db)
+      .prepare(
+        `SELECT product_id AS id
+         FROM pharmacy_product_profiles
+         WHERE product_id = ? AND tenant_id = ?
+         LIMIT 1`
+      )
+      .get(entityId, tenantId) as { id: string } | undefined;
+  }
+
+  if (config.tableName === 'pharmacy_recall_lots') {
+    const [recallId, lotId] = entityId.split(':');
+    if (recallId && lotId) {
+      return getSqliteClient(db)
+        .prepare(
+          `SELECT recall_id AS id
+           FROM pharmacy_recall_lots
+           WHERE recall_id = ? AND lot_id = ? AND tenant_id = ?
+           LIMIT 1`
+        )
+        .get(recallId, lotId, tenantId) as { id: string } | undefined;
+    }
+    return getSqliteClient(db)
+      .prepare(
+        `SELECT recall_id AS id
+         FROM pharmacy_recall_lots
+         WHERE recall_id = ? AND tenant_id = ?
          LIMIT 1`
       )
       .get(entityId, tenantId) as { id: string } | undefined;

@@ -213,4 +213,50 @@ describe('sync contract manifest', () => {
     }
     expect(writers).toEqual([]);
   });
+
+  it('has a syncEntityConfig handler for every entityType queued anywhere in packages/server/src', async () => {
+    const { syncEntityConfig } = await import('../trpc/routers/sync/helpers.js');
+    const srcDir = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+    const used = new Set<string>();
+    for (const entry of await readdir(srcDir, { recursive: true })) {
+      if (
+        !entry.endsWith('.ts') ||
+        entry.includes('__tests__') ||
+        entry.includes('seed-') ||
+        entry.endsWith('.test.ts')
+      ) {
+        continue;
+      }
+      const source = await readFile(path.join(srcDir, entry), 'utf-8');
+      if (!source.includes('enqueueSync')) continue;
+      for (const match of source.matchAll(/entityType:\s*['"]([a-z0-9_]+)['"]/g)) {
+        used.add(match[1]!);
+      }
+    }
+    const missingFromContract = [...used].filter(
+      entity => !(SYNC_ENTITY_TYPES as readonly string[]).includes(entity)
+    );
+    const missingHandler = [...used].filter(entity => !(entity in syncEntityConfig));
+    expect(
+      missingFromContract,
+      `Queued entityType(s) missing from SYNC_ENTITY_TYPES: ${missingFromContract.join(', ')}`
+    ).toEqual([]);
+    expect(
+      missingHandler,
+      `Queued entityType(s) missing from syncEntityConfig handler map: ${missingHandler.join(', ')}`
+    ).toEqual([]);
+  });
+
+  it('covers every non-reserved SYNC_ENTITY_TYPES entry in syncEntityConfig', async () => {
+    const { syncEntityConfig } = await import('../trpc/routers/sync/helpers.js');
+    // Reserved manifest names with no backing table and no enqueueSync writer.
+    const reservedNoTable = new Set(['stock_adjustments', 'customer_catalogs']);
+    const missing = SYNC_ENTITY_TYPES.filter(
+      entity => !reservedNoTable.has(entity) && !(entity in syncEntityConfig)
+    );
+    expect(
+      missing,
+      `SYNC_ENTITY_TYPES entries missing from syncEntityConfig: ${missing.join(', ')}`
+    ).toEqual([]);
+  });
 });

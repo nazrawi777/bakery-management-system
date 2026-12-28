@@ -180,7 +180,10 @@ async function triggerStoreSync(entry: OfflineSyncStoreEntry): Promise<void> {
       updateStoreStatus(entry, prev => ({
         ...prev,
         isSyncing: false,
-        lastSync: new Date(),
+        lastSync: result.lastSync ? new Date(result.lastSync) : prev.lastSync,
+        pendingItems:
+          typeof result.pendingItems === 'number' ? result.pendingItems : prev.pendingItems,
+        conflicts: typeof result.conflicts === 'number' ? result.conflicts : prev.conflicts,
         error: result.success ? null : result.errors?.[0] || 'Sync failed',
       }));
       // A refresh that started before the push would report pre-push counts.

@@ -99,3 +99,15 @@ export {
   type EscPosTransport,
   type EscPosTransportConfig,
 } from './services/peripherals/escpos/transport.js';
+export {
+  syncEntityConfig,
+  getSyncEntityConfiguration,
+  findEntity,
+  markEntityAsSynced,
+  ensureSyncConflict,
+  hasPendingConflict,
+  markOutboxFailure,
+  saveLastSyncAt,
+  getLastSyncAt,
+  type SyncEntityType,
+} from './trpc/routers/sync/helpers.js';
