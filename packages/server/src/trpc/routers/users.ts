@@ -37,7 +37,7 @@ export const usersRouter = router({
       .where(and(eq(users.id, ctx.user!.id), eq(users.tenantId, ctx.tenantId)))
       .get();
     if (!row) throw new TRPCError({ code: 'NOT_FOUND', message: 'User not found' });
-    return { language: row.language };
+    return { language: row.language === 'es' ? 'am' : row.language };
   }),
 
   setMyLanguagePreference: tenantProcedure

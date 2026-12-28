@@ -18,7 +18,7 @@ export function LanguageSelector({ compact = false }: { compact?: boolean }) {
 
   useEffect(() => {
     if (savedLanguage === undefined) return;
-    const next = savedLanguage ?? 'am';
+    const next = savedLanguage === 'en' ? 'en' : 'am';
     setPreference(next);
     persistLanguagePreference(next);
     if ((i18n.resolvedLanguage ?? i18n.language) !== next) void i18n.changeLanguage(next);
@@ -31,12 +31,11 @@ export function LanguageSelector({ compact = false }: { compact?: boolean }) {
       options={[
         { value: 'system', label: t('language.options.system') },
         { value: 'am', label: 'አማርኛ' },
-        { value: 'es', label: t('language.options.es') },
         { value: 'en', label: t('language.options.en') },
       ]}
       value={preference}
       onChange={value => {
-        if (value !== 'system' && value !== 'am' && value !== 'es' && value !== 'en') return;
+        if (value !== 'system' && value !== 'am' && value !== 'en') return;
         persistLanguagePreference(value);
         setPreference(value);
         void i18n.changeLanguage(resolveBootLocale());

@@ -1,5 +1,0 @@
-{
-  "server": {
-    "UNIT_ABBREVIATION_CONFLICT": "Ya existe una unidad con la abreviatura {{abbreviation}}. Edite la unidad existente."
-  }
-}

@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
 type LocaleTree = Record<string, unknown>;
-type LocaleCode = 'en' | 'es';
+type LocaleCode = 'en' | 'am';
 type LocaleNamespace = {
   name: string;
   en?: LocaleTree;
-  es?: LocaleTree;
+  am?: LocaleTree;
 };
 
-const localeFiles = import.meta.glob('./locales/{en,es}/*.json', {
+const localeFiles = import.meta.glob('./locales/{en,am}/*.json', {
+  eager: true,
+  import: 'default',
+}) as Record<string, LocaleTree>;
+
+const legacyEsFiles = import.meta.glob('./locales/es/*.json', {
   eager: true,
   import: 'default',
 }) as Record<string, LocaleTree>;
@@ -17,7 +22,7 @@ function buildNamespaces(files: Record<string, LocaleTree>): LocaleNamespace[] {
   const namespaces = new Map<string, LocaleNamespace>();
 
   for (const [path, tree] of Object.entries(files)) {
-    const match = path.match(/\.\/locales\/(en|es)\/([^/]+)\.json$/);
+    const match = path.match(/\.\/locales\/(en|am)\/([^/]+)\.json$/);
     if (!match) {
       continue;
     }
@@ -27,7 +32,7 @@ function buildNamespaces(files: Record<string, LocaleTree>): LocaleNamespace[] {
     if (locale === 'en') {
       namespace.en = tree;
     } else {
-      namespace.es = tree;
+      namespace.am = tree;
     }
     namespaces.set(name, namespace);
   }
@@ -39,8 +44,7 @@ const namespaces = buildNamespaces(localeFiles);
 
 /**
  * Recursively collect every leaf path (dotted) in a locale tree along with
- * its string value. Non-string leaves are skipped — this test only asserts
- * parity of translatable strings.
+ * its string value. Non-string leaves are skipped.
  */
 function collectLeaves(tree: unknown, prefix = ''): Map<string, string> {
   const leaves = new Map<string, string>();
@@ -64,9 +68,7 @@ function collectLeaves(tree: unknown, prefix = ''): Map<string, string> {
 }
 
 /**
- * Extract the set of interpolation variable names from a translation
- * template. `Refund {{name}} for {{amount}}` → `['amount', 'name']` (sorted
- * for deterministic comparison).
+ * Extract the set of interpolation variable names from a translation template.
  */
 function extractInterpolationVars(template: string): string[] {
   const matches = template.matchAll(/\{\{\s*([\w-]+)(?:\s*,[^}]*)?\s*\}\}/g);
@@ -79,10 +81,15 @@ function extractInterpolationVars(template: string): string[] {
   return Array.from(vars).sort();
 }
 
-describe('i18n locale parity helpers', () => {
-  it('buildNamespaces discovers locale files without a hand-maintained namespace list', () => {
+describe('i18n locale parity (en vs am)', () => {
+  it('ships no Spanish locale files', () => {
+    expect(Object.keys(legacyEsFiles)).toEqual([]);
+  });
+
+  it('discovers English and Amharic namespaces', () => {
     expect(namespaces.map(namespace => namespace.name)).toContain('common');
-    expect(namespaces.map(namespace => namespace.name)).toContain('sales');
+    expect(namespaces.map(namespace => namespace.name)).toContain('auth');
+    expect(namespaces.map(namespace => namespace.name)).toContain('nav');
   });
 
   it('collectLeaves walks nested string leaves and ignores non-strings', () => {
@@ -105,74 +112,49 @@ describe('i18n locale parity helpers', () => {
       'name',
     ]);
     expect(extractInterpolationVars('{{count}} item · {{count}} total')).toEqual(['count']);
+    expect(extractInterpolationVars('{{count, number}} items')).toEqual(['count']);
     expect(extractInterpolationVars('No interpolation here')).toEqual([]);
   });
 
-  it('extractInterpolationVars supports the i18next formatter syntax', () => {
-    // `{{count, number}}` / `{{date, datetime}}` are valid i18next formatters.
-    expect(extractInterpolationVars('{{count, number}} items')).toEqual(['count']);
-  });
-});
-
-describe('i18n locale parity', () => {
   for (const namespace of namespaces) {
     describe(`namespace: ${namespace.name}`, () => {
       const enLeaves = collectLeaves(namespace.en ?? {});
-      const esLeaves = collectLeaves(namespace.es ?? {});
+      const amLeaves = collectLeaves(namespace.am ?? {});
 
-      it('exists in both locale directories', () => {
-        expect({
-          en: namespace.en !== undefined,
-          es: namespace.es !== undefined,
-        }).toEqual({ en: true, es: true });
+      it('exists in English', () => {
+        expect(namespace.en).toBeDefined();
       });
 
-      it('has no keys present in EN but missing in ES', () => {
-        const missingInEs = Array.from(enLeaves.keys()).filter(
-          key => !esLeaves.has(key)
-        );
-        expect(missingInEs).toEqual([]);
-      });
-
-      it('has no keys present in ES but missing in EN', () => {
-        const missingInEn = Array.from(esLeaves.keys()).filter(
-          key => !enLeaves.has(key)
-        );
-        expect(missingInEn).toEqual([]);
-      });
-
-      it('has matching interpolation variables on every shared key', () => {
-        const mismatches: Array<{
-          key: string;
-          en: string[];
-          es: string[];
-        }> = [];
-
-        for (const [key, enValue] of enLeaves) {
-          const esValue = esLeaves.get(key);
-          if (esValue === undefined) {
-            continue; // reported by the missing-keys tests above
-          }
-          const enVars = extractInterpolationVars(enValue);
-          const esVars = extractInterpolationVars(esValue);
-          if (JSON.stringify(enVars) !== JSON.stringify(esVars)) {
-            mismatches.push({ key, en: enVars, es: esVars });
-          }
-        }
-
-        expect(mismatches).toEqual([]);
-      });
-
-      it('has no empty string values (likely missing translations)', () => {
+      it('has no empty string values in English or Amharic', () => {
         const emptyEn = Array.from(enLeaves.entries())
           .filter(([, value]) => value.trim() === '')
           .map(([key]) => key);
-        const emptyEs = Array.from(esLeaves.entries())
+        const emptyAm = Array.from(amLeaves.entries())
           .filter(([, value]) => value.trim() === '')
           .map(([key]) => key);
-
-        expect({ en: emptyEn, es: emptyEs }).toEqual({ en: [], es: [] });
+        expect({ en: emptyEn, am: emptyAm }).toEqual({ en: [], am: [] });
       });
+
+      if (namespace.am !== undefined) {
+        it('has no keys present in AM but missing in EN', () => {
+          const missingInEn = Array.from(amLeaves.keys()).filter(key => !enLeaves.has(key));
+          expect(missingInEn).toEqual([]);
+        });
+
+        it('has matching interpolation variables on every shared EN/AM key', () => {
+          const mismatches: Array<{ key: string; en: string[]; am: string[] }> = [];
+          for (const [key, amValue] of amLeaves) {
+            const enValue = enLeaves.get(key);
+            if (enValue === undefined) continue;
+            const enVars = extractInterpolationVars(enValue);
+            const amVars = extractInterpolationVars(amValue);
+            if (JSON.stringify(enVars) !== JSON.stringify(amVars)) {
+              mismatches.push({ key, en: enVars, am: amVars });
+            }
+          }
+          expect(mismatches).toEqual([]);
+        });
+      }
     });
   }
 });

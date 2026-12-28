@@ -75,12 +75,12 @@
     "placeholder": "Select language",
     "options": {
       "system": "System",
-      "es": "Español",
+      "am": "አማርኛ",
       "en": "English"
     },
     "short": {
       "system": "Auto",
-      "es": "Esp",
+      "am": "አማ",
       "en": "Eng"
     }
   },

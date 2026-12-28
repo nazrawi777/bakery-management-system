@@ -15,13 +15,6 @@ import enWorkspaces from './locales/en/workspaces.json';
 import enSetup from './locales/en/setup.json';
 import enPalette from './locales/en/palette.json';
 
-import esCommon from './locales/es/common.json';
-import esAuth from './locales/es/auth.json';
-import esNav from './locales/es/nav.json';
-import esWorkspaces from './locales/es/workspaces.json';
-import esSetup from './locales/es/setup.json';
-import esPalette from './locales/es/palette.json';
-
 import amAuth from './locales/am/auth.json';
 import amNav from './locales/am/nav.json';
 import amWorkspaces from './locales/am/workspaces.json';
@@ -64,8 +57,8 @@ export const BOOTSTRAP_NAMESPACES = [
  * (static imports above), never double-bundled as a lazy chunk.
  */
 const lazyNamespaceModules = import.meta.glob<{ default: Record<string, unknown> }>([
-  './locales/{en,es,am}/*.json',
-  '!./locales/{en,es,am}/{common,auth,nav,workspaces,setup,palette}.json',
+  './locales/{en,am}/*.json',
+  '!./locales/{en,am}/{common,auth,nav,workspaces,setup,palette}.json',
 ]);
 
 // Boot language resolves synchronously, BEFORE React renders, and
@@ -87,13 +80,13 @@ function syncElectronMainLocale(language: string) {
     return;
   }
 
-  void window.electron?.updateMainLocale?.(toSupportedAppLocale(language));
+  void window.electron?.updateMainLocale?.('en');
 }
 
 void i18next
   // lazy backend for every non-bootstrap namespace. Resolves a
-  // regional tag (es-CO) to its base locale file (es); rejects when no
-  // bundled file matches so i18next walks the fallback chain (es-CO → es →
+  // regional tag (am-ET) to its base locale file (am); rejects when no
+  // bundled file matches so i18next walks the fallback chain (am-ET → am →
   // en) instead of caching an empty bundle.
   .use(
     resourcesToBackend(
@@ -123,16 +116,15 @@ void i18next
   .use(initReactI18next)
   .init({
     lng,
-    // Fallback chain: es-CO → es → en
-    // i18next resolves regional tags automatically: "es-CO" falls back to "es" then "en"
+    // Fallback chain: Amharic and English only. Legacy Spanish falls back to Amharic then English.
     fallbackLng: {
       'am-ET': ['am', 'en'],
       am: ['en'],
-      'es-CO': ['es', 'en'],
-      'es-MX': ['es', 'en'],
-      'es-AR': ['es', 'en'],
-      es: ['en'],
-      default: ['en'],
+      es: ['am', 'en'],
+      'es-CO': ['am', 'en'],
+      'es-MX': ['am', 'en'],
+      'es-AR': ['am', 'en'],
+      default: ['am', 'en'],
     },
     defaultNS: 'common',
     // Only the bootstrap namespaces are preloaded; everything else loads on
@@ -149,14 +141,6 @@ void i18next
         workspaces: enWorkspaces,
         setup: enSetup,
         palette: enPalette,
-      },
-      es: {
-        common: esCommon,
-        auth: esAuth,
-        nav: esNav,
-        workspaces: esWorkspaces,
-        setup: esSetup,
-        palette: esPalette,
       },
       am: {
         auth: amAuth,

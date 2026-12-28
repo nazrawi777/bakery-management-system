@@ -26,23 +26,23 @@ describe('LanguageSelector', () => {
     await i18next.changeLanguage('en');
   });
 
-  it.each([
-    ['en', 'Language: አማርኛ', 'አማርኛ'],
-    ['es', 'Idioma: አማርኛ', 'አማርኛ'],
-  ])('names the compact selector by purpose and visible value in %s', async (locale, name, text) => {
-    await i18next.changeLanguage(locale);
-    render(<LanguageSelector compact />);
-    expect(screen.getByRole('button', { name })).toHaveTextContent(text);
-  });
-
-  it('keeps the compact name in step with the selected language', async () => {
+  it('offers only System, Amharic, and English (no Spanish)', () => {
     render(<LanguageSelector compact />);
     fireEvent.click(screen.getByRole('button', { name: 'Language: አማርኛ' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Español' }));
-    expect(await screen.findByRole('button', { name: 'Idioma: Español' })).toHaveTextContent(
-      'Español'
+    expect(screen.getByRole('option', { name: 'System' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'አማርኛ' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'English' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Español' })).not.toBeInTheDocument();
+  });
+
+  it('saves English when selected', async () => {
+    render(<LanguageSelector compact />);
+    fireEvent.click(screen.getByRole('button', { name: 'Language: አማርኛ' }));
+    fireEvent.click(screen.getByRole('option', { name: 'English' }));
+    expect(await screen.findByRole('button', { name: 'Language: English' })).toHaveTextContent(
+      'English'
     );
-    expect(languageMock.set).toHaveBeenCalledWith({ language: 'es' });
+    expect(languageMock.set).toHaveBeenCalledWith({ language: 'en' });
   });
 
   it('names the labelled selector from its visible label', () => {
@@ -55,6 +55,14 @@ describe('LanguageSelector', () => {
     render(<LanguageSelector compact />);
     expect(await screen.findByRole('button', { name: 'Language: English' })).toHaveTextContent(
       'English'
+    );
+  });
+
+  it('falls back to Amharic when a user has legacy Spanish saved on the server', async () => {
+    languageMock.saved = 'es';
+    render(<LanguageSelector compact />);
+    expect(await screen.findByRole('button', { name: 'Language: አማርኛ' })).toHaveTextContent(
+      'አማርኛ'
     );
   });
 });

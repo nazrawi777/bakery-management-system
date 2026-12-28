@@ -4,7 +4,7 @@
     "description": "Pick the country where this business operates. Defaults flow from the global catalog; overrides apply only to this business.",
     "countryLabel": "Country",
     "countryPlaceholder": "Select a country",
-    "uiNotReadyWarning": "The operator UI does not yet ship a {{language}} bundle. Numbers and dates render correctly; text copy will fall back to Spanish.",
+    "uiNotReadyWarning": "The operator UI does not yet ship a {{language}} bundle. Numbers and dates render correctly; text copy will fall back to Amharic or English.",
     "overrideSection": "Overrides (optional)",
     "overrideHint": "Leave blank to inherit from the country defaults.",
     "currencyOverrideLabel": "Currency",

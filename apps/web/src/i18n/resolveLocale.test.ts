@@ -28,7 +28,7 @@ afterEach(() => {
 
 describe('resolveLocale', () => {
   it('returns the explicit preference when one is provided', () => {
-    expect(resolveLocale('es')).toBe('es');
+    expect(resolveLocale('am')).toBe('am');
     expect(resolveLocale('en')).toBe('en');
   });
 
@@ -58,23 +58,28 @@ describe('resolveLocale', () => {
 });
 
 describe('toSupportedAppLocale', () => {
-  it('maps regional Spanish locales to the Electron-supported locale set', () => {
-    expect(toSupportedAppLocale('es-CO')).toBe('es');
-    expect(toSupportedAppLocale('es_MX')).toBe('es');
+  it('falls back legacy Spanish and unknown locales to Amharic', () => {
+    expect(toSupportedAppLocale('es-CO')).toBe('am');
+    expect(toSupportedAppLocale('es_MX')).toBe('am');
+    expect(toSupportedAppLocale('pt-BR')).toBe('am');
+    expect(toSupportedAppLocale(undefined)).toBe('am');
   });
 
-  it('falls back to English for unknown or missing locales', () => {
+  it('maps English locales to en', () => {
     expect(toSupportedAppLocale('en-US')).toBe('en');
-    expect(toSupportedAppLocale('pt-BR')).toBe('en');
-    expect(toSupportedAppLocale(undefined)).toBe('en');
+    expect(toSupportedAppLocale('en')).toBe('en');
   });
 });
 
 describe('language preference storage', () => {
   it('reads a valid persisted preference', () => {
-    originalLocalStorage.setItem('puntovivo-language-preference', 'es');
+    originalLocalStorage.setItem('puntovivo-language-preference', 'en');
+    expect(readLanguagePreference()).toBe('en');
+  });
 
-    expect(readLanguagePreference()).toBe('es');
+  it('falls back legacy Spanish preference to Amharic', () => {
+    originalLocalStorage.setItem('puntovivo-language-preference', 'es');
+    expect(readLanguagePreference()).toBe('am');
   });
 
   it('uses the Amharic default when localStorage is not a real Storage implementation', () => {
@@ -97,12 +102,17 @@ describe('language preference storage', () => {
 });
 
 describe('tenant language cache', () => {
-  it('round-trips a tenant language and normalizes regional tags', () => {
+  it('falls back legacy Spanish tenant locale to Amharic and preserves English', () => {
     persistTenantLanguage('es-CO');
-    expect(readTenantLanguage()).toBe('es');
+    expect(readTenantLanguage()).toBe('am');
 
     persistTenantLanguage('en-US');
     expect(readTenantLanguage()).toBe('en');
+  });
+
+  it('reads raw legacy Spanish cache value as Amharic', () => {
+    window.localStorage.setItem('puntovivo-tenant-language', 'es');
+    expect(readTenantLanguage()).toBe('am');
   });
 
   it('returns null when the device has never completed a session', () => {
