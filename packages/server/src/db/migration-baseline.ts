@@ -262,6 +262,11 @@ export function ensureMigrationBaseline(sqlite: Database.Database, migrationsFol
         '0119_user_password_metadata',
         '0120_user_password_must_change',
         '0121_user_site_assignments',
+        // The exact purchase-only fixture has no sites, users, or tenants for
+        // these later identity/site/calendar targets; mixed schemas still migrate.
+        '0122_site_type_code',
+        '0123_user_language_preference',
+        '0124_business_calendar_notes',
       ].includes(entry.tag)
     ) {
       // A later marker skips every earlier entry in Drizzle. The exact
