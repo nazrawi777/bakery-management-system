@@ -789,7 +789,7 @@ describe('Sales tRPC Router', () => {
     expect(read.items?.map(item => item.quantity)).toEqual(rungUp);
   });
 
-  it('rejects sales that exceed available stock across repeated lines for the same product', async () => {
+  it('allows sales that exceed available stock across repeated lines for the same product', async () => {
     const db = getDatabase();
     const productId = nanoid();
     const now = new Date().toISOString();
@@ -841,8 +841,7 @@ describe('Sales tRPC Router', () => {
 
     const caller = appRouter.createCaller(createTestContext());
 
-    await expect(
-      caller.sales.create({
+    const result = await caller.sales.create({
         items: [
           {
             productId,
@@ -863,8 +862,20 @@ describe('Sales tRPC Router', () => {
         paymentStatus: 'pending',
         status: 'completed',
         discountAmount: 0,
-      })
-    ).rejects.toThrow(/Insufficient stock/);
+      });
+    expect(result.saleNumber).toBeTruthy();
+    const balance = await db
+      .select({ onHand: inventoryBalances.onHand })
+      .from(inventoryBalances)
+      .where(
+        and(
+          eq(inventoryBalances.tenantId, tenantId),
+          eq(inventoryBalances.siteId, siteId),
+          eq(inventoryBalances.productId, productId)
+        )
+      )
+      .get();
+    expect(balance?.onHand).toBe(-1);
   });
 
   it('completes a Mexico-tenant sale without inserting a fiscal document while the pack is parked', async () => {

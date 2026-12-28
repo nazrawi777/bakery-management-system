@@ -244,7 +244,7 @@ export async function getSaleSequentialContext(
 }
 
 /**
- * Resolve the cart lines into priced, stock-validated rows and accumulate the
+ * Resolve the cart lines into priced rows and accumulate the
  * tax-exclusive subtotal + tax.
  *
  * Invariants:
@@ -255,8 +255,9 @@ export async function getSaleSequentialContext(
  * would reject and that would stack sub-cent drift across a long line list;
  * rounding per line then re-summing the rounded values keeps every stored
  * figure cent-clean. Uniform 2-decimal, country-agnostic (see `completeSale`).
- * - Stock is validated against a per-product running remainder so two lines
- * of the same product cannot jointly oversell (`SALE_INSUFFICIENT_STOCK`);
+ * - Site stock is tracked against a per-product running remainder so repeated
+ * lines produce correct movement snapshots; bakery policy permits a negative
+ * balance and exposes it to the owner for follow-up.
  * the product must be active (`SALE_PRODUCT_INVALID`) and the unit
  * assignment valid + active (`SALE_UNIT_INVALID`). Service items
  * (`tracksStock=false`) skip the availability check and the remainder.
@@ -423,20 +424,6 @@ export async function resolveSaleItems(
     if (product.tracksStock) {
       const remainingStock = remainingSiteStockByProduct.get(item.productId) ?? 0;
       const nextRemainingStock = roundQuantity(remainingStock - normalizedQuantity, 12);
-
-      if (nextRemainingStock < 0) {
-        throwServerError({
-          trpcCode: 'CONFLICT',
-          errorCode: 'SALE_INSUFFICIENT_STOCK',
-          message: `Insufficient stock for product "${product.name}" at the active site. Available: ${remainingStock}, requested: ${normalizedQuantity}`,
-          details: {
-            productName: product.name,
-            available: remainingStock,
-            requested: normalizedQuantity,
-          },
-        });
-      }
-
       remainingSiteStockByProduct.set(item.productId, nextRemainingStock);
     }
 

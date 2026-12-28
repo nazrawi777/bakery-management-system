@@ -243,9 +243,9 @@ describe('service items in the sale path', () => {
     expect(await movementsFor(physicalId)).toHaveLength(1);
     expect(await movementsFor(serviceId)).toHaveLength(0);
 
-    // an overselling physical line still fails with the service present.
-    await expect(
-      completeSale(buildContext(), {
+    // An overselling physical line is still recorded, and the resulting
+    // negative stock is visible to the owner; service lines remain movement-free.
+    const oversold = await completeSale(buildContext(), {
         mode: 'fresh',
         items: [
           { productId: physicalId, unitId: baseUnitId, quantity: 99, unitPrice: 10, discount: 0 },
@@ -256,8 +256,9 @@ describe('service items in the sale path', () => {
         status: 'completed',
         amountReceived: 1000,
         discountAmount: 0,
-      })
-    ).rejects.toMatchObject({ message: expect.stringContaining('Insufficient stock') });
+      });
+    expect(oversold.sale.status).toBe('completed');
+    expect(getProductStockTotal(getDatabase(), tenantId, physicalId)).toBe(-96);
   });
 
   it('refunds a mixed sale crediting only the physical line', async () => {

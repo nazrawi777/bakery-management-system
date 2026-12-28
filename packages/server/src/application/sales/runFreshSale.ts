@@ -28,7 +28,6 @@ import {
 } from '@puntovivo/shared/checkout-approval';
 import {
   inventoryMovements,
-  inventoryBalances,
   products,
   restaurantCheckLines,
   restaurantLineModifiers,
@@ -42,7 +41,6 @@ import { isCashOnlyTender, roundMoney } from '../../lib/money.js';
 import { resolveTenantCurrency } from '../../lib/currency.js';
 import { resolveCashCloseSettings } from '../../services/cash-close-settings.js';
 import { throwServerError } from '../../lib/errorCodes.js';
-import { QUANTITY_EPSILON } from '../../lib/quantity.js';
 import { writeAuditLog } from '../../services/audit-logs.js';
 import {
   evaluateCheckoutLossPrevention,
@@ -576,50 +574,6 @@ export async function runFreshSale(
         allowOverride: input.creditOverride === true,
         enabled: input.status === 'completed',
       });
-
-      // The pre-transaction cart resolver provides fast feedback, but another
-      // register may sell the same active-site stock before this writer starts.
-      // Re-check the aggregate requested quantity per product while the writer
-      // is reserved; the existing tenant-wide movement snapshots remain
-      // unchanged and the balance delta below stays site-scoped.
-      const requiredByProduct = new Map<string, number>();
-      for (const row of resolvedItems.rows) {
-        if (!row.tracksStock) continue;
-        requiredByProduct.set(
-          row.productId,
-          roundQuantity((requiredByProduct.get(row.productId) ?? 0) + row.normalizedQuantity, 12)
-        );
-      }
-      const stockProductIds = [...requiredByProduct.keys()];
-      if (stockProductIds.length > 0) {
-        const currentSiteRows = tx
-          .select({ productId: inventoryBalances.productId, onHand: inventoryBalances.onHand })
-          .from(inventoryBalances)
-          .where(
-            and(
-              eq(inventoryBalances.tenantId, ctx.tenantId),
-              eq(inventoryBalances.siteId, saleSiteId),
-              inArray(inventoryBalances.productId, stockProductIds)
-            )
-          )
-          .all();
-        const currentSiteStock = new Map(
-          currentSiteRows.map(row => [row.productId, row.onHand] as const)
-        );
-        for (const [productId, requested] of requiredByProduct) {
-          const available = currentSiteStock.get(productId) ?? 0;
-          if (available + QUANTITY_EPSILON < requested) {
-            const productName =
-              resolvedItems.rows.find(row => row.productId === productId)?.productName ?? productId;
-            throwServerError({
-              trpcCode: 'CONFLICT',
-              errorCode: 'SALE_INSUFFICIENT_STOCK',
-              message: `Insufficient stock for product "${productName}" at the active site. Available: ${available}, requested: ${requested}`,
-              details: { productName, available, requested },
-            });
-          }
-        }
-      }
 
       saleNumber = allocateNextSequential(tx, {
         tenantId: ctx.tenantId,

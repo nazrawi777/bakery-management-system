@@ -914,14 +914,8 @@ describe('completeSale (fresh path)', () => {
       });
     const attempts = await Promise.allSettled([checkout(), checkout()]);
 
-    expect(attempts.filter(attempt => attempt.status === 'fulfilled')).toHaveLength(1);
-    const rejected = attempts.find(
-      (attempt): attempt is PromiseRejectedResult => attempt.status === 'rejected'
-    );
-    expect(rejected?.reason).toMatchObject({
-      cause: { errorCode: 'SALE_INSUFFICIENT_STOCK' },
-    });
-    expect(getProductStockTotal(db, tenantId, productId)).toBe(0);
+    expect(attempts.filter(attempt => attempt.status === 'fulfilled')).toHaveLength(2);
+    expect(getProductStockTotal(db, tenantId, productId)).toBe(-1);
 
     const afterSequential = await db
       .select({ currentValue: sequentials.currentValue })
@@ -934,7 +928,7 @@ describe('completeSale (fresh path)', () => {
         )
       )
       .get();
-    expect((afterSequential?.currentValue ?? 0) - (beforeSequential?.currentValue ?? 0)).toBe(1);
+    expect((afterSequential?.currentValue ?? 0) - (beforeSequential?.currentValue ?? 0)).toBe(2);
   });
 });
 
