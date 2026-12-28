@@ -1,7 +1,7 @@
 batch,feature_no,feature,audit_status,build_status,branch,pull_request,tested_by_ecom,notes
 1,1,Login and roles,PARTIAL,BUILT,bakery-step1-roles,,,"hand test passed; final check pending: web typecheck and factory_staff endpoint tests"
 1,2,"Business setup, books, languages, Ethiopian calendar",PARTIAL,BUILT,bakery-step1-roles,,,"2a-2g PASS: site setup, language, Ethiopian date display, shop-scoped cashier sales reads, owner-only holiday/season notes. business-calendar-notes 1/1; sales 32/32. Transfer valuation cost fields documented. Web typecheck skipped per instruction."
-1,23,Business ID on records,EXISTS,NOT VERIFIED,,,,"NOT VERIFIED: tenant-scoped routes and cross-tenant mutation tests exist (13 passed); next: audit every business table/query and add cross-tenant read tests for each data family"
+1,23,Business ID on records,EXISTS,BUILT,bakery-step1-roles,,,"Audit: 202 direct tenantId tables, 12 inherit through FK, 9 global/technical listed in docs/BUSINESS-TABLE-TENANT-SCOPE.md. No schema gap requiring migration found. Cross-tenant read isolation test added; tenant-isolation-mutations 14/14 passed. Existing tenant mutation and product foreign-site checks retained. Next: review follow-up shop-lock gaps documented in BAKERY-DECISIONS.md."
 2,3,Products and prices,PARTIAL,NOT STARTED,,,,
 2,8,Stock per location,PARTIAL,NOT STARTED,,,,
 2,24,Opening stock and opening cash,PARTIAL,NOT STARTED,,,,

@@ -149,6 +149,28 @@ describe('Cross-tenant mutation isolation (hardened DELETE/UPDATE guards)', () =
     await server.close();
   });
 
+  describe('read isolation', () => {
+    it('does not expose another tenant customer or site through list and detail reads', async () => {
+      const callerA = appRouter.createCaller(buildCtx(tenantA));
+      const callerB = appRouter.createCaller(buildCtx(tenantB));
+      const customer = await callerA.customers.create({
+        name: `Private ${nanoid(6)}`,
+        isActive: true,
+      });
+
+      await expect(callerB.customers.getById({ id: customer.id })).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+      const tenantBCustomers = await callerB.customers.list({ page: 1, perPage: 100 });
+      expect(tenantBCustomers.items).not.toContainEqual(expect.objectContaining({ id: customer.id }));
+
+      const tenantASites = await callerA.sites.list({});
+      const tenantBSites = await callerB.sites.list({});
+      expect(tenantASites.items).toContainEqual(expect.objectContaining({ id: tenantA.siteId }));
+      expect(tenantBSites.items).not.toContainEqual(expect.objectContaining({ id: tenantA.siteId }));
+    });
+  });
+
   describe('customers.delete', () => {
     it("rejects deleting another tenant's customer and leaves the row intact", async () => {
       const callerA = appRouter.createCaller(buildCtx(tenantA));
