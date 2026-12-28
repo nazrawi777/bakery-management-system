@@ -20,6 +20,7 @@ const ROUTE_TABLE: ReadonlyArray<
   ['/settings/ai', 'aiConfig'],
   ['/sales', 'sales'],
   ['/inventory', 'inventory'],
+  ['/opening-balances', 'openingBalances'],
   ['/operations', 'operations'],
   ['/day-close', 'dayClose'],
   ['/my-schedule', 'mySchedule'],

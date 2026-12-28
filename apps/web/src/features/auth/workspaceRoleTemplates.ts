@@ -48,6 +48,11 @@ export const WORKSPACE_ROLE_TEMPLATES = {
     labelKey: 'workspaces:inventory.label',
     allowedRoles: STOCK_VIEW_ROLES,
   },
+  openingBalances: {
+    id: 'openingBalances',
+    labelKey: 'workspaces:openingBalances.label',
+    allowedRoles: ['admin', 'factory_staff', 'cashier'] as const satisfies readonly UserRole[],
+  },
   procurement: {
     id: 'procurement',
     labelKey: 'workspaces:procurement.label',

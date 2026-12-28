@@ -6,10 +6,18 @@
  *
  * @module db/schema/bakery
  */
-import { check, index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import {
+  check,
+  index,
+  integer,
+  real,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
 import { nowIso, sqliteNow } from './base.js';
-import { tenants, users } from './auth.js';
+import { sites, tenants, users } from './auth.js';
 import { products } from './products.js';
 import { providers } from './catalogs.js';
 
@@ -92,4 +100,97 @@ export const unitConversionSnapshots = sqliteTable(
     ),
     index('idx_unit_conv_snapshots_tenant_product').on(table.tenantId, table.productId),
   ]
+);
+
+/** Owner controlled opening baseline by location. Approved sessions are immutable except through correction records. */
+export const openingBalanceSessions = sqliteTable(
+  'opening_balance_sessions',
+  {
+    id: text('id').primaryKey(),
+    tenantId: text('tenant_id')
+      .notNull()
+      .references(() => tenants.id),
+    siteId: text('site_id')
+      .notNull()
+      .references(() => sites.id),
+    businessDate: text('business_date').notNull(),
+    openingCashAmount: real('opening_cash_amount').notNull().default(0),
+    status: text('status', { enum: ['draft', 'approved'] })
+      .notNull()
+      .default('draft'),
+    countedBy: text('counted_by').references(() => users.id),
+    approvedBy: text('approved_by').references(() => users.id),
+    approvedAt: text('approved_at'),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: text('created_at').notNull().default(sqliteNow).$defaultFn(nowIso),
+    updatedAt: text('updated_at').notNull().default(sqliteNow).$defaultFn(nowIso),
+  },
+  table => [
+    index('idx_opening_balance_sessions_tenant_date').on(table.tenantId, table.businessDate),
+    index('idx_opening_balance_sessions_site').on(table.tenantId, table.siteId),
+    uniqueIndex('idx_opening_balance_sessions_scope').on(
+      table.tenantId,
+      table.siteId,
+      table.businessDate
+    ),
+    check('chk_opening_balance_cash_nonnegative', sql`${table.openingCashAmount} >= 0`),
+  ]
+);
+
+/** Counted stock line stores the frozen package conversion as base quantity. */
+export const openingBalanceLines = sqliteTable(
+  'opening_balance_lines',
+  {
+    id: text('id').primaryKey(),
+    tenantId: text('tenant_id')
+      .notNull()
+      .references(() => tenants.id),
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => openingBalanceSessions.id),
+    productId: text('product_id')
+      .notNull()
+      .references(() => products.id),
+    supplierId: text('supplier_id').references(() => providers.id),
+    packageId: text('package_id').references(() => itemUnitPackages.id),
+    enteredQuantity: real('entered_quantity').notNull(),
+    enteredUnit: text('entered_unit').notNull(),
+    baseQuantity: real('base_quantity').notNull(),
+    baseUnit: text('base_unit').notNull(),
+    factorUsed: real('factor_used').notNull(),
+    packageSizeUsed: real('package_size_used'),
+    packageUnitUsed: text('package_unit_used'),
+    densityGramsPerMlUsed: real('density_grams_per_ml_used'),
+    createdAt: text('created_at').notNull().default(sqliteNow).$defaultFn(nowIso),
+  },
+  table => [
+    index('idx_opening_balance_lines_session').on(table.tenantId, table.sessionId),
+    index('idx_opening_balance_lines_product').on(table.tenantId, table.productId),
+  ]
+);
+
+/** Append-only audit for owner corrections made after approval. */
+export const openingBalanceCorrections = sqliteTable(
+  'opening_balance_corrections',
+  {
+    id: text('id').primaryKey(),
+    tenantId: text('tenant_id')
+      .notNull()
+      .references(() => tenants.id),
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => openingBalanceSessions.id),
+    productId: text('product_id').references(() => products.id),
+    correctionType: text('correction_type', { enum: ['stock', 'cash'] }).notNull(),
+    previousAmount: real('previous_amount').notNull(),
+    correctedAmount: real('corrected_amount').notNull(),
+    reason: text('reason').notNull(),
+    correctedBy: text('corrected_by')
+      .notNull()
+      .references(() => users.id),
+    correctedAt: text('corrected_at').notNull().default(sqliteNow).$defaultFn(nowIso),
+  },
+  table => [index('idx_opening_balance_corrections_session').on(table.tenantId, table.sessionId)]
 );

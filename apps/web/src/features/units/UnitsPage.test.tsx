@@ -5,8 +5,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { render } from '@/test/utils';
 
-const { useAuthMock } = vi.hoisted(() => ({
+const { useAuthMock, savePackageMock } = vi.hoisted(() => ({
   useAuthMock: vi.fn(),
+  savePackageMock: vi.fn(),
 }));
 
 vi.mock('@/features/auth/AuthProvider', () => ({ useAuth: useAuthMock }));
@@ -25,7 +26,13 @@ const conflict = {
 
 vi.mock('@/lib/trpc', () => ({
   trpc: {
-    useUtils: () => ({ units: { list: { invalidate: vi.fn() } } }),
+    useUtils: () => ({
+      units: { list: { invalidate: vi.fn() }, listPackages: { invalidate: vi.fn() } },
+    }),
+    products: { list: { useQuery: () => ({ data: { items: [{ id: 'flour', name: 'Flour' }] } }) } },
+    providers: {
+      list: { useQuery: () => ({ data: { items: [{ id: 'supplier-1', name: 'Mill' }] } }) },
+    },
     units: {
       list: {
         useQuery: () => ({
@@ -59,6 +66,8 @@ vi.mock('@/lib/trpc', () => ({
           reset: vi.fn(),
         }),
       },
+      listPackages: { useQuery: () => ({ data: { items: [] }, isLoading: false }) },
+      savePackage: { useMutation: () => ({ mutateAsync: savePackageMock, isPending: false }) },
     },
   },
 }));
@@ -89,5 +98,27 @@ describe('UnitsPage mutation errors', () => {
     expect(
       screen.queryByText('A unit with this abbreviation already exists')
     ).not.toBeInTheDocument();
+  });
+
+  it('lets the owner configure a supplier package size for an item', async () => {
+    const user = userEvent.setup();
+    render(<UnitsPage />);
+
+    await user.selectOptions(screen.getByLabelText('እቃ'), 'flour');
+    await user.selectOptions(screen.getByLabelText('አቅራቢ'), 'supplier-1');
+    await user.clear(screen.getByLabelText('የጥቅል መጠን'));
+    await user.type(screen.getByLabelText('የጥቅል መጠን'), '50');
+    await user.click(screen.getByRole('button', { name: 'የጥቅል መጠን አስቀምጥ' }));
+
+    expect(savePackageMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        productId: 'flour',
+        supplierId: 'supplier-1',
+        packageName: 'bag',
+        packageSize: 50,
+        packageUnit: 'kg',
+        baseUnit: 'g',
+      })
+    );
   });
 });

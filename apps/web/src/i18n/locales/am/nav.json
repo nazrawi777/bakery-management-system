@@ -28,6 +28,10 @@
       "kicker": "ስራዎች",
       "title": "ክምችት"
     },
+    "openingBalances": {
+      "kicker": "የመክፈቻ ቀን",
+      "title": "የመነሻ ክምችት እና ጥሬ ገንዘብ"
+    },
     "operations": {
       "kicker": "እገዛ",
       "title": "የስርዓት ድጋፍ"
@@ -192,6 +196,7 @@
     "coPilot": "ረዳት",
     "sales": "ሽያጭ",
     "inventory": "ክምችት",
+    "openingBalances": "የመነሻ ክምችት እና ጥሬ ገንዘብ",
     "operations": "የስርዓት ድጋፍ",
     "dayClose": "የቀን መዝጊያ",
     "schedule": "የቡድን የስራ ሰዓት",

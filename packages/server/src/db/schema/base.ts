@@ -314,6 +314,10 @@ export const auditLogActionEnum = [
   'inventory.count.submit',
   'inventory.count.approve',
   'inventory.count.reject',
+  'opening_balance.create',
+  'opening_balance.save',
+  'opening_balance.approve',
+  'opening_balance.correct',
   // completed stock receipts. The immutable snapshot correlates the purchase
   // number, received base units, provider, and site with the actor who accepted
   // the goods; direct purchases and receipts from an order share this action.
@@ -679,6 +683,7 @@ export const auditLogResourceTypeEnum = [
   'cash_session_handoff',
   'product',
   'inventory_count_session',
+  'opening_balance_session',
   // second wave resources.
   'purchase',
   'order',

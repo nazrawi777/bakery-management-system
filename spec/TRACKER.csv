@@ -2,10 +2,10 @@ batch,feature_no,feature,audit_status,build_status,branch,pull_request,tested_by
 1,1,Login and roles,PARTIAL,BUILT,bakery-step1-roles,,,"hand test passed; final check pending: web typecheck and factory_staff endpoint tests"
 1,2,"Business setup, books, languages, Ethiopian calendar",PARTIAL,NOT VERIFIED,bakery-step1-roles,,,"2a-2g implementation and focused tests passed: site types/codes/defaults, saved language, Ethiopian display, shop-scoped cashier reads and owner combined sales view, owner notes, factory cashier checkout. Tests: site 10/10 + page 4/4; setup 11/11 + page 5/5; locale 7/7 + language selector 5/5; date utils 35/35 + provider 5/5; notes 1/1; sales 32/32. Transfer cost fields documented. NOT VERIFIED: distinct revenue book attribution for factory-produced goods sold at shops was not implemented; see codex-report.md question. Web typecheck skipped per instruction."
 1,23,Business ID on records,EXISTS,BUILT,bakery-step1-roles,,,"Audit: 202 direct tenantId tables, 12 inherit through FK, 9 global/technical listed in docs/BUSINESS-TABLE-TENANT-SCOPE.md. No schema gap requiring migration found. Cross-tenant read isolation test added; tenant-isolation-mutations 14/14 passed. Existing tenant mutation and product foreign-site checks retained. Next: review follow-up shop-lock gaps documented in BAKERY-DECISIONS.md."
-2,3,Products and prices,PARTIAL,NOT STARTED,,,,
-2,8,Stock per location,PARTIAL,NOT STARTED,,,,
-2,24,Opening stock and opening cash,PARTIAL,NOT STARTED,,,,
-2,25,Unit conversion,PARTIAL,NOT STARTED,,,,
+2,3,Products and prices,PARTIAL,BUILT,bakery-batch2,,,"Owner product and site pricing screens are usable; focused UI and sale-price tests passed in prior branch commits. Not marked TESTED."
+2,8,Stock per location,PARTIAL,BUILT,bakery-batch2,,,"Per-site balances and negative sales are usable; focused stock and sale tests passed in prior branch commits. Negative balances are explicitly labelled on the balance screen. Not marked TESTED."
+2,24,Opening stock and opening cash,PARTIAL,PARTIAL,bakery-batch2,,,"Core owner-set date, Main/shop count, opening cash, approval, base-unit conversion, and reasoned corrections are usable and focused tests pass. Batch 4 customer/supplier opening balances remain separate workflows; approval-before-first-sale is not enforced. Not marked TESTED."
+2,25,Unit conversion,PARTIAL,BUILT,bakery-batch2,,,"Owner package-size screen is usable; Feature 24 opening stock accepts bags and stores the converted base quantity with an immutable conversion snapshot. Focused API/UI tests pass. Not marked TESTED."
 3,4,Production log,PARTIAL,NOT STARTED,,,,
 3,17,Recipes and costing,PARTIAL,NOT STARTED,,,,
 3,18,Ingredient inventory,PARTIAL,NOT STARTED,,,,

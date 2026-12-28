@@ -30,9 +30,27 @@ export function UnitsPage() {
   const [modalInstanceKey, setModalInstanceKey] = useState(0);
   const [editingUnit, setEditingUnit] = useState<Unit | null>(null);
   const [unitToDelete, setUnitToDelete] = useState<Unit | null>(null);
+  const [packageProductId, setPackageProductId] = useState('');
+  const [packageSupplierId, setPackageSupplierId] = useState('');
+  const [packageName, setPackageName] = useState('bag');
+  const [packageSize, setPackageSize] = useState('');
+  const [packageUnit, setPackageUnit] = useState<'kg' | 'g' | 'litre' | 'ml' | 'piece'>('kg');
+  const [baseUnit, setBaseUnit] = useState<'g' | 'ml' | 'piece'>('g');
   const { data, isLoading, error, refetch } = trpc.units.list.useQuery({
     page: 1,
     perPage: 50,
+  });
+  const productsQuery = trpc.products.list.useQuery({ page: 1, perPage: 200 });
+  const providersQuery = trpc.providers.list.useQuery({ page: 1, perPage: 200 });
+  const packagesQuery = trpc.units.listPackages.useQuery({ includeInactive: true });
+  const savePackageMutation = trpc.units.savePackage.useMutation({
+    onSuccess: async () => {
+      await utils.units.listPackages.invalidate();
+      setPackageSize('');
+      setPackageName('bag');
+      toast.success({ title: t('units.packages.saved') });
+    },
+    onError: onErrorToast(toast, t, { titleKey: 'settings:units.packages.saveError' }),
   });
   const createMutation = trpc.units.create.useMutation({
     onSuccess: async () => {
@@ -210,6 +228,183 @@ export function UnitsPage() {
   ];
   return (
     <>
+      <section
+        className="mb-6 rounded-xl border border-secondary-200 bg-white p-5"
+        aria-labelledby="unit-package-title"
+      >
+        <div className="mb-4">
+          <h2 id="unit-package-title" className="text-lg font-semibold text-secondary-900">
+            {t('units.packages.title')}
+          </h2>
+          <p className="mt-1 text-sm text-secondary-600">{t('units.packages.description')}</p>
+        </div>
+        <form
+          className="grid gap-3 md:grid-cols-2 xl:grid-cols-4"
+          onSubmit={event => {
+            event.preventDefault();
+            if (!packageProductId || !packageSize || !canManage) return;
+            const currentPackage = packagesQuery.data?.items.find(
+              item =>
+                item.isActive &&
+                item.productId === packageProductId &&
+                item.supplierId === (packageSupplierId || null)
+            );
+            void savePackageMutation.mutateAsync({
+              ...(currentPackage ? { id: currentPackage.id } : {}),
+              productId: packageProductId,
+              supplierId: packageSupplierId || null,
+              packageName,
+              packageSize: Number(packageSize),
+              packageUnit,
+              baseUnit,
+              isActive: true,
+            });
+          }}
+        >
+          <label className="form-field">
+            <span className="form-label">{t('units.packages.product')}</span>
+            <select
+              className="input"
+              value={packageProductId}
+              onChange={event => setPackageProductId(event.target.value)}
+              required
+              disabled={!canManage}
+            >
+              <option value="">{t('units.packages.chooseProduct')}</option>
+              {(productsQuery.data?.items ?? []).map(product => (
+                <option key={product.id} value={product.id}>
+                  {product.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="form-field">
+            <span className="form-label">{t('units.packages.supplier')}</span>
+            <select
+              className="input"
+              value={packageSupplierId}
+              onChange={event => setPackageSupplierId(event.target.value)}
+              disabled={!canManage}
+            >
+              <option value="">{t('units.packages.anySupplier')}</option>
+              {(providersQuery.data?.items ?? []).map(provider => (
+                <option key={provider.id} value={provider.id}>
+                  {provider.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="form-field">
+            <span className="form-label">{t('units.packages.packageName')}</span>
+            <input
+              className="input"
+              value={packageName}
+              onChange={event => setPackageName(event.target.value)}
+              maxLength={64}
+              required
+              disabled={!canManage}
+            />
+          </label>
+          <label className="form-field">
+            <span className="form-label">{t('units.packages.packageSize')}</span>
+            <div className="flex gap-2">
+              <input
+                className="input min-w-0"
+                type="number"
+                min="0.000001"
+                step="any"
+                value={packageSize}
+                onChange={event => setPackageSize(event.target.value)}
+                required
+                disabled={!canManage}
+              />
+              <select
+                className="input w-28"
+                value={packageUnit}
+                onChange={event => {
+                  const next = event.target.value as typeof packageUnit;
+                  setPackageUnit(next);
+                  setBaseUnit(
+                    next === 'litre' || next === 'ml' ? 'ml' : next === 'piece' ? 'piece' : 'g'
+                  );
+                }}
+                disabled={!canManage}
+              >
+                <option value="kg">kg</option>
+                <option value="g">g</option>
+                <option value="litre">litre</option>
+                <option value="ml">ml</option>
+                <option value="piece">piece</option>
+              </select>
+            </div>
+          </label>
+          <label className="form-field">
+            <span className="form-label">{t('units.packages.baseUnit')}</span>
+            <select
+              className="input"
+              value={baseUnit}
+              onChange={event => setBaseUnit(event.target.value as typeof baseUnit)}
+              disabled={!canManage}
+            >
+              <option value="g">g</option>
+              <option value="ml">ml</option>
+              <option value="piece">piece</option>
+            </select>
+          </label>
+          <div className="flex items-end">
+            <button
+              className="btn-primary"
+              type="submit"
+              disabled={
+                !canManage || savePackageMutation.isPending || !packageProductId || !packageSize
+              }
+            >
+              {savePackageMutation.isPending
+                ? t('units.packages.saving')
+                : t('units.packages.save')}
+            </button>
+          </div>
+        </form>
+        <div className="mt-5 overflow-x-auto">
+          <table className="w-full min-w-[620px] text-left text-sm">
+            <thead>
+              <tr className="border-b border-secondary-200 text-secondary-600">
+                <th className="py-2 pr-3">{t('units.packages.product')}</th>
+                <th className="py-2 pr-3">{t('units.packages.supplier')}</th>
+                <th className="py-2 pr-3">{t('units.packages.packageSize')}</th>
+                <th className="py-2">{t('units.packages.status')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(packagesQuery.data?.items ?? []).map(item => {
+                const product = productsQuery.data?.items.find(row => row.id === item.productId);
+                const provider = providersQuery.data?.items.find(row => row.id === item.supplierId);
+                return (
+                  <tr key={item.id} className="border-b border-secondary-100">
+                    <td className="py-2 pr-3">{product?.name ?? item.productId}</td>
+                    <td className="py-2 pr-3">
+                      {provider?.name ?? t('units.packages.anySupplier')}
+                    </td>
+                    <td className="py-2 pr-3">
+                      {item.packageName}: {item.packageSize} {item.packageUnit} = {item.baseUnit}
+                    </td>
+                    <td className="py-2">
+                      {item.isActive ? t('units.columns.active') : t('units.columns.inactive')}
+                    </td>
+                  </tr>
+                );
+              })}
+              {!packagesQuery.isLoading && (packagesQuery.data?.items.length ?? 0) === 0 && (
+                <tr>
+                  <td className="py-3 text-secondary-500" colSpan={4}>
+                    {t('units.packages.empty')}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
       <ResourcePage
         title={t('units.title')}
         action={

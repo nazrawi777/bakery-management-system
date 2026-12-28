@@ -16,6 +16,7 @@ import {
   adminOnlyRoles,
   dashboardRoles,
   managerOrAdminRoles,
+  openingBalanceRoles,
   salesRoles,
 } from '@/features/auth/roleAccess';
 import { HomeRedirect, LoginRoute, ShellRoute } from './appRouteHelpers';
@@ -53,6 +54,7 @@ import {
   ProfitMarginReportPage,
   GeographyPage,
   InventoryPage,
+  OpeningBalancesPage,
   KdsHomePlaceholder,
   KdsShell,
   LocationsPage,
@@ -345,6 +347,14 @@ function App() {
                 element={
                   <ShellRoute allowedRoles={managerOrAdminRoles}>
                     <InventoryPage />
+                  </ShellRoute>
+                }
+              />
+              <Route
+                path="opening-balances"
+                element={
+                  <ShellRoute allowedRoles={openingBalanceRoles}>
+                    <OpeningBalancesPage />
                   </ShellRoute>
                 }
               />

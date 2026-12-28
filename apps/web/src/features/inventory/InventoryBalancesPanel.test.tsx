@@ -210,6 +210,19 @@ describe('InventoryBalancesPanel', () => {
     expect(screen.getByText('Total on hand')).toBeInTheDocument();
   });
 
+  it('marks negative stock clearly in the owner visible site balance table', () => {
+    setBalancesResult({
+      data: {
+        ...primaryBalances,
+        items: [{ ...primaryBalances.items[0]!, onHand: -3, available: -3, isLowStock: true }],
+      },
+    });
+    render(<InventoryBalancesPanel sites={[primarySite]} sitesLoading={false} />);
+
+    expect(screen.getByText('Negative stock')).toBeInTheDocument();
+    expect(screen.getAllByText('-3').length).toBeGreaterThan(0);
+  });
+
   it('shows a fallback message when no active sites are configured', () => {
     setBalancesResult();
     render(<InventoryBalancesPanel sites={[inactiveSite]} sitesLoading={false} />);

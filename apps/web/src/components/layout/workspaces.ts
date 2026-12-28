@@ -7,7 +7,7 @@
  * the former flat navigation made the app unnecessarily dense.
  *
  * This module is the source of truth for the new model: eight
- * role-shaped workspaces (Sell, Operate, Catalog, Inventory,
+ * role-shaped workspaces (Sell, Operate, Catalog, Inventory, Opening day,
  * Procurement, Customers, Finance, Setup) that group every
  * existing route under a single click-to-expand header. NO routes
  * move — deep links and direct URLs keep working unchanged. The
@@ -67,6 +67,7 @@ import {
   adminOnlyRoles,
   dashboardRoles,
   managerOrAdminRoles,
+  openingBalanceRoles,
   salesRoles,
   stockViewRoles,
 } from '@/features/auth/roleAccess';
@@ -364,6 +365,21 @@ export const WORKSPACES: readonly Workspace[] = [
         href: '/inventory',
         icon: Warehouse,
         allowedRoles: stockViewRoles,
+      },
+    ],
+  },
+  {
+    id: 'openingBalances',
+    labelKey: 'openingBalances.label',
+    icon: ClipboardCheck,
+    allowedRoles: openingBalanceRoles,
+    defaultRoute: '/opening-balances',
+    items: [
+      {
+        nameKey: 'items.openingBalances',
+        href: '/opening-balances',
+        icon: ClipboardCheck,
+        allowedRoles: openingBalanceRoles,
       },
     ],
   },

@@ -67,8 +67,8 @@ const LEGACY_SIDEBAR_ROUTES = [
 ] as const;
 
 describe('WORKSPACES catalogue', () => {
-  it('declares exactly eight workspaces', () => {
-    expect(WORKSPACES).toHaveLength(8);
+  it('declares exactly nine workspaces', () => {
+    expect(WORKSPACES).toHaveLength(9);
   });
 
   it('every workspace has at least one item', () => {
@@ -189,6 +189,7 @@ describe('visibleWorkspacesForRole', () => {
       'operate',
       'catalog',
       'inventory',
+      'openingBalances',
       'procurement',
       'customers',
       'finance',
@@ -196,13 +197,14 @@ describe('visibleWorkspacesForRole', () => {
     ]);
   });
 
-  it('returns only the Sell workspace for a cashier (the other workspaces gate to manager+)', () => {
+  it('returns Sell and Opening day workspaces for a cashier', () => {
     const result = visibleWorkspacesForRole('cashier', {});
-    expect(result.map(v => v.workspace.id)).toEqual(['sell']);
+    expect(result.map(v => v.workspace.id)).toEqual(['sell', 'openingBalances']);
     // /sales is always visible for cashier; module-gated surfaces
     // (touch, kds, customer-display, mobile-waiter,
     // restaurants/tables) drop when their module is off.
     expect(result[0]?.items.some(i => i.href === '/sales')).toBe(true);
+    expect(result[1]?.items.some(i => i.href === '/opening-balances')).toBe(true);
   });
 
   it('shows viewer the Companion item only when its module is enabled', () => {

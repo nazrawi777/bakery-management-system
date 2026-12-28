@@ -15,6 +15,10 @@
     "label": "Stock",
     "description": "Product quantities and movements."
   },
+  "openingBalances": {
+    "label": "Opening day",
+    "description": "Count starting stock and cash before sales begin."
+  },
   "procurement": {
     "label": "Orders and purchases",
     "description": "Orders, purchases, quotations, and delivery."

@@ -28,6 +28,10 @@
       "kicker": "Operations",
       "title": "Stock"
     },
+    "openingBalances": {
+      "kicker": "Opening day",
+      "title": "Opening stock and cash"
+    },
     "operations": {
       "kicker": "Help",
       "title": "System support"
@@ -192,6 +196,7 @@
     "coPilot": "Co-pilot",
     "sales": "Sales",
     "inventory": "Stock",
+    "openingBalances": "Opening stock and cash",
     "operations": "System support",
     "dayClose": "Day close",
     "schedule": "Team schedule",

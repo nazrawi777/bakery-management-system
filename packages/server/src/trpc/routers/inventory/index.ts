@@ -24,8 +24,10 @@
 import { router } from '../../init.js';
 import { inventoryQueryProcedures } from './queries.js';
 import { inventoryMutationProcedures } from './mutations.js';
+import { openingBalancesRouter } from '../openingBalances.js';
 
 export const inventoryRouter = router({
   ...inventoryQueryProcedures,
   ...inventoryMutationProcedures,
+  openings: openingBalancesRouter,
 });

@@ -61,6 +61,9 @@ export const LocationsPage = lazyPage(async () => ({
 export const UnitsPage = lazyPage(async () => ({
   default: (await import('@/features/units/UnitsPage')).UnitsPage,
 }));
+export const OpeningBalancesPage = lazyPage(async () => ({
+  default: (await import('@/features/inventory/OpeningBalancesPage')).OpeningBalancesPage,
+}));
 export const VatRatesPage = lazyPage(async () => ({
   default: (await import('@/features/vat-rates/VatRatesPage')).VatRatesPage,
 }));

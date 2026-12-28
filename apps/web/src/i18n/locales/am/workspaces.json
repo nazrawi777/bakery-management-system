@@ -15,6 +15,10 @@
     "label": "ክምችት",
     "description": "የምርቶች ብዛት እና የእንቅስቃሴ መዝገብ።"
   },
+  "openingBalances": {
+    "label": "የመክፈቻ ቀን",
+    "description": "ሽያጭ ከመጀመሩ በፊት የመነሻ ክምችትንና ጥሬ ገንዘብን ይቁጠሩ።"
+  },
   "procurement": {
     "label": "ትዕዛዞች እና ግዢዎች",
     "description": "ትዕዛዞች፣ ግዢዎች፣ የዋጋ ጥያቄዎች እና ማድረስ።"

@@ -62,7 +62,15 @@ function buildBalanceColumns(
         cellClassName: 'num',
         headerClassName: 'num',
       },
-      cell: ({ row }) => formatNumber(row.original.onHand),
+      cell: ({ row }) =>
+        row.original.onHand < 0 ? (
+          <span className="font-semibold text-danger-700">
+            {formatNumber(row.original.onHand)}{' '}
+            <span>{t('settings:units.packages.negativeStock')}</span>
+          </span>
+        ) : (
+          formatNumber(row.original.onHand)
+        ),
     },
     {
       accessorKey: 'reserved',
@@ -100,7 +108,7 @@ function buildBalanceColumns(
  * lifecycle path updates them directly.
  */
 export function InventoryBalancesPanel({ sites, sitesLoading }: InventoryBalancesPanelProps) {
-  const { t } = useTranslation(['inventory', 'errors']);
+  const { t } = useTranslation(['inventory', 'errors', 'settings']);
   const toast = useToast();
   const utils = trpc.useUtils();
   const activeSites = useMemo(() => sites.filter(site => site.isActive !== false), [sites]);
