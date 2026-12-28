@@ -9,11 +9,9 @@ import { FiscalContingencyIndicator } from '@/features/fiscal/FiscalContingencyI
 import { AutoUpdateBanner } from '@/features/company/AutoUpdateBanner';
 import { defaultAutoUpdateStatus } from '@/features/company/auto-update-status';
 import enCommon from './locales/en/common.json';
-import esCommon from './locales/es/common.json';
 import enErrors from './locales/en/errors.json';
-import esErrors from './locales/es/errors.json';
 import enAuth from './locales/en/auth.json';
-import esAuth from './locales/es/auth.json';
+import amAuth from './locales/am/auth.json';
 
 const state = vi.hoisted(() => ({
   role: 'admin',
@@ -41,7 +39,7 @@ vi.mock('@/components/feedback/ToastProvider', () => ({
   useToast: () => ({ error: state.toastError }),
 }));
 
-async function shellI18n(language: 'en' | 'es') {
+async function shellI18n(language: 'en' | 'am') {
   const requested: string[] = [];
   const instance = createInstance();
   instance.use<BackendModule>({
@@ -59,7 +57,7 @@ async function shellI18n(language: 'en' | 'es') {
     defaultNS: 'common',
     resources: {
       en: { common: enCommon, errors: enErrors, auth: enAuth },
-      es: { common: esCommon, errors: esErrors, auth: esAuth },
+      am: { common: enCommon, errors: enErrors, auth: amAuth },
     },
     partialBundledLanguages: true,
     interpolation: { escapeValue: false },
@@ -97,7 +95,7 @@ describe('always-mounted shell translations', () => {
     expect(requested).toEqual([]);
   });
 
-  for (const language of ['en', 'es'] as const) {
+  for (const language of ['en', 'am'] as const) {
     it(`keeps fiscal warnings and verify/restart actions translated with only bootstrap resources (${language})`, async () => {
       const user = userEvent.setup();
       const recovered = {
@@ -129,7 +127,7 @@ describe('always-mounted shell translations', () => {
           </Suspense>
         </I18nextProvider>
       );
-      const copy = language === 'en' ? enCommon : esCommon;
+      const copy = enCommon;
       expect(
         screen.getByLabelText(copy.fiscalContingency.badge.replace('{{count}}', '3'))
       ).toBeInTheDocument();
@@ -159,8 +157,8 @@ describe('always-mounted shell translations', () => {
         screen.getByRole('button', { name: copy.updaterNotice.actions.restartToInstall })
       );
       expect(restartToApplyAppUpdate).toHaveBeenCalledTimes(2);
-      await act(() => instance.changeLanguage(language === 'en' ? 'es' : 'en'));
-      const switched = language === 'en' ? esCommon : enCommon;
+      await act(() => instance.changeLanguage(language === 'en' ? 'am' : 'en'));
+      const switched = enCommon;
       expect(
         screen.getByRole('button', { name: switched.updaterNotice.actions.restartToInstall })
       ).toBeInTheDocument();

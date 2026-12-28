@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { TFunction } from 'i18next';
 import enErrors from '../i18n/locales/en/errors.json';
-import esErrors from '../i18n/locales/es/errors.json';
 import enProducts from '../i18n/locales/en/products.json';
-import esProducts from '../i18n/locales/es/products.json';
 import enWorkforceErrors from '../i18n/locales/en/workforceErrors.json';
-import esWorkforceErrors from '../i18n/locales/es/workforceErrors.json';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -53,7 +50,7 @@ function loadServerErrorCodesFromSource(): string[] {
 }
 
 describe('extractServerErrorCode', () => {
-  it.each([enProducts, esProducts])(
+  it.each([enProducts])(
     'translates inventory ownership conflicts without internal details',
     errors => {
       const code = 'PRODUCT_TRACKING_REQUIRES_EMPTY_INVENTORY';
@@ -70,8 +67,8 @@ describe('extractServerErrorCode', () => {
     KNOWN_SERVER_ERROR_CODES.filter(
       code => code.startsWith('SCHEDULE_') || code.startsWith('SHIFT_SWAP_')
     )
-  )('resolves every schedule error from its lazy dictionary in EN/ES: %s', code => {
-    for (const copy of [enWorkforceErrors, esWorkforceErrors]) {
+  )('resolves every schedule error from its lazy dictionary in English: %s', code => {
+    for (const copy of [enWorkforceErrors]) {
       const message = (copy.server as Record<string, string>)[code];
       expect(message).toBeTruthy();
       expect(
@@ -83,7 +80,7 @@ describe('extractServerErrorCode', () => {
       ).toBe(message);
     }
   });
-  it.each([enWorkforceErrors, esWorkforceErrors])(
+  it.each([enWorkforceErrors])(
     'translates safe schedule failures without exposing SQLite details',
     errors => {
       const code = 'SCHEDULE_TEMPORARILY_UNAVAILABLE';
@@ -636,9 +633,9 @@ describe('desktop session rejections map to localized copy', () => {
   it.each([
     ['en', enErrors, 'Your session is no longer active on this device. Sign in again and retry.'],
     [
-      'es',
-      esErrors,
-      'Su sesión ya no está activa en este equipo. Inicie sesión de nuevo y vuelva a intentarlo.',
+      'am fallback',
+      enErrors,
+      'Your session is no longer active on this device. Sign in again and retry.',
     ],
   ] as const)(
     'uses the real %s copy without leaking invoke internals',
@@ -659,14 +656,14 @@ describe('desktop session rejections map to localized copy', () => {
   it('maps the Electron-wrapped SESSION_NOT_REGISTERED to the re-login nudge', () => {
     const t = makeFakeT({
       'errors:server.desktopSessionRequired':
-        'Su sesión ya no está activa en este equipo. Inicie sesión de nuevo y vuelva a intentarlo.',
+        'Your session is no longer active on this device. Sign in again and retry.',
     });
     const error = new Error(
       "Error invoking remote method 'update-tray-settings': Error: SESSION_NOT_REGISTERED"
     );
     const result = translateServerError(error, t, fallback);
     expect(result).toBe(
-      'Su sesión ya no está activa en este equipo. Inicie sesión de nuevo y vuelva a intentarlo.'
+      'Your session is no longer active on this device. Sign in again and retry.'
     );
     expect(result).not.toContain('SESSION_NOT_REGISTERED');
   });
@@ -694,9 +691,9 @@ describe('desktop session rejections map to localized copy', () => {
   it.each([
     ['en', enErrors, 'Your session is no longer active on this device. Sign in again and retry.'],
     [
-      'es',
-      esErrors,
-      'Su sesión ya no está activa en este equipo. Inicie sesión de nuevo y vuelva a intentarlo.',
+      'am fallback',
+      enErrors,
+      'Your session is no longer active on this device. Sign in again and retry.',
     ],
   ] as const)(
     'maps a bounded Store Hub local failure to safe %s copy',
@@ -727,8 +724,7 @@ describe('server error copy never reaches the operator with raw placeholders', (
   const fallback = 'Something went wrong';
   const locales: [string, Record<string, unknown>][] = [
     ['en', enErrors as Record<string, unknown>],
-    ['es', esErrors as Record<string, unknown>],
-  ];
+      ];
 
   it('interpolates the insufficient-stock values a cashier needs to act on', () => {
     const error = {

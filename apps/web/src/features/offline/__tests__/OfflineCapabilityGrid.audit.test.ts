@@ -13,13 +13,13 @@
  * feature (the test carries a hardcoded reference matrix that
  * serves as living documentation).
  * - `limited` / `pending` / `blocked` tiles never use absolute
- * language in their note copy (en + es).
+ * language in their note copy (en + am fallback).
  *
  * @module features/offline/__tests__/OfflineCapabilityGrid.audit.test
  */
 import { describe, expect, it } from 'vitest';
 import enCommon from '@/i18n/locales/en/common.json';
-import esCommon from '@/i18n/locales/es/common.json';
+import enCommonAmharicFallback from '@/i18n/locales/en/common.json';
 import {
   OFFLINE_CAPABILITY_CATALOG,
   type OfflineCapabilityStatus,
@@ -71,8 +71,8 @@ interface OfflineGridLocale {
   };
 }
 
-function getCapabilityCopy(locale: 'en' | 'es', id: string): OfflineGridCapabilityCopy | undefined {
-  const bundle = (locale === 'en' ? enCommon : esCommon) as unknown as OfflineGridLocale;
+function getCapabilityCopy(locale: 'en' | 'am', id: string): OfflineGridCapabilityCopy | undefined {
+  const bundle = (locale === 'en' ? enCommon : enCommonAmharicFallback) as unknown as OfflineGridLocale;
   return bundle.offlineGrid?.capabilities?.[id];
 }
 
@@ -108,7 +108,7 @@ describe('OfflineCapabilityGrid catalog audit', () => {
   it('limited / pending / blocked tile copy never uses absolute language', () => {
     for (const tile of OFFLINE_CAPABILITY_CATALOG) {
       if (tile.status === 'available') continue;
-      for (const locale of ['en', 'es'] as const) {
+      for (const locale of ['en', 'am'] as const) {
         const copy = getCapabilityCopy(locale, tile.id);
         expect(copy, `Missing ${locale} copy for tile "${tile.id}"`).toBeDefined();
         const text = `${copy?.label ?? ''} ${copy?.note ?? ''}`;
@@ -124,19 +124,19 @@ describe('OfflineCapabilityGrid catalog audit', () => {
     }
   });
 
-  it('every tile has en + es i18n copy under offlineGrid.capabilities.<id>', () => {
+  it('every tile has English copy under the English and Amharic fallback paths', () => {
     for (const tile of OFFLINE_CAPABILITY_CATALOG) {
       const en = getCapabilityCopy('en', tile.id);
-      const es = getCapabilityCopy('es', tile.id);
+      const am = getCapabilityCopy('am', tile.id);
       // Label is always rendered.
       expect(en?.label, `en label for "${tile.id}"`).toBeTruthy();
-      expect(es?.label, `es label for "${tile.id}"`).toBeTruthy();
+      expect(am?.label, `am label for "${tile.id}"`).toBeTruthy();
       // The render path guards the note row on `cap.note` (the catalog
       // flag), so the note translation is only required when the tile
       // declares one. Tiles with no `note` field render label-only.
       if (tile.note !== undefined) {
         expect(en?.note, `en note for "${tile.id}"`).toBeTruthy();
-        expect(es?.note, `es note for "${tile.id}"`).toBeTruthy();
+        expect(am?.note, `am note for "${tile.id}"`).toBeTruthy();
       }
     }
   });

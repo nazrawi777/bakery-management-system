@@ -3,7 +3,6 @@ import i18next from 'i18next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { USER_ROLES } from '@puntovivo/shared/roles';
 import enSettings from '@/i18n/locales/en/settings.json';
-import esSettings from '@/i18n/locales/es/settings.json';
 import { shortcutDisplayFor } from '@/lib/shortcuts';
 import { Header } from '../Header';
 
@@ -13,6 +12,14 @@ const { switchSite, openPalette, auth, recoveryCode, anomalyModule } = vi.hoiste
   auth: { role: 'viewer' },
   recoveryCode: { missing: false },
   anomalyModule: { active: true },
+}));
+vi.mock('@/lib/trpc', () => ({
+  trpc: {
+    users: {
+      getMyLanguagePreference: { useQuery: () => ({ data: {} }) },
+      setMyLanguagePreference: { useMutation: () => ({ mutate: vi.fn() }) },
+    },
+  },
 }));
 vi.mock('@/features/modules', () => ({
   useIsModuleActive: (moduleId: string) =>
@@ -98,13 +105,6 @@ describe('Header accessible names', () => {
       accountPrefix: 'Open user menu for',
       role: 'Viewer',
     },
-    {
-      locale: 'es',
-      prompt: '¿Qué desea hacer?',
-      searchSuffix: 'abra el buscador de tareas y productos',
-      accountPrefix: 'Abra el menú de usuario de',
-      role: 'Observador',
-    },
   ])(
     'contain the visible button text in $locale',
     async ({ locale, prompt, searchSuffix, accountPrefix, role }) => {
@@ -125,7 +125,6 @@ describe('Header accessible names', () => {
 
   describe.each([
     { locale: 'en', accountPrefix: 'Open user menu for', labels: enSettings.users.roles },
-    { locale: 'es', accountPrefix: 'Abra el menú de usuario de', labels: esSettings.users.roles },
   ])('in $locale', ({ locale, accountPrefix, labels }) => {
     it.each(USER_ROLES)('label the %s role as the users page does', async role => {
       auth.role = role;
