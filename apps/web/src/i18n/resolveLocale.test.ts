@@ -32,7 +32,7 @@ describe('resolveLocale', () => {
     expect(resolveLocale('en')).toBe('en');
   });
 
-  it('preserves the browser regional locale for system preference', () => {
+  it('defaults to Amharic for system preference regardless of browser locale', () => {
     Object.defineProperty(globalThis, 'navigator', {
       configurable: true,
       value: {
@@ -41,10 +41,10 @@ describe('resolveLocale', () => {
       },
     });
 
-    expect(resolveLocale('system')).toBe('es-CO');
+    expect(resolveLocale('system')).toBe('am');
   });
 
-  it('falls back to English when navigator provides no usable locale', () => {
+  it('defaults to Amharic when navigator provides no usable locale', () => {
     Object.defineProperty(globalThis, 'navigator', {
       configurable: true,
       value: {
@@ -53,7 +53,7 @@ describe('resolveLocale', () => {
       },
     });
 
-    expect(resolveLocale('system')).toBe('en');
+    expect(resolveLocale('system')).toBe('am');
   });
 });
 
@@ -135,8 +135,8 @@ describe('resolveBootLocale', () => {
     expect(resolveBootLocale()).toBe('es');
   });
 
-  it('falls back to the OS language on a device with no cached tenant', () => {
+  it('defaults to Amharic on a device with no saved language or cached tenant', () => {
     setNavigatorLanguage('es-CO');
-    expect(resolveBootLocale()).toBe('es-CO');
+    expect(resolveBootLocale()).toBe('am');
   });
 });
