@@ -430,8 +430,11 @@ describe('Sales tRPC Router', () => {
     }
   });
 
-  it('creates a sale using the site sequential, VAT extraction, and normalized stock movement', async () => {
+  it('allows a cashier to sell from a factory using the existing checkout', async () => {
     const db = getDatabase();
+    const originalSite = await db.select().from(sites).where(eq(sites.id, siteId)).get();
+    if (!originalSite) throw new Error('Expected seeded site');
+    await db.update(sites).set({ siteType: 'factory' }).where(eq(sites.id, siteId));
     const customerId = nanoid();
     const productId = nanoid();
 
@@ -501,7 +504,7 @@ describe('Sales tRPC Router', () => {
       updatedAt: now,
     });
 
-    const caller = appRouter.createCaller(createTestContext());
+    const caller = appRouter.createCaller(createTestContext('cashier'));
     const cashSessionBeforeSale = await db
       .select({
         expectedBalance: cashSessions.expectedBalance,
@@ -629,6 +632,7 @@ describe('Sales tRPC Router', () => {
       note: `Sale ${result.saleNumber} · Main Site`,
       createdBy: userId,
     });
+    await db.update(sites).set({ siteType: originalSite.siteType }).where(eq(sites.id, siteId));
   });
 
   it('freezes IVA and INC on the same Colombian sale line and preserves the compatibility total', async () => {
