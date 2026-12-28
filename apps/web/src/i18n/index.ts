@@ -80,7 +80,7 @@ function syncElectronMainLocale(language: string) {
     return;
   }
 
-  void window.electron?.updateMainLocale?.('en');
+  void window.electron?.updateMainLocale?.(toSupportedAppLocale(language));
 }
 
 void i18next

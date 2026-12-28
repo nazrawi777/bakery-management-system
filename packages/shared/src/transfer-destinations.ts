@@ -18,7 +18,7 @@ export const TRANSFER_DESTINATION_LIMITS = {
   qrPayload: 512,
 } as const;
 
-export const TRANSFER_QR_LOCALES = ['es', 'en'] as const;
+export const TRANSFER_QR_LOCALES = ['am', 'en'] as const;
 export type TransferQrLocale = (typeof TRANSFER_QR_LOCALES)[number];
 
 const BRAND: Record<Exclude<TransferDestinationKind, 'bank_account'>, string> = {
@@ -28,7 +28,7 @@ const BRAND: Record<Exclude<TransferDestinationKind, 'bank_account'>, string> = 
 };
 
 const ACCOUNT_TYPE_WORD: Record<TransferQrLocale, Record<BankAccountType, string>> = {
-  es: { savings: 'Ahorros', checking: 'Corriente' },
+  am: { savings: 'የቁጠባ ሂሳብ', checking: 'የቼኪንግ ሂሳብ' },
   en: { savings: 'Savings', checking: 'Checking' },
 };
 
@@ -185,7 +185,7 @@ export function buildTransferQr(
   if (destination.qrPayload && isEmvcoQrPayload(destination.qrPayload)) {
     return { format: 'emvco', payload: destination.qrPayload, amountIncluded: false };
   }
-  const locale = options.locale ?? 'es';
+  const locale = options.locale ?? 'am';
   const heading =
     destination.kind === 'bank_account'
       ? [

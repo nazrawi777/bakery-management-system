@@ -38,7 +38,7 @@ import { summarizeItemTaxBreakdown } from './tax-breakdown.js';
 
 type RuntimeSale = Awaited<ReturnType<typeof getSaleRecord>>;
 
-const STATUS_LABELS: Record<'en' | 'es', Record<FiscalDocumentStatus, string>> = {
+const STATUS_LABELS: Record<'en' | 'am', Record<FiscalDocumentStatus, string>> = {
   en: {
     pending: 'Pending',
     sent: 'Sent',
@@ -49,19 +49,19 @@ const STATUS_LABELS: Record<'en' | 'es', Record<FiscalDocumentStatus, string>> =
     notified_correction: 'Correction notified',
     partial_send: 'Partially sent',
   },
-  es: {
-    pending: 'Pendiente',
-    sent: 'Enviado',
-    accepted: 'Aceptado',
-    rejected: 'Rechazado',
-    contingency: 'Contingencia',
-    voided: 'Anulado',
-    notified_correction: 'Corrección notificada',
-    partial_send: 'Enviado parcialmente',
+  am: {
+    pending: 'በመጠባበቅ ላይ',
+    sent: 'ተልኳል',
+    accepted: 'ተቀባይነት አግኝቷል',
+    rejected: 'ውድቅ ተደርጓል',
+    contingency: 'ጊዜያዊ ሁኔታ',
+    voided: 'ተሰርዟል',
+    notified_correction: 'ማስተካከያ ተገልጿል',
+    partial_send: 'በከፊል ተልኳል',
   },
 };
 
-const RECEIPT_LABELS: Record<'en' | 'es', ReceiptRenderLabels> = {
+const RECEIPT_LABELS: Record<'en' | 'am', ReceiptRenderLabels> = {
   en: {
     documentTitle: 'Receipt',
     itemColumns: {
@@ -101,49 +101,49 @@ const RECEIPT_LABELS: Record<'en' | 'es', ReceiptRenderLabels> = {
       },
     },
   },
-  es: {
-    documentTitle: 'Recibo',
+  am: {
+    documentTitle: 'ደረሰኝ',
     itemColumns: {
-      name: 'Ítem',
-      qty: 'Cant.',
-      unitPrice: 'Precio',
-      taxPercent: 'Imp. %',
-      discount: 'Descuento',
-      total: 'Total',
+      name: 'እቃ',
+      qty: 'ብዛት',
+      unitPrice: 'ዋጋ',
+      taxPercent: 'ግብር %',
+      discount: 'ቅናሽ',
+      total: 'ድምር',
     },
     totalsLines: {
-      subtotal: 'Subtotal',
-      discount: 'Descuento',
-      taxTotal: 'Impuesto',
+      subtotal: 'ንዑስ ድምር',
+      discount: 'ቅናሽ',
+      taxTotal: 'ግብር',
       taxIva: 'IVA',
       taxInc: 'INC',
-      tip: 'Propina',
-      serviceCharge: 'Servicio',
-      rounding: 'Redondeo',
-      grandTotal: 'Total',
+      tip: 'ጉርሻ',
+      serviceCharge: 'አገልግሎት',
+      rounding: 'ማጠጋጋት',
+      grandTotal: 'ጠቅላላ ድምር',
     },
     tendersTable: {
-      method: 'Método',
-      reference: 'Referencia',
-      amount: 'Monto',
-      change: 'Cambio',
-      received: 'Efectivo recibido',
+      method: 'የክፍያ ዘዴ',
+      reference: 'ማጣቀሻ',
+      amount: 'መጠን',
+      change: 'ቀሪ ገንዘብ',
+      received: 'የተቀበለ ገንዘብ',
       points: 'pts',
       methods: {
-        cash: 'Efectivo',
-        card: 'Tarjeta',
-        transfer: 'Transferencia',
-        credit: 'Crédito',
-        loyalty: 'Puntos',
-        storeCredit: 'Crédito de tienda',
-        other: 'Otro',
+        cash: 'ጥሬ ገንዘብ',
+        card: 'ካርድ',
+        transfer: 'ዝውውር',
+        credit: 'ዱቤ',
+        loyalty: 'የታማኝነት ነጥቦች',
+        storeCredit: 'የሱቅ ዱቤ',
+        other: 'ሌላ',
       },
     },
   },
 };
 
-function supportedLanguage(language: string): 'en' | 'es' {
-  return language === 'es' ? 'es' : 'en';
+function supportedLanguage(language: string): 'en' | 'am' {
+  return language === 'am' ? 'am' : 'en';
 }
 
 function fiscalAuthority(countryCode: string): string {
@@ -157,7 +157,7 @@ function isPlaceholderIdentifier(value: string): boolean {
   return value.startsWith('pending-');
 }
 
-function languageFromLocale(locale: string): 'en' | 'es' {
+function languageFromLocale(locale: string): 'en' | 'am' {
   return supportedLanguage(locale.split(/[-_]/, 1)[0]?.toLowerCase() ?? 'en');
 }
 
@@ -171,31 +171,31 @@ export function localizeRenderFiscal(
 ): RenderFiscal {
   const lang = supportedLanguage(language);
   const authority = fiscalAuthority(document.countryCode);
-  const maturityLabels: Record<'en' | 'es', Record<FiscalAdapterMaturity, string>> = {
+  const maturityLabels: Record<'en' | 'am', Record<FiscalAdapterMaturity, string>> = {
     en: { mock: 'Demo only', draft: 'Unsigned draft', certified: 'Certified' },
-    es: { mock: 'Solo demostración', draft: 'Borrador sin firma', certified: 'Certificado' },
+    am: { mock: 'ማሳያ ብቻ', draft: 'ያልተፈረመ ረቂቅ', certified: 'የተረጋገጠ' },
   };
   const notices: Record<
-    'en' | 'es',
+    'en' | 'am',
     Record<Exclude<FiscalAdapterMaturity, 'certified'>, string>
   > = {
     en: {
       mock: `Demo only — this document was not transmitted to ${authority} and cannot be verified there.`,
       draft: `Unsigned draft — this document was not transmitted to ${authority} and cannot be verified there.`,
     },
-    es: {
-      mock: `Solo demostración — este documento no se transmitió a ${authority} y no puede verificarse allí.`,
-      draft: `Borrador sin firma — este documento no se transmitió a ${authority} y no puede verificarse allí.`,
+    am: {
+      mock: `ማሳያ ብቻ — ይህ ሰነድ ወደ ${authority} አልተላከም።`,
+      draft: `ያልተፈረመ ረቂቅ — ይህ ሰነድ ወደ ${authority} አልተላከም።`,
     },
   };
   const evidenceLabels =
-    lang === 'es'
+    lang === 'am'
       ? {
-          document: 'Documento',
-          status: 'Estado',
-          maturity: 'Modo fiscal',
-          resolution: 'Resolución',
-          identifier: 'Identificador fiscal local',
+          document: 'ሰነድ',
+          status: 'ሁኔታ',
+          maturity: 'የግብር ሁኔታ',
+          resolution: 'ውሳኔ',
+          identifier: 'አካባቢያዊ የግብር መለያ',
         }
       : {
           document: 'Document',

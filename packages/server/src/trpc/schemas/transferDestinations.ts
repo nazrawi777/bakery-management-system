@@ -42,5 +42,5 @@ export const removeTransferDestinationInput = z.object({ siteId: id, id });
 export const chargeTransferDestinationsInput = z.object({
   siteId: id,
   amount: z.number().finite().nonnegative().max(1e12).nullish(),
-  locale: z.enum(TRANSFER_QR_LOCALES).default('es'),
+  locale: z.enum(TRANSFER_QR_LOCALES).default('am'),
 });
