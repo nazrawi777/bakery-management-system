@@ -319,6 +319,78 @@ describe('Sales tRPC Router', () => {
     expect(result.pendingPaymentsTotal).toBeCloseTo(59.5);
   });
 
+  it('keeps a cashier in the active shop book while the owner sees the combined sale list', async () => {
+    const db = getDatabase();
+    const id = nanoid();
+    const otherSiteId = nanoid();
+    const otherSessionId = nanoid();
+    const now = new Date().toISOString();
+    const currentSite = await db.select().from(sites).where(eq(sites.id, siteId)).get();
+    if (!currentSite) throw new Error('Expected current shop');
+
+    await db.insert(sites).values({
+      id: otherSiteId,
+      tenantId,
+      companyId: currentSite.companyId,
+      name: `Second shop ${id}`,
+      siteType: 'shop',
+      siteCode: `SECOND-${id.slice(0, 8)}`,
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.insert(cashSessions).values({
+      id: otherSessionId,
+      tenantId,
+      siteId: otherSiteId,
+      cashierId: userId,
+      registerName: 'Other shop register',
+      openingFloat: 0,
+      openingCountDenominations: [],
+      expectedBalance: 0,
+      status: 'open',
+      openedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.insert(sales).values({
+      id,
+      tenantId,
+      saleNumber: `SITE-SCOPE-${id}`,
+      siteNameSnapshot: `Second shop ${id}`,
+      subtotal: 10,
+      taxAmount: 0,
+      discountAmount: 0,
+      total: 10,
+      paymentMethod: 'cash',
+      paymentStatus: 'paid',
+      status: 'completed',
+      cashSessionId: otherSessionId,
+      createdBy: userId,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    try {
+      const cashier = appRouter.createCaller(createTestContext('cashier'));
+      const owner = appRouter.createCaller(createTestContext('admin'));
+      expect((await cashier.sales.list({ page: 1, perPage: 100 })).items).not.toContainEqual(
+        expect.objectContaining({ id })
+      );
+      await expect(cashier.sales.getById({ id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+      await expect(cashier.sales.findByReceipt({ code: `SITE-SCOPE-${id}` })).resolves.toBeNull();
+      expect((await owner.sales.list({ page: 1, perPage: 100 })).items).toContainEqual(
+        expect.objectContaining({ id })
+      );
+    } finally {
+      await db.delete(sales).where(and(eq(sales.id, id), eq(sales.tenantId, tenantId)));
+      await db
+        .delete(cashSessions)
+        .where(and(eq(cashSessions.id, otherSessionId), eq(cashSessions.tenantId, tenantId)));
+      await db.delete(sites).where(and(eq(sites.id, otherSiteId), eq(sites.tenantId, tenantId)));
+    }
+  });
+
   it('keeps a partially returned unpaid sale in the pending-payments KPI', async () => {
     // The two axes used to share payment_status, so writing the return state
     // erased the collection state: a pending ticket partially returned stopped

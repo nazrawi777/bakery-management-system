@@ -8,6 +8,7 @@
  * @module trpc/routers/sales/queries
  */
 import { and, desc, eq, gte, inArray, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
+import { TRPCError } from '@trpc/server';
 import {
   assertCanViewSaleDraft,
   parkedDraftOwnedBy,
@@ -127,6 +128,17 @@ export const salesQueryProcedures = {
     const offset = (page - 1) * perPage;
 
     const conditions = [eq(sales.tenantId, ctx.tenantId)];
+    if (ctx.user?.role === 'cashier') {
+      conditions.push(
+        ctx.siteId
+          ? sql`${sales.cashSessionId} IN (
+              SELECT ${cashSessions.id} FROM ${cashSessions}
+              WHERE ${cashSessions.tenantId} = ${ctx.tenantId}
+                AND ${cashSessions.siteId} = ${ctx.siteId}
+            )`
+          : sql`1 = 0`
+      );
+    }
     if (customerId) conditions.push(eq(sales.customerId, customerId));
     if (status) {
       conditions.push(eq(sales.status, status));
@@ -239,6 +251,7 @@ export const salesQueryProcedures = {
   findByReceipt: cashierManagerOrAdminProcedure
     .input(findSaleByReceiptInput)
     .query(({ ctx, input }) => {
+      if (ctx.user?.role === 'cashier' && !ctx.siteId) return null;
       const saleNumber = receiptCodeToSaleNumber(input.code);
       const row = ctx.db
         .select({
@@ -254,6 +267,15 @@ export const salesQueryProcedures = {
           and(
             eq(sales.tenantId, ctx.tenantId),
             eq(sales.status, 'completed'),
+            ...(ctx.user?.role === 'cashier'
+              ? [
+                  sql`${sales.cashSessionId} IN (
+                    SELECT ${cashSessions.id} FROM ${cashSessions}
+                    WHERE ${cashSessions.tenantId} = ${ctx.tenantId}
+                      AND ${cashSessions.siteId} = ${ctx.siteId}
+                  )`,
+                ]
+              : []),
             // Exact and upper-cased matches keep the (tenant, sale_number) index usable.
             inArray(sales.saleNumber, [...new Set([saleNumber, saleNumber.toUpperCase()])])
           )
@@ -310,6 +332,27 @@ export const salesQueryProcedures = {
   /** Get a single sale with its line items. */
   getById: nonFactoryStaffProcedure.input(getSaleInput).query(async ({ ctx, input }) => {
     const sale = await getSaleRecord(ctx.db, ctx.tenantId, input.id);
+    if (ctx.user?.role === 'cashier') {
+      const belongsToActiveSite =
+        ctx.siteId !== null &&
+        sale.cashSessionId !== null &&
+        Boolean(
+          await ctx.db
+            .select({ id: cashSessions.id })
+            .from(cashSessions)
+            .where(
+              and(
+                eq(cashSessions.id, sale.cashSessionId),
+                eq(cashSessions.tenantId, ctx.tenantId),
+                eq(cashSessions.siteId, ctx.siteId)
+              )
+            )
+            .get()
+        );
+      if (!belongsToActiveSite) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Sale not found' });
+      }
+    }
     if (ctx.user) {
       assertCanViewSaleDraft(
         ctx.db,
