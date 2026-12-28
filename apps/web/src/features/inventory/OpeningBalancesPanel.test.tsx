@@ -4,9 +4,10 @@ import userEvent from '@testing-library/user-event';
 import i18next from 'i18next';
 import { render } from '@/test/utils';
 
-const { useAuthMock, createPlanMock } = vi.hoisted(() => ({
+const { useAuthMock, createPlanMock, sessionsMock } = vi.hoisted(() => ({
   useAuthMock: vi.fn(),
   createPlanMock: vi.fn(),
+  sessionsMock: { items: [] as Array<Record<string, unknown>> },
 }));
 vi.mock('@/features/auth/AuthProvider', () => ({ useAuth: useAuthMock }));
 vi.mock('@/components/feedback/ToastProvider', () => ({
@@ -30,7 +31,7 @@ vi.mock('@/lib/trpc', () => {
       }),
       inventory: {
         openings: {
-          list: { useQuery: () => ({ data: { items: [] }, isLoading: false }) },
+          list: { useQuery: () => ({ data: sessionsMock, isLoading: false }) },
           createPlan: { useMutation: () => mutation(createPlanMock) },
           saveDraft: { useMutation: () => mutation() },
           approve: { useMutation: () => mutation() },
@@ -52,6 +53,7 @@ describe('OpeningBalancesPanel', () => {
   });
 
   it('lets the owner set an opening date and prepare drafts for all locations', async () => {
+    sessionsMock.items = [];
     useAuthMock.mockReturnValue({ user: { id: 'owner-1', role: 'admin' } });
     createPlanMock.mockClear();
     const user = userEvent.setup();
@@ -63,5 +65,26 @@ describe('OpeningBalancesPanel', () => {
     expect(createPlanMock).toHaveBeenCalledWith({
       businessDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
     });
+  });
+
+  it('shows the owner that a saved opening count is pending while sales may continue', () => {
+    useAuthMock.mockReturnValue({ user: { id: 'owner-1', role: 'admin' } });
+    sessionsMock.items = [
+      {
+        id: 'opening-1',
+        siteId: 'shop-1',
+        siteName: 'Shop 1',
+        siteType: 'shop',
+        businessDate: '2026-12-28',
+        openingCashAmount: 20,
+        status: 'draft',
+        lines: [],
+        corrections: [],
+      },
+    ];
+    render(<OpeningBalancesPanel />);
+
+    expect(screen.getByText(/pending owner approval/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Approve opening' })).toBeInTheDocument();
   });
 });

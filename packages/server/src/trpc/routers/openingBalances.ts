@@ -347,7 +347,22 @@ export const openingBalancesRouter = router({
             )
           )
           .run();
-        if (normalized.length) tx.insert(openingBalanceLines).values(normalized).run();
+        const linesWithStockBaseline = normalized.map(line => {
+          const balance = tx
+            .select({ onHand: inventoryBalances.onHand })
+            .from(inventoryBalances)
+            .where(
+              and(
+                eq(inventoryBalances.tenantId, ctx.tenantId),
+                eq(inventoryBalances.siteId, session.siteId),
+                eq(inventoryBalances.productId, line.productId)
+              )
+            )
+            .get();
+          return { ...line, stockAtCount: balance?.onHand ?? 0 };
+        });
+        if (linesWithStockBaseline.length)
+          tx.insert(openingBalanceLines).values(linesWithStockBaseline).run();
         tx.update(openingBalanceSessions)
           .set({
             openingCashAmount: input.openingCashAmount,
@@ -425,7 +440,9 @@ export const openingBalancesRouter = router({
             )
             .get();
           const previousStock = before?.onHand ?? 0;
-          const openingDelta = line.baseQuantity - previousStock;
+          const postCountMovement = previousStock - (line.stockAtCount ?? previousStock);
+          const countedPlusMovements = line.baseQuantity + postCountMovement;
+          const openingDelta = countedPlusMovements - previousStock;
           const nextStock =
             applyInventoryBalanceDelta(tx, {
               tenantId: ctx.tenantId,

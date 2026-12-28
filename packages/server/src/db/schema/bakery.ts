@@ -163,6 +163,8 @@ export const openingBalanceLines = sqliteTable(
     packageSizeUsed: real('package_size_used'),
     packageUnitUsed: text('package_unit_used'),
     densityGramsPerMlUsed: real('density_grams_per_ml_used'),
+    /** Live stock when this saved physical count was recorded, used to preserve later movements. */
+    stockAtCount: real('stock_at_count'),
     createdAt: text('created_at').notNull().default(sqliteNow).$defaultFn(nowIso),
   },
   table => [

@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { render } from '@/test/utils';
 import { formatCurrency } from '@/lib/utils';
 import type { CashSession } from '@/types';
@@ -101,6 +102,32 @@ describe('SalesCheckoutPanel dock', () => {
 
     renderDock({ canCharge: false });
     expect(screen.queryByTestId('checkout-ready')).not.toBeInTheDocument();
+  });
+
+  it('shows a low-stock warning to a shop cashier and still completes the charge action', async () => {
+    const user = userEvent.setup();
+    const onCharge = vi.fn();
+    renderDock({
+      currentSite: { id: 'shop-1', name: 'Shop 1', siteType: 'shop' } as never,
+      selectedRegisterAssignment: { id: 'register-shop-1', siteId: 'shop-1' } as never,
+      preflightItems: [
+        {
+          id: 'insufficient_stock',
+          severity: 'warning',
+          messageKey: 'preflight.items.insufficient_stock.message',
+          messageValues: { product: 'Bread', count: 1, otherCount: 0 },
+        },
+      ],
+      onCharge,
+    });
+
+    expect(await screen.findByTestId('checkout-preflight-warning-insufficient_stock')).toHaveTextContent(
+      'Stock might run short on Bread'
+    );
+    const charge = screen.getByTestId('checkout-primary-action');
+    expect(charge).toBeEnabled();
+    await user.click(charge);
+    expect(onCharge).toHaveBeenCalledOnce();
   });
 
   it('leaves the missing printer to the device pill', () => {

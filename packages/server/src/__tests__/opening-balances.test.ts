@@ -6,6 +6,7 @@ import { createServer, type PuntovivoServer } from '../index.js';
 import {
   companies,
   inventoryBalances,
+  inventoryMovements,
   openingBalanceCorrections,
   openingBalanceSessions,
   products,
@@ -126,6 +127,46 @@ describe('Feature 24 opening balances', () => {
       .run();
   });
 
+  it('keeps a sale movement made after the saved count: count 100, sell 20, approve, stock 80', async () => {
+    const owner = appRouter.createCaller(makeContext(server, tenantId, ownerId, 'admin', siteId));
+    const factory = appRouter.createCaller(
+      makeContext(server, tenantId, factoryId, 'factory_staff', siteId)
+    );
+    await server.db.insert(inventoryBalances).values({
+      id: nanoid(), tenantId, siteId, productId, onHand: 100,
+    }).run();
+    const plan = await owner.inventory.openings.createPlan({ businessDate: '2026-12-28' });
+    const session = plan.items.find(item => item.siteId === siteId)!;
+    await factory.inventory.openings.saveDraft({
+      sessionId: session.id,
+      openingCashAmount: 0,
+      lines: [{ productId, quantity: 100, unit: 'piece' }],
+    });
+
+    // Record the post-count sale movement and resulting live balance.
+    await server.db.update(inventoryBalances).set({ onHand: 80 }).where(
+      and(
+        eq(inventoryBalances.tenantId, tenantId),
+        eq(inventoryBalances.siteId, siteId),
+        eq(inventoryBalances.productId, productId)
+      )
+    ).run();
+    await server.db.insert(inventoryMovements).values({
+      id: nanoid(), tenantId, siteId, productId, type: 'sale', quantity: -20,
+      previousStock: 100, newStock: 80, reference: 'test-sale-after-count',
+      notes: 'Sale after opening count was saved', createdBy: factoryId,
+    }).run();
+
+    await owner.inventory.openings.approve({ sessionId: session.id });
+    expect(await server.db.select().from(inventoryBalances).where(
+      and(
+        eq(inventoryBalances.tenantId, tenantId),
+        eq(inventoryBalances.siteId, siteId),
+        eq(inventoryBalances.productId, productId)
+      )
+    ).get()).toMatchObject({ onHand: 80 });
+  });
+
   it('converts bag counts to base stock on owner approval and requires reasoned corrections afterward', async () => {
     const owner = appRouter.createCaller(makeContext(server, tenantId, ownerId, 'admin', siteId));
     const factory = appRouter.createCaller(
@@ -141,21 +182,15 @@ describe('Feature 24 opening balances', () => {
     const plan = await owner.inventory.openings.createPlan({ businessDate: '2026-12-28' });
     const session = plan.items.find(item => item.siteId === siteId)!;
 
+    await server.db
+      .insert(inventoryBalances)
+      .values({ id: nanoid(), tenantId, siteId, productId, onHand: 3000 })
+      .run();
     await factory.inventory.openings.saveDraft({
       sessionId: session.id,
       openingCashAmount: 1250,
       lines: [{ productId, quantity: 10, unit: 'bag' }],
     });
-    await server.db
-      .insert(inventoryBalances)
-      .values({
-        id: nanoid(),
-        tenantId,
-        siteId,
-        productId,
-        onHand: 3000,
-      })
-      .run();
     expect(
       (await owner.inventory.openings.list({ businessDate: '2026-12-28' })).items[0]
     ).toMatchObject({
@@ -185,14 +220,14 @@ describe('Feature 24 opening balances', () => {
         )
         .get()
     ).toMatchObject({ onHand: 500000 });
+    const savedLine = (await owner.inventory.openings.list({ businessDate: '2026-12-28' }))
+      .items[0]!.lines[0]!;
     expect(
-      (
-        await server.db
-          .select()
-          .from(unitConversionSnapshots)
-          .where(eq(unitConversionSnapshots.referenceType, 'opening_stock'))
-          .all()
-      )[0]
+      await server.db
+        .select()
+        .from(unitConversionSnapshots)
+        .where(eq(unitConversionSnapshots.referenceId, savedLine.id))
+        .get()
     ).toMatchObject({
       enteredQuantity: 10,
       enteredUnit: 'bag',

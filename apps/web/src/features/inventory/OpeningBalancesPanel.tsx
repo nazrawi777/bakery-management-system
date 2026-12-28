@@ -173,6 +173,11 @@ export function OpeningBalancesPanel() {
                     : t('openingBalances.draft')}{' '}
                   · {t('openingBalances.cash')}: {session.openingCashAmount.toLocaleString()}
                 </p>
+                {isOwner && session.status === 'draft' && (
+                  <p className="mt-1 text-sm font-medium text-warning-800">
+                    {t('openingBalances.pendingApproval')}
+                  </p>
+                )}
               </div>
               <div className="flex gap-2">
                 {session.status === 'draft' && (
