@@ -77,13 +77,13 @@ describe('language preference storage', () => {
     expect(readLanguagePreference()).toBe('es');
   });
 
-  it('falls back to system when localStorage is not a real Storage implementation', () => {
+  it('uses the Amharic default when localStorage is not a real Storage implementation', () => {
     Object.defineProperty(window, 'localStorage', {
       configurable: true,
       value: {},
     });
 
-    expect(readLanguagePreference()).toBe('system');
+    expect(readLanguagePreference()).toBe('am');
   });
 
   it('ignores storage write attempts when setItem is unavailable', () => {
@@ -129,10 +129,10 @@ describe('resolveBootLocale', () => {
     expect(resolveBootLocale()).toBe('en');
   });
 
-  it('boots the cached tenant language over the OS language', () => {
+  it('keeps the Amharic default when there is no saved user choice', () => {
     setNavigatorLanguage('en-US');
     persistTenantLanguage('es');
-    expect(resolveBootLocale()).toBe('es');
+    expect(resolveBootLocale()).toBe('am');
   });
 
   it('defaults to Amharic on a device with no saved language or cached tenant', () => {
