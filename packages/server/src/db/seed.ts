@@ -299,6 +299,8 @@ export async function seedDefaultData(db: DatabaseInstance): Promise<void> {
       tenantId,
       companyId: company.id,
       name: DEFAULT_SITE.name,
+      siteType: 'shop',
+      siteCode: 'MAIN',
       address: company.address,
       phone: company.phone,
       isActive: true,
