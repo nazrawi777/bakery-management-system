@@ -54,7 +54,48 @@ export const searchUnitsInput = z.object({
   limit: z.number().int().min(1).max(50).default(20),
 });
 
+export const listUnitPackagesInput = z.object({
+  productId: z.string().min(1).optional(),
+  supplierId: z.string().min(1).optional(),
+  includeInactive: z.boolean().default(false),
+});
+
+export const saveUnitPackageInput = z.object({
+  id: z.string().min(1).optional(),
+  productId: z.string().min(1, 'Product is required'),
+  supplierId: z.string().min(1).nullable().optional(),
+  packageName: z.string().trim().min(1).max(64).default('bag'),
+  packageSize: z.number().positive('Package size must be greater than zero').finite(),
+  packageUnit: z.enum(['kg', 'g', 'litre', 'ml', 'piece']),
+  baseUnit: z.enum(['g', 'ml', 'piece']),
+  densityGramsPerMl: z.number().positive('Density must be greater than zero').finite().nullable().optional(),
+  densityApproved: z.boolean().default(false),
+  effectiveFrom: z.string().min(1).optional(),
+  isActive: z.boolean().default(true),
+});
+
+export const convertUnitInput = z.object({
+  quantity: z.number().min(0, 'Quantity cannot be negative').finite(),
+  fromUnit: z.string().trim().min(1),
+  toUnit: z.string().trim().min(1).nullable().optional(),
+  productId: z.string().min(1).optional(),
+  supplierId: z.string().min(1).nullable().optional(),
+  packageSize: z.number().positive().finite().nullable().optional(),
+  packageUnit: z.string().trim().min(1).nullable().optional(),
+  densityGramsPerMl: z.number().positive().finite().nullable().optional(),
+  densityApproved: z.boolean().optional(),
+  decimalPrecision: z.number().int().min(0).max(9).default(6),
+});
+
+export const recordConversionSnapshotInput = convertUnitInput.extend({
+  productId: z.string().min(1, 'Product is required'),
+  referenceType: z.string().trim().min(1).max(64),
+  referenceId: z.string().trim().min(1).max(128),
+});
+
 export type ListUnitsInput = z.infer<typeof listUnitsInput>;
 export type CreateUnitInput = z.infer<typeof createUnitInput>;
 export type UpdateUnitInput = z.infer<typeof updateUnitInput>;
 export type SearchUnitsInput = z.infer<typeof searchUnitsInput>;
+export type SaveUnitPackageInput = z.infer<typeof saveUnitPackageInput>;
+export type ConvertUnitInput = z.infer<typeof convertUnitInput>;

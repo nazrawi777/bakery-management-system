@@ -59,3 +59,4 @@ export * from './schema/installation.js';
 
 export * from './schema/push.js';
 export * from './schema/businessCalendar.js';
+export * from './schema/bakery.js';

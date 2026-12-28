@@ -15,25 +15,37 @@
  */
 
 import { TRPCError } from '@trpc/server';
-import { and, eq, like, or } from 'drizzle-orm';
+import { and, desc, eq, isNull, like, or } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
+import { convertBakeryQuantity, UnitConversionError } from '@puntovivo/shared/units';
 import { router } from '../init.js';
 import { tenantProcedure } from '../middleware/tenant.js';
-import { adminProcedure } from '../middleware/roles.js';
-import { units } from '../../db/schema.js';
+import { adminProcedure, createRoleGuard } from '../middleware/roles.js';
+import { itemUnitPackages, products, providers, unitConversionSnapshots, units } from '../../db/schema.js';
 import { enqueueSyncInTransaction } from '../../services/sync/enqueue.js';
 import { writeAuditLog } from '../../services/audit-logs.js';
 import { lookupUnitStandard } from '../../services/units/unit-standards.js';
 import { throwServerError } from '../../lib/errorCodes.js';
 import { paginatedList } from '../lib/paginatedList.js';
 import {
+  convertUnitInput,
   createUnitInput,
   deleteUnitInput,
   getUnitInput,
+  listUnitPackagesInput,
   listUnitsInput,
+  recordConversionSnapshotInput,
+  saveUnitPackageInput,
   searchUnitsInput,
   updateUnitInput,
 } from '../schemas/units.js';
+
+const operationalUnitWriteProcedure = tenantProcedure.use(
+  createRoleGuard(
+    ['admin', 'manager', 'factory_staff', 'cashier'],
+    'Accountants and viewers cannot record unit conversion snapshots'
+  )
+);
 
 function rethrowUnitAbbreviationConflict(error: unknown, abbreviation: string): never {
   if (
@@ -288,4 +300,279 @@ export const unitsRouter = router({
 
     return { items };
   }),
+
+  /** List configured per-item / per-supplier package sizes and approved densities (Feature 25). */
+  listPackages: tenantProcedure.input(listUnitPackagesInput).query(async ({ ctx, input }) => {
+    const conditions = [eq(itemUnitPackages.tenantId, ctx.tenantId)];
+    if (input.productId) conditions.push(eq(itemUnitPackages.productId, input.productId));
+    if (input.supplierId) conditions.push(eq(itemUnitPackages.supplierId, input.supplierId));
+    if (!input.includeInactive) conditions.push(eq(itemUnitPackages.isActive, true));
+
+    const items = await ctx.db
+      .select()
+      .from(itemUnitPackages)
+      .where(and(...conditions))
+      .orderBy(desc(itemUnitPackages.effectiveFrom))
+      .all();
+    return { items };
+  }),
+
+  /**
+   * Owner configures a package size (e.g. 50 kg bag) and optional approved
+   * density per item and supplier. Does not alter historical snapshots.
+   */
+  savePackage: adminProcedure.input(saveUnitPackageInput).mutation(async ({ ctx, input }) => {
+    const product = await ctx.db
+      .select({ id: products.id })
+      .from(products)
+      .where(and(eq(products.id, input.productId), eq(products.tenantId, ctx.tenantId)))
+      .get();
+    if (!product) {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Product not found' });
+    }
+    if (input.supplierId) {
+      const supplier = await ctx.db
+        .select({ id: providers.id })
+        .from(providers)
+        .where(and(eq(providers.id, input.supplierId), eq(providers.tenantId, ctx.tenantId)))
+        .get();
+      if (!supplier) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Supplier not found' });
+      }
+    }
+
+    const now = new Date().toISOString();
+    const densityApproved = Boolean(input.densityApproved && input.densityGramsPerMl != null);
+
+    return ctx.db.transaction(
+      tx => {
+        if (input.id) {
+          const existing = tx
+            .select()
+            .from(itemUnitPackages)
+            .where(
+              and(eq(itemUnitPackages.id, input.id), eq(itemUnitPackages.tenantId, ctx.tenantId))
+            )
+            .get();
+          if (!existing) {
+            throw new TRPCError({ code: 'NOT_FOUND', message: 'Unit package not found' });
+          }
+          const updated = {
+            packageName: input.packageName,
+            packageSize: input.packageSize,
+            packageUnit: input.packageUnit,
+            baseUnit: input.baseUnit,
+            densityGramsPerMl: input.densityGramsPerMl ?? null,
+            densityApproved,
+            densityApprovedBy: densityApproved ? ctx.user!.id : null,
+            densityApprovedAt: densityApproved ? now : null,
+            effectiveFrom: input.effectiveFrom ?? now,
+            isActive: input.isActive,
+            updatedAt: now,
+          };
+          tx.update(itemUnitPackages)
+            .set(updated)
+            .where(
+              and(eq(itemUnitPackages.id, input.id), eq(itemUnitPackages.tenantId, ctx.tenantId))
+            )
+            .run();
+          writeAuditLog({
+            tx,
+            tenantId: ctx.tenantId,
+            actorId: ctx.user!.id,
+            action: 'unit_package.update',
+            resourceType: 'unit',
+            resourceId: input.id,
+            before: {
+              packageSize: existing.packageSize,
+              packageUnit: existing.packageUnit,
+              densityGramsPerMl: existing.densityGramsPerMl,
+              densityApproved: existing.densityApproved,
+            },
+            after: {
+              packageSize: updated.packageSize,
+              packageUnit: updated.packageUnit,
+              densityGramsPerMl: updated.densityGramsPerMl,
+              densityApproved: updated.densityApproved,
+            },
+          });
+          return { ...existing, ...updated };
+        }
+
+        const id = nanoid();
+        const row = {
+          id,
+          tenantId: ctx.tenantId,
+          productId: input.productId,
+          supplierId: input.supplierId ?? null,
+          packageName: input.packageName,
+          packageSize: input.packageSize,
+          packageUnit: input.packageUnit,
+          baseUnit: input.baseUnit,
+          densityGramsPerMl: input.densityGramsPerMl ?? null,
+          densityApproved,
+          densityApprovedBy: densityApproved ? ctx.user!.id : null,
+          densityApprovedAt: densityApproved ? now : null,
+          effectiveFrom: input.effectiveFrom ?? now,
+          isActive: input.isActive,
+          createdBy: ctx.user!.id,
+          createdAt: now,
+          updatedAt: now,
+        };
+        tx.insert(itemUnitPackages).values(row).run();
+        writeAuditLog({
+          tx,
+          tenantId: ctx.tenantId,
+          actorId: ctx.user!.id,
+          action: 'unit_package.create',
+          resourceType: 'unit',
+          resourceId: id,
+          before: null,
+          after: {
+            productId: row.productId,
+            supplierId: row.supplierId,
+            packageSize: row.packageSize,
+            packageUnit: row.packageUnit,
+            baseUnit: row.baseUnit,
+            densityGramsPerMl: row.densityGramsPerMl,
+            densityApproved: row.densityApproved,
+          },
+        });
+        return row;
+      },
+      { behavior: 'immediate' }
+    );
+  }),
+
+  /** Decimal-safe unit conversion using configured package size & approved density. */
+  convert: tenantProcedure.input(convertUnitInput).query(async ({ ctx, input }) => {
+    let pkg: typeof itemUnitPackages.$inferSelect | undefined;
+    if (input.productId) {
+      if (input.supplierId) {
+        pkg = await ctx.db
+          .select()
+          .from(itemUnitPackages)
+          .where(
+            and(
+              eq(itemUnitPackages.tenantId, ctx.tenantId),
+              eq(itemUnitPackages.productId, input.productId),
+              eq(itemUnitPackages.supplierId, input.supplierId),
+              eq(itemUnitPackages.isActive, true)
+            )
+          )
+          .orderBy(desc(itemUnitPackages.effectiveFrom))
+          .get();
+      }
+      if (!pkg) {
+        pkg = await ctx.db
+          .select()
+          .from(itemUnitPackages)
+          .where(
+            and(
+              eq(itemUnitPackages.tenantId, ctx.tenantId),
+              eq(itemUnitPackages.productId, input.productId),
+              isNull(itemUnitPackages.supplierId),
+              eq(itemUnitPackages.isActive, true)
+            )
+          )
+          .orderBy(desc(itemUnitPackages.effectiveFrom))
+          .get();
+      }
+    }
+
+    try {
+      const snapshot = convertBakeryQuantity(input.quantity, input.fromUnit, input.toUnit, {
+        packageSize: input.packageSize ?? pkg?.packageSize ?? null,
+        packageUnit: input.packageUnit ?? pkg?.packageUnit ?? null,
+        densityGramsPerMl: input.densityGramsPerMl ?? pkg?.densityGramsPerMl ?? null,
+        densityApproved: input.densityApproved ?? pkg?.densityApproved ?? false,
+        decimalPrecision: input.decimalPrecision,
+      });
+      return { ...snapshot, packageId: pkg?.id ?? null };
+    } catch (error) {
+      if (error instanceof UnitConversionError) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: error.message });
+      }
+      throw error;
+    }
+  }),
+
+  /**
+   * Persist an immutable conversion snapshot tied to a business record so
+   * changing a bag size later never alters historical records.
+   */
+  recordConversionSnapshot: operationalUnitWriteProcedure
+    .input(recordConversionSnapshotInput)
+    .mutation(async ({ ctx, input }) => {
+      let pkg: typeof itemUnitPackages.$inferSelect | undefined;
+      if (input.supplierId) {
+        pkg = await ctx.db
+          .select()
+          .from(itemUnitPackages)
+          .where(
+            and(
+              eq(itemUnitPackages.tenantId, ctx.tenantId),
+              eq(itemUnitPackages.productId, input.productId),
+              eq(itemUnitPackages.supplierId, input.supplierId),
+              eq(itemUnitPackages.isActive, true)
+            )
+          )
+          .orderBy(desc(itemUnitPackages.effectiveFrom))
+          .get();
+      }
+      if (!pkg) {
+        pkg = await ctx.db
+          .select()
+          .from(itemUnitPackages)
+          .where(
+            and(
+              eq(itemUnitPackages.tenantId, ctx.tenantId),
+              eq(itemUnitPackages.productId, input.productId),
+              isNull(itemUnitPackages.supplierId),
+              eq(itemUnitPackages.isActive, true)
+            )
+          )
+          .orderBy(desc(itemUnitPackages.effectiveFrom))
+          .get();
+      }
+
+      let snapshot;
+      try {
+        snapshot = convertBakeryQuantity(input.quantity, input.fromUnit, input.toUnit, {
+          packageSize: input.packageSize ?? pkg?.packageSize ?? null,
+          packageUnit: input.packageUnit ?? pkg?.packageUnit ?? null,
+          densityGramsPerMl: input.densityGramsPerMl ?? pkg?.densityGramsPerMl ?? null,
+          densityApproved: input.densityApproved ?? pkg?.densityApproved ?? false,
+          decimalPrecision: input.decimalPrecision,
+        });
+      } catch (error) {
+        if (error instanceof UnitConversionError) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: error.message });
+        }
+        throw error;
+      }
+
+      const id = nanoid();
+      const row = {
+        id,
+        tenantId: ctx.tenantId,
+        referenceType: input.referenceType,
+        referenceId: input.referenceId,
+        productId: input.productId,
+        supplierId: input.supplierId ?? null,
+        packageId: pkg?.id ?? null,
+        enteredQuantity: snapshot.enteredQuantity,
+        enteredUnit: snapshot.enteredUnit,
+        baseQuantity: snapshot.baseQuantity,
+        baseUnit: snapshot.baseUnit,
+        factorUsed: snapshot.factorUsed,
+        packageSizeUsed: snapshot.packageSizeUsed,
+        packageUnitUsed: snapshot.packageUnitUsed,
+        densityGramsPerMlUsed: snapshot.densityGramsPerMlUsed,
+        createdBy: ctx.user!.id,
+        createdAt: new Date().toISOString(),
+      };
+      await ctx.db.insert(unitConversionSnapshots).values(row).run();
+      return row;
+    }),
 });
