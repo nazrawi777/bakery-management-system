@@ -313,7 +313,7 @@ describe('wallet charge confirmation', () => {
   });
 
   it('tells the register whether to try a provider before it opens the sheet', async () => {
-    const forCharge = () => cashier().transferDestinations.forCharge({ siteId, locale: 'es' });
+    const forCharge = () => cashier().transferDestinations.forCharge({ siteId, locale: 'en' });
     expect((await forCharge()).autoConfirm).toBe(false);
     restore = __overridePaymentRailForTests('nequi', fake);
     expect((await forCharge()).autoConfirm).toBe(false);

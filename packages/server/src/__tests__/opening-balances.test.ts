@@ -8,7 +8,6 @@ import {
   inventoryBalances,
   inventoryMovements,
   openingBalanceCorrections,
-  openingBalanceSessions,
   products,
   sites,
   tenants,
@@ -61,10 +60,12 @@ describe('Feature 24 opening balances', () => {
     factoryId = nanoid();
     productId = nanoid();
     const passwordHash = await hash('TestPass123!');
-    await server.db
-      .insert(tenants)
-      .values({ id: tenantId, name: 'Bakery', slug: `bakery-${nanoid(6)}`, status: 'active' })
-      .run();
+    const tenantValues: typeof tenants.$inferInsert = {
+      id: tenantId,
+      name: 'Bakery',
+      slug: `bakery-${nanoid(6)}`,
+    };
+    await server.db.insert(tenants).values(tenantValues).run();
     await server.db.insert(companies).values({ id: companyId, tenantId, name: 'Bakery Co' }).run();
     await server.db
       .insert(sites)

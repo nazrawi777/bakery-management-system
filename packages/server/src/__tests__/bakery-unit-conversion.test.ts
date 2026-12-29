@@ -108,25 +108,26 @@ describe('Feature 25: bakery unit conversion', () => {
       const pw = await hash('TestPass123!');
 
       const companyId = nanoid();
-      await server.db.insert(tenants).values({
+      const tenantValues: typeof tenants.$inferInsert = {
         id: tenantId,
         name: 'Bakery Test',
         slug: `bakery-${nanoid(6)}`,
-        status: 'active',
-      }).run();
+      };
+      await server.db.insert(tenants).values(tenantValues).run();
       await server.db.insert(companies).values({
         id: companyId,
         tenantId,
         name: 'Bakery Co',
       }).run();
-      await server.db.insert(sites).values({
+      const siteValues: typeof sites.$inferInsert = {
         id: siteId,
         tenantId,
         companyId,
         name: 'Main Bakery',
-        code: 'MAIN',
-        siteType: 'main',
-      }).run();
+        siteCode: 'MAIN',
+        siteType: 'factory',
+      };
+      await server.db.insert(sites).values(siteValues).run();
       for (const [id, role] of [
         [adminId, 'admin'],
         [managerId, 'manager'],
