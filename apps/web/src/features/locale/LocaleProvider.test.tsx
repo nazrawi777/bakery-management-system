@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
+import { persistLanguagePreference } from '@/i18n/resolveLocale';
 import { getActiveTenantLocale, setActiveTenantLocale } from '@/lib/utils';
 import {
   LocaleSync,
@@ -40,7 +41,7 @@ vi.mock('@/lib/trpc', () => ({
 
 const colombiaLocale: ResolvedLocale = {
   locale: 'es-CO',
-  language: 'es',
+  language: 'am',
   countryCode: 'CO',
   currency: 'COP',
   currencySymbol: '$',
@@ -70,7 +71,7 @@ describe('LocaleSync ( store-backed locale)', () => {
     mockLocale = undefined;
     setActiveTenantLocale(null);
     __localeStoreForTests.getState().reset();
-    await i18n.changeLanguage('es');
+    await i18n.changeLanguage('am');
   });
 
   it('does not push the fallback language into i18n while unauthenticated', async () => {
@@ -94,7 +95,7 @@ describe('LocaleSync ( store-backed locale)', () => {
     await waitFor(() => {
       expect(getActiveTenantLocale()).toBeNull();
     });
-    expect(i18n.resolvedLanguage ?? i18n.language).toBe('es');
+    expect(i18n.resolvedLanguage ?? i18n.language).toBe('am');
   });
 
   it('uses the Amharic default when the authenticated user has no saved language', async () => {
@@ -168,12 +169,29 @@ describe('LocaleSync ( store-backed locale)', () => {
     );
 
     await waitFor(() => {
-      expect(window.localStorage.getItem('puntovivo-tenant-language')).toBe('es');
+      expect(window.localStorage.getItem('puntovivo-tenant-language')).toBe('am');
     });
   });
 
+  it('keeps a saved English choice when the tenant resolves to Amharic', async () => {
+    mockIsAuthenticated = true;
+    mockTenant = { id: 'tenant-1' };
+    mockLocale = colombiaLocale;
+    persistLanguagePreference('en');
+
+    render(
+      <>
+        <LocaleSync />
+        <LocaleProbe />
+      </>
+    );
+
+    await waitFor(() => expect(i18n.resolvedLanguage ?? i18n.language).toBe('en'));
+    expect(window.localStorage.getItem('puntovivo-language-preference')).toBe('en');
+  });
+
   it('keeps the cached tenant language across logout', async () => {
-    window.localStorage.setItem('puntovivo-tenant-language', 'es');
+    window.localStorage.setItem('puntovivo-tenant-language', 'am');
     mockIsAuthenticated = false;
     mockTenant = null;
     mockLocale = undefined;
@@ -190,6 +208,6 @@ describe('LocaleSync ( store-backed locale)', () => {
     });
     // The next operator on this terminal is overwhelmingly the same shop:
     // dropping the cache here would restore the boot-language jump.
-    expect(window.localStorage.getItem('puntovivo-tenant-language')).toBe('es');
+    expect(window.localStorage.getItem('puntovivo-tenant-language')).toBe('am');
   });
 });

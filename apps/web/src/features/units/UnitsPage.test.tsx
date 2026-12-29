@@ -76,11 +76,11 @@ import { UnitsPage } from './UnitsPage';
 
 beforeAll(async () => {
   useAuthMock.mockReturnValue({ user: { id: 'admin-1', role: 'admin' } });
-  await i18next.changeLanguage('es');
+  await i18next.changeLanguage('en');
 });
 
 afterAll(async () => {
-  await i18next.changeLanguage('en');
+  await i18next.changeLanguage('am');
 });
 
 describe('UnitsPage mutation errors', () => {
@@ -88,11 +88,11 @@ describe('UnitsPage mutation errors', () => {
     const user = userEvent.setup();
     render(<UnitsPage />);
 
-    await user.click(screen.getByRole('button', { name: 'Agregar unidad' }));
+    await user.click(screen.getByRole('button', { name: 'Add Unit' }));
 
     expect(
       await screen.findByText(
-        'Ya existe una unidad con la abreviatura UND. Edite la unidad existente.'
+        'A unit with the abbreviation UND already exists. Edit the existing unit instead.'
       )
     ).toBeVisible();
     expect(
@@ -104,11 +104,11 @@ describe('UnitsPage mutation errors', () => {
     const user = userEvent.setup();
     render(<UnitsPage />);
 
-    await user.selectOptions(screen.getByLabelText('እቃ'), 'flour');
-    await user.selectOptions(screen.getByLabelText('አቅራቢ'), 'supplier-1');
-    await user.clear(screen.getByLabelText('የጥቅል መጠን'));
-    await user.type(screen.getByLabelText('የጥቅል መጠን'), '50');
-    await user.click(screen.getByRole('button', { name: 'የጥቅል መጠን አስቀምጥ' }));
+    await user.selectOptions(screen.getByLabelText('Item'), 'flour');
+    await user.selectOptions(screen.getByLabelText('Supplier'), 'supplier-1');
+    await user.clear(screen.getByLabelText('Package size'));
+    await user.type(screen.getByLabelText('Package size'), '50');
+    await user.click(screen.getByRole('button', { name: 'Save package size' }));
 
     expect(savePackageMock).toHaveBeenCalledWith(
       expect.objectContaining({

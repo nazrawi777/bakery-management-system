@@ -8,6 +8,7 @@
  * @module features/workspaces/__tests__/WorkspaceLandingPage.test
  */
 import { render, screen } from '@/test/utils';
+import i18n from '@/i18n';
 import { Routes, Route } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkspaceLandingPage } from '../WorkspaceLandingPage';
@@ -49,9 +50,10 @@ vi.mock('@/features/modules', async () => {
   };
 });
 
-beforeEach(() => {
+beforeEach(async () => {
   mockUserRole = 'admin';
   mockModules = { ...allModulesOn };
+  await i18n.changeLanguage('en');
 });
 
 afterEach(() => {
