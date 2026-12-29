@@ -1,7 +1,8 @@
 import type { ComponentProps } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import i18n from '@/i18n';
 import { render } from '@/test/utils';
 import { formatCurrency } from '@/lib/utils';
 import type { CashSession } from '@/types';
@@ -10,6 +11,10 @@ import { SalesCheckoutPanel } from './SalesCheckoutPanel';
 vi.mock('@/features/sales/useCashierPace', () => ({
   useCashierPace: () => ({ enabled: false, toggle: vi.fn(), pace: null }),
 }));
+
+beforeAll(async () => {
+  await i18n.loadNamespaces('sales');
+});
 
 const CASH_SESSION = {
   id: 'cash-1',
