@@ -2106,7 +2106,7 @@ describe('Sales tRPC Router', () => {
       expect(secondaryBalances.items.find(item => item.productId === productId)?.onHand).toBe(1);
     });
 
-    it('rejects a sale when the active site has no balance for the product even if tenant stock exists', async () => {
+    it('allows a sale below site stock, warns in checkout, and debits only the selling site', async () => {
       const db = getDatabase();
       const secondarySiteId = nanoid();
       const mainSite = await db.select().from(sites).where(eq(sites.id, siteId)).get();
@@ -2153,18 +2153,15 @@ describe('Sales tRPC Router', () => {
         denominations: [{ value: 50, count: 1 }],
       });
 
-      await expect(
-        secondaryCaller.sales.create({
+      const sale = await secondaryCaller.sales.create({
           items: [{ productId, unitId: baseUnitId, quantity: 1, unitPrice: 10, discount: 0 }],
           paymentMethod: 'cash',
           paymentStatus: 'paid',
           status: 'completed',
           amountReceived: 10,
           discountAmount: 0,
-        })
-      ).rejects.toMatchObject<Partial<TRPCError>>({
-        code: 'CONFLICT',
       });
+      expect(sale.status).toBe('completed');
 
       const primaryBalances = await appRouter
         .createCaller(createTestContext())
@@ -2174,7 +2171,7 @@ describe('Sales tRPC Router', () => {
       const secondaryBalances = await appRouter
         .createCaller(createTestContext())
         .inventory.listBalancesBySite({ siteId: secondarySiteId });
-      expect(secondaryBalances.items.find(item => item.productId === productId)?.onHand).toBe(0);
+      expect(secondaryBalances.items.find(item => item.productId === productId)?.onHand).toBe(-1);
     });
   });
 
