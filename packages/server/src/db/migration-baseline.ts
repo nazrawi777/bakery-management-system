@@ -926,7 +926,7 @@ export function ensureMigrationBaseline(sqlite: Database.Database, migrationsFol
     return false;
   };
   const adoptionEntries = orderedEntries.filter(
-    entry => entry.tag.endsWith('_baseline') || shouldSeedPostBaselineMigration(entry)
+    entry => entry.idx === baselineEntries[0]!.idx || shouldSeedPostBaselineMigration(entry)
   );
   const insert = sqlite.prepare(
     'INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)'
