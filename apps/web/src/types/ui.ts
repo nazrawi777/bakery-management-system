@@ -311,6 +311,7 @@ export type AuditLogAction =
   | 'customer.ledger.adjust'
   | 'fiscal.settings.update'
   | 'cash_close.settings.update'
+  | 'time_clock.settings.update'
   | 'password_policy.update'
   | 'product.delete'
   | 'product.variant_matrix.create'

@@ -31,6 +31,7 @@ import { CompanySyncCard } from './CompanySyncCard';
 import { CompanyTelemetryCard } from './CompanyTelemetryCard';
 import { CompanyDataRetentionCard } from './CompanyDataRetentionCard';
 import { CompanyThemeSettingsCard } from './CompanyThemeSettingsCard';
+import { CompanyTimeClockSettingsCard } from './CompanyTimeClockSettingsCard';
 import { CompanyTransferDestinationsCard } from './CompanyTransferDestinationsCard';
 import { CompanyTraySettingsCard } from './CompanyTraySettingsCard';
 
@@ -187,6 +188,7 @@ export function CompanySettingsPanels({
 
       {activeTab === 'controls' && (
         <div className="space-y-6">
+          <CompanyTimeClockSettingsCard />
           <Suspense
             fallback={
               <CardSkeleton heightClass="h-64" label={t('company.passwordPolicy.loading')} />

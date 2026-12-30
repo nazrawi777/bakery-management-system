@@ -20,6 +20,7 @@ import { cashSessionHandoffs, cashSessions, employeeShifts, sites } from '../../
 import { throwServerError } from '../../lib/errorCodes.js';
 import { roundMoney } from '../../lib/money.js';
 import { writeAuditLog } from '../../services/audit-logs.js';
+import { resolveTimeClockSettingsSync } from '../../services/time-clock-settings.js';
 import {
   getOpenEmployeeBreak,
   getOpenEmployeeShift,
@@ -148,7 +149,7 @@ export async function openCashSession(
   const id = nanoid();
   let auditLogId: string | null = null;
   let employeeShiftAuditLogId: string | null = null;
-  let employeeShiftId = '';
+  let employeeShiftId: string | null = null;
   let attendanceShiftStarted = false;
   let hookEffects: CashSessionJournalEffectInput[] = [];
 
@@ -207,73 +208,75 @@ export async function openCashSession(
         });
       }
 
-      const currentShift = getOpenEmployeeShift(tx, ctx.tenantId, ctx.user.id);
-      if (currentShift && currentShift.siteId !== site.id) {
-        throwServerError({
-          trpcCode: 'CONFLICT',
-          errorCode: 'CASH_SESSION_SHIFT_SITE_MISMATCH',
-          message: 'Clock out at the other site before opening this register.',
-          details: {
-            shiftId: currentShift.id,
-            shiftSiteId: currentShift.siteId,
-            shiftSiteName: currentShift.siteName,
-            requestedSiteId: site.id,
-            requestedSiteName: site.name,
-          },
-        });
-      }
+      if (resolveTimeClockSettingsSync(tx, ctx.tenantId).requireTimeClock) {
+        const currentShift = getOpenEmployeeShift(tx, ctx.tenantId, ctx.user.id);
+        if (currentShift && currentShift.siteId !== site.id) {
+          throwServerError({
+            trpcCode: 'CONFLICT',
+            errorCode: 'CASH_SESSION_SHIFT_SITE_MISMATCH',
+            message: 'Clock out at the other site before opening this register.',
+            details: {
+              shiftId: currentShift.id,
+              shiftSiteId: currentShift.siteId,
+              shiftSiteName: currentShift.siteName,
+              requestedSiteId: site.id,
+              requestedSiteName: site.name,
+            },
+          });
+        }
 
-      const activeBreak = getOpenEmployeeBreak(tx, ctx.tenantId, ctx.user.id);
-      if (activeBreak) {
-        throwServerError({
-          trpcCode: 'CONFLICT',
-          errorCode: 'CASH_SESSION_EMPLOYEE_BREAK_ACTIVE',
-          message: 'End the active break before opening a register.',
-          details: {
-            breakId: activeBreak.id,
-            shiftId: activeBreak.employeeShiftId,
-            startedAt: activeBreak.startedAt,
-          },
-        });
-      }
+        const activeBreak = getOpenEmployeeBreak(tx, ctx.tenantId, ctx.user.id);
+        if (activeBreak) {
+          throwServerError({
+            trpcCode: 'CONFLICT',
+            errorCode: 'CASH_SESSION_EMPLOYEE_BREAK_ACTIVE',
+            message: 'End the active break before opening a register.',
+            details: {
+              breakId: activeBreak.id,
+              shiftId: activeBreak.employeeShiftId,
+              startedAt: activeBreak.startedAt,
+            },
+          });
+        }
 
-      employeeShiftId = currentShift?.id ?? nanoid();
-      attendanceShiftStarted = !currentShift;
-      if (!currentShift) {
-        tx.insert(employeeShifts)
-          .values({
-            id: employeeShiftId,
+        employeeShiftId = currentShift?.id ?? nanoid();
+        attendanceShiftStarted = !currentShift;
+        if (!currentShift) {
+          tx.insert(employeeShifts)
+            .values({
+              id: employeeShiftId,
+              tenantId: ctx.tenantId,
+              userId: ctx.user.id,
+              siteId: site.id,
+              clockedInAt: now,
+              clockedOutAt: null,
+              createdAt: now,
+              updatedAt: now,
+            })
+            .run();
+
+          employeeShiftAuditLogId = writeAuditLog({
+            tx,
             tenantId: ctx.tenantId,
-            userId: ctx.user.id,
-            siteId: site.id,
-            clockedInAt: now,
-            clockedOutAt: null,
-            createdAt: now,
-            updatedAt: now,
-          })
-          .run();
-
-        employeeShiftAuditLogId = writeAuditLog({
-          tx,
-          tenantId: ctx.tenantId,
-          actorId: ctx.user.id,
-          action: 'employee_shift.clock_in',
-          resourceType: 'employee_shift',
-          resourceId: employeeShiftId,
-          before: null,
-          after: {
-            userId: ctx.user.id,
-            siteId: site.id,
-            clockedInAt: now,
-            clockedOutAt: null,
-          },
-          metadata: {
-            siteName: site.name,
-            source: 'cash_session.open',
-            registerName,
-          },
-          operationId: ctx.envelope?.operationId,
-        });
+            actorId: ctx.user.id,
+            action: 'employee_shift.clock_in',
+            resourceType: 'employee_shift',
+            resourceId: employeeShiftId,
+            before: null,
+            after: {
+              userId: ctx.user.id,
+              siteId: site.id,
+              clockedInAt: now,
+              clockedOutAt: null,
+            },
+            metadata: {
+              siteName: site.name,
+              source: 'cash_session.open',
+              registerName,
+            },
+            operationId: ctx.envelope?.operationId,
+          });
+        }
       }
 
       tx.insert(cashSessions)

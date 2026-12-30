@@ -215,6 +215,15 @@
   },
   "company": {
     "title": "Company",
+    "timeClock": {
+      "title": "Time clock",
+      "description": "Choose whether staff must clock in before opening a register.",
+      "require": "Require time clock",
+      "requireHelp": "When enabled, staff must clock in at this site and end any active break before opening a register.",
+      "save": "Save time clock setting",
+      "saved": "Time clock setting saved",
+      "saveError": "Unable to save time clock setting"
+    },
     "loading": "Loading the business identity and workstation settings",
     "error": "Unable to load company settings",
     "createPrompt": "Create your company profile",

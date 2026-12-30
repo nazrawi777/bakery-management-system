@@ -5,7 +5,7 @@
  * server is booted only to seed the in-memory DB + run migrations).
  */
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { createServer, type PuntovivoServer } from '../index.js';
@@ -72,6 +72,14 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await server.close();
+});
+
+beforeEach(async () => {
+  const db = getDatabase();
+  const tenant = await db.select({ settings: tenants.settings }).from(tenants).where(eq(tenants.id, tenantId)).get();
+  const settings = (tenant?.settings ?? {}) as Record<string, unknown>;
+  settings.timeClock = { requireTimeClock: true };
+  await db.update(tenants).set({ settings }).where(eq(tenants.id, tenantId));
 });
 
 async function closeAnyOpenSessionsForCashier() {
@@ -260,6 +268,66 @@ describe('openCashSession', () => {
         )
         .get()
     ).toBeUndefined();
+  });
+
+  it('opens without clocking in and ignores a shift at another site when time clock is optional', async () => {
+    await closeAnyOpenSessionsForCashier();
+    const db = getDatabase();
+    const tenant = await db.select({ settings: tenants.settings }).from(tenants).where(eq(tenants.id, tenantId)).get();
+    const settings = (tenant?.settings ?? {}) as Record<string, unknown>;
+    settings.timeClock = { requireTimeClock: false };
+    await db.update(tenants).set({ settings }).where(eq(tenants.id, tenantId));
+
+    const company = await db
+      .select({ id: companies.id })
+      .from(companies)
+      .where(eq(companies.tenantId, tenantId))
+      .get();
+    if (!company) throw new Error('Expected seeded company');
+    const otherSiteId = nanoid();
+    const now = new Date().toISOString();
+    await db.insert(sites).values({
+      id: otherSiteId,
+      tenantId,
+      companyId: company.id,
+      name: 'Optional clock other site',
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.insert(employeeShifts).values({
+      id: nanoid(),
+      tenantId,
+      userId,
+      siteId: otherSiteId,
+      clockedInAt: now,
+      clockedOutAt: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const result = await openCashSession(buildContext(), {
+      registerName: 'optional-time-clock-register',
+      openingFloat: 0,
+      denominations: [],
+    });
+    expect(result.session.status).toBe('open');
+    expect(result.session.employeeShiftId).toBeNull();
+    expect(result.attendanceShiftStarted).toBe(false);
+    expect(
+      await db
+        .select({ id: employeeShifts.id })
+        .from(employeeShifts)
+        .where(
+          and(
+            eq(employeeShifts.tenantId, tenantId),
+            eq(employeeShifts.userId, userId),
+            eq(employeeShifts.siteId, siteId),
+            isNull(employeeShifts.clockedOutAt)
+          )
+        )
+        .all()
+    ).toHaveLength(0);
   });
 
   it('rejects opening a register during an active break', async () => {

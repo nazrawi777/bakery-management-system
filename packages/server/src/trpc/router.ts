@@ -58,6 +58,7 @@ import { paymentSettingsRouter } from './routers/payments-settings.js';
 import { restaurantTablesRouter } from './routers/restaurantTables.js';
 import { restaurantSettingsRouter } from './routers/restaurantSettings.js';
 import { cashCloseSettingsRouter } from './routers/cashCloseSettings.js';
+import { timeClockSettingsRouter } from './routers/timeClockSettings.js';
 import { discountSettingsRouter } from './routers/discountSettings.js';
 import { passwordPolicyRouter } from './routers/passwordPolicy.js';
 import { loyaltyRouter } from './routers/loyalty.js';
@@ -149,6 +150,7 @@ export const appRouter = router({
   restaurantTables: restaurantTablesRouter,
   restaurantSettings: restaurantSettingsRouter,
   cashCloseSettings: cashCloseSettingsRouter,
+  timeClockSettings: timeClockSettingsRouter,
   discountSettings: discountSettingsRouter,
   passwordPolicy: passwordPolicyRouter,
   loyalty: loyaltyRouter,
