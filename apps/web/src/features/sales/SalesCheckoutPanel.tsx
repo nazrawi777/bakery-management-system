@@ -306,7 +306,7 @@ export function SalesCheckoutPanel({
         )}
 
         {visiblePreflightItems.length > 0 && (
-          <div className="hidden lg:block">
+          <div>
             <CheckoutPreflightPanel items={visiblePreflightItems} />
           </div>
         )}

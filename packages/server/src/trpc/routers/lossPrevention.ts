@@ -52,6 +52,7 @@ export const lossPreventionRouter = router({
           ? hasCheckoutPriceOverride({
               db: ctx.db,
               tenantId: ctx.tenantId,
+              siteId: ctx.siteId,
               items: input.items,
               priceTier: input.priceTier,
               saleId: input.saleId,

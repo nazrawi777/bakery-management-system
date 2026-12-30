@@ -7,7 +7,7 @@ import {
   type PriceTier,
 } from '@puntovivo/shared/price-tier';
 import type { DatabaseInstance } from '../../db/index.js';
-import { products, saleItems, sales, unitXProduct } from '../../db/schema.js';
+import { productSitePrices, products, saleItems, sales, unitXProduct } from '../../db/schema.js';
 
 function itemKey(productId: string, unitId: string): string {
   return `${productId}\u0000${unitId}`;
@@ -16,6 +16,7 @@ function itemKey(productId: string, unitId: string): string {
 async function hasFreshPriceOverride(args: {
   db: DatabaseInstance;
   tenantId: string;
+  siteId: string;
   items: CheckoutApprovalItem[];
   priceTier: PriceTier;
 }): Promise<boolean> {
@@ -40,6 +41,18 @@ async function hasFreshPriceOverride(args: {
     )
     .where(inArray(products.id, productIds))
     .all();
+  const sitePriceRows = await args.db
+    .select({ productId: productSitePrices.productId, price: productSitePrices.price })
+    .from(productSitePrices)
+    .where(
+      and(
+        eq(productSitePrices.tenantId, args.tenantId),
+        eq(productSitePrices.siteId, args.siteId),
+        inArray(productSitePrices.productId, productIds)
+      )
+    )
+    .all();
+  const sitePriceByProduct = new Map(sitePriceRows.map(row => [row.productId, row.price]));
   const catalogByItem = new Map(rows.map(row => [itemKey(row.productId, row.unitId), row]));
 
   return args.items.some(item => {
@@ -47,17 +60,22 @@ async function hasFreshPriceOverride(args: {
     // Missing catalog identities are rejected by completion with their own
     // stable code. Do not ask for an approval that cannot make them sellable.
     if (!catalog) return false;
+    const siteBasePrice = sitePriceByProduct.get(item.productId);
+    const assignmentPrice =
+      catalog.assignmentIsBase && siteBasePrice !== undefined
+        ? siteBasePrice
+        : catalog.assignmentPrice;
     return isUnitPriceOverride({
       unitPrice: item.unitPrice,
-      retailUnitPrice: catalog.assignmentPrice,
+      retailUnitPrice: assignmentPrice,
       referenceUnitPrice: resolveTierUnitPrice({
         tier: args.priceTier,
-        assignmentPrice: catalog.assignmentPrice,
+        assignmentPrice,
         assignmentPrice2: catalog.assignmentPrice2 ?? undefined,
         assignmentPrice3: catalog.assignmentPrice3 ?? undefined,
         isBaseUnit: catalog.assignmentIsBase === true,
         productPrices: {
-          price: catalog.productPrice,
+          price: siteBasePrice ?? catalog.productPrice,
           price2: catalog.productPrice2,
           price3: catalog.productPrice3,
         },
@@ -119,6 +137,7 @@ async function hasDraftPriceOverride(args: {
 export async function hasCheckoutPriceOverride(args: {
   db: DatabaseInstance;
   tenantId: string;
+  siteId: string;
   items: CheckoutApprovalItem[];
   priceTier: PriceTier;
   saleId?: string | undefined;

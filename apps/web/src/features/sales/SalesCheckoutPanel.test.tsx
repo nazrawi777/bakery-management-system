@@ -126,8 +126,10 @@ describe('SalesCheckoutPanel dock', () => {
       onCharge,
     });
 
-    expect(await screen.findByTestId('checkout-preflight-warning-insufficient_stock')).toHaveTextContent(
-      'Stock might run short on Bread'
+    const warning = await screen.findByTestId('checkout-preflight-warning-insufficient_stock');
+    expect(warning).toHaveTextContent('Stock might run short on Bread');
+    expect(warning.closest('[data-testid="checkout-preflight-panel"]')?.parentElement).not.toHaveClass(
+      'hidden'
     );
     const charge = screen.getByTestId('checkout-primary-action');
     expect(charge).toBeEnabled();

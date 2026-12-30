@@ -15,6 +15,8 @@ import {
   fiscalNumberingResolutions,
   inventoryBalances,
   inventoryMovements,
+  openingBalanceLines,
+  openingBalanceSessions,
   paymentOutbox,
   products,
   productTaxComponents,
@@ -888,6 +890,133 @@ describe('Sales tRPC Router', () => {
       )
       .get();
     expect(balance?.onHand).toBe(-1);
+  });
+
+  it('uses the Shop 1 site price from product search without price approval on a zero-stock checkout', async () => {
+    const db = getDatabase();
+    const now = new Date().toISOString();
+    const productId = nanoid();
+    const productSku = `TEST-BREAD-${nanoid(5)}`;
+    await db.insert(products).values({
+      id: productId,
+      tenantId,
+      name: 'TEST BREAD',
+      sku: productSku,
+      price: 20,
+      price2: 20,
+      price3: 20,
+      cost: 5,
+      marginPercent1: 0,
+      marginPercent2: 0,
+      marginPercent3: 0,
+      marginAmount1: 0,
+      marginAmount2: 0,
+      marginAmount3: 0,
+      taxRate: 0,
+      initialCost: 5,
+      minStock: 0,
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.insert(unitXProduct).values({
+      id: nanoid(),
+      productId,
+      unitId: baseUnitId,
+      equivalence: 1,
+      price: 20,
+      price2: 20,
+      price3: 20,
+      isBase: true,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.insert(inventoryBalances).values({
+      id: nanoid(),
+      tenantId,
+      siteId,
+      productId,
+      onHand: 0,
+      reserved: 0,
+      createdAt: now,
+      updatedAt: now,
+    });
+    const openingSessionId = nanoid();
+    await db.insert(openingBalanceSessions).values({
+      id: openingSessionId,
+      tenantId,
+      siteId,
+      businessDate: now.slice(0, 10),
+      openingCashAmount: 0,
+      status: 'draft',
+      createdBy: userId,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.insert(openingBalanceLines).values({
+      id: nanoid(),
+      tenantId,
+      sessionId: openingSessionId,
+      productId,
+      enteredQuantity: 100,
+      enteredUnit: 'piece',
+      baseQuantity: 100,
+      baseUnit: 'piece',
+      factorUsed: 1,
+      stockAtCount: 0,
+      createdAt: now,
+    });
+
+    const owner = appRouter.createCaller(createTestContext('admin'));
+    const cashier = appRouter.createCaller(createTestContext('cashier'));
+    await owner.products.setSitePrice({ productId, siteId, price: 10 });
+
+    const search = await cashier.products.search({ q: 'TEST BREAD', limit: 5, siteId });
+    const bread = search.items.find(item => item.id === productId)!;
+    const base = bread.unitAssignments.find(unit => unit.isBase)!;
+    expect(bread.price).toBe(10);
+    expect(base.price).toBe(10);
+    expect(bread.siteStock).toBe(0);
+    const hydrated = await cashier.products.getById({ id: productId, siteId });
+    expect(hydrated.price).toBe(10);
+    expect(hydrated.baseUnitPrice).toBe(10);
+    expect(hydrated.unitAssignments?.find(unit => unit.isBase)?.price).toBe(10);
+
+    const checkoutItem = {
+      productId,
+      unitId: base.unitId,
+      quantity: 20,
+      unitPrice: base.price,
+      discount: 0,
+    };
+    const evaluation = await cashier.lossPrevention.evaluateCheckout({
+      items: [checkoutItem],
+      discountAmount: 0,
+      priceTier: 1,
+    });
+    expect(evaluation.requiredActions).not.toContain('sale_price_override');
+
+    const result = await cashier.sales.create({
+      items: [checkoutItem],
+      paymentMethod: 'cash',
+      paymentStatus: 'pending',
+      status: 'completed',
+      discountAmount: 0,
+    });
+    expect(result.saleNumber).toBeTruthy();
+    expect(
+      await db
+        .select({ onHand: inventoryBalances.onHand })
+        .from(inventoryBalances)
+        .where(
+          and(
+            eq(inventoryBalances.tenantId, tenantId),
+            eq(inventoryBalances.siteId, siteId),
+            eq(inventoryBalances.productId, productId)
+          )
+        )
+        .get()
+    ).toMatchObject({ onHand: -20 });
   });
 
   it('completes a Mexico-tenant sale without inserting a fiscal document while the pack is parked', async () => {

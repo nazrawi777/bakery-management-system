@@ -313,10 +313,19 @@ export const productQueryProcedures = {
           .get()
       : undefined;
 
+    const siteProduct = withSiteStock(ctx.db, ctx.tenantId, input.siteId, [
+      sitePrice ? { ...product, price: sitePrice.price } : product,
+    ])[0]!;
     return maskProductCostFields(
-      withSiteStock(ctx.db, ctx.tenantId, input.siteId, [
-        sitePrice ? { ...product, price: sitePrice.price } : product,
-      ])[0]!,
+      sitePrice
+        ? {
+            ...siteProduct,
+            baseUnitPrice: sitePrice.price,
+            unitAssignments: siteProduct.unitAssignments?.map(assignment =>
+              assignment.isBase ? { ...assignment, price: sitePrice.price } : assignment
+            ),
+          }
+        : siteProduct,
       ctx.user?.role
     );
   }),
@@ -538,24 +547,45 @@ export const productQueryProcedures = {
           ...item,
           otherSites: null,
         }));
+    const sitePrices =
+      input.siteId && stockedItems.length > 0
+        ? await ctx.db
+            .select({ productId: productSitePrices.productId, price: productSitePrices.price })
+            .from(productSitePrices)
+            .where(
+              and(
+                eq(productSitePrices.tenantId, ctx.tenantId),
+                eq(productSitePrices.siteId, input.siteId),
+                inArray(
+                  productSitePrices.productId,
+                  stockedItems.map(item => item.id)
+                )
+              )
+            )
+            .all()
+        : [];
+    const sitePriceByProduct = new Map(sitePrices.map(row => [row.productId, row.price]));
 
     return {
       items: stockedItems.map(item => {
         const unitAssignments = assignmentsMap.get(item.id) ?? [];
         const baseUnit =
           unitAssignments.find(assignment => assignment.isBase) ?? unitAssignments[0];
+        const sitePrice = sitePriceByProduct.get(item.id);
 
         return maskProductCostFields(
           {
             ...item,
+            ...(sitePrice !== undefined ? { price: sitePrice } : {}),
             unitAssignments: unitAssignments.map(assignment => ({
               ...assignment,
               isBase: assignment.isBase ?? false,
+              ...(sitePrice !== undefined && assignment.isBase ? { price: sitePrice } : {}),
             })),
             baseUnitId: baseUnit?.unitId ?? null,
             baseUnitName: baseUnit?.unitName ?? null,
             baseUnitAbbreviation: baseUnit?.unitAbbreviation ?? null,
-            baseUnitPrice: baseUnit?.price ?? item.price,
+            baseUnitPrice: sitePrice ?? baseUnit?.price ?? item.price,
             nextLot: nextLots?.get(item.id) ?? null,
           },
           ctx.user?.role
