@@ -61,13 +61,23 @@ export function OpeningBalancesPanel() {
     },
     onError: () => toast.error({ title: t('openingBalances.error') }),
   });
+  const saveErrorMessage = (message: string) => {
+    const reason =
+      message === 'No active package size is configured for this item and supplier'
+        ? t('openingBalances.packageSizeMissing')
+        : message ===
+            'Select a supplier because this item has different active bag sizes by supplier'
+          ? t('openingBalances.supplierRequired')
+          : message;
+    return t('openingBalances.saveError', { reason });
+  };
   const saveMutation = trpc.inventory.openings.saveDraft.useMutation({
     onSuccess: async () => {
       await refresh();
       setActiveSessionId(null);
       toast.success({ title: t('openingBalances.saved') });
     },
-    onError: () => toast.error({ title: t('openingBalances.error') }),
+    onError: error => toast.error({ title: saveErrorMessage(error.message) }),
   });
   const approveMutation = trpc.inventory.openings.approve.useMutation({
     onSuccess: async () => {

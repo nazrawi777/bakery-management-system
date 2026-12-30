@@ -9,6 +9,7 @@ import {
   inventoryMovements,
   openingBalanceCorrections,
   products,
+  providers,
   sites,
   tenants,
   unitConversionSnapshots,
@@ -155,7 +156,7 @@ describe('Feature 24 opening balances', () => {
     await server.db.insert(inventoryMovements).values({
       id: nanoid(), tenantId, siteId, productId, type: 'sale', quantity: -20,
       previousStock: 100, newStock: 80, reference: 'test-sale-after-count',
-      notes: 'Sale after opening count was saved', createdBy: factoryId,
+      notes: 'Sale after count was saved', createdBy: factoryId,
     }).run();
 
     await owner.inventory.openings.approve({ sessionId: session.id });
@@ -168,7 +169,7 @@ describe('Feature 24 opening balances', () => {
     ).get()).toMatchObject({ onHand: 80 });
   });
 
-  it('converts bag counts to base stock on owner approval and requires reasoned corrections afterward', async () => {
+  it('saves 10 supplierless 50 kg bag counts as grams for factory staff and converts on approval', async () => {
     const owner = appRouter.createCaller(makeContext(server, tenantId, ownerId, 'admin', siteId));
     const factory = appRouter.createCaller(
       makeContext(server, tenantId, factoryId, 'factory_staff', siteId)
@@ -278,5 +279,107 @@ describe('Feature 24 opening balances', () => {
     expect(
       (await owner.inventory.openings.list({ businessDate: '2026-12-28' })).items[0]
     ).toMatchObject({ status: 'approved', openingCashAmount: 1200 });
+  });
+
+  it('allows an assigned Shop 1 cashier to save opening cash and stock', async () => {
+    const shopId = nanoid();
+    const cashierId = nanoid();
+    const shopName = 'Shop 1';
+    await server.db
+      .insert(sites)
+      .values({
+        id: shopId,
+        tenantId,
+        companyId,
+        name: shopName,
+        siteCode: `S${nanoid(4)}`,
+        siteType: 'shop',
+        isActive: true,
+      })
+      .run();
+    await server.db
+      .insert(users)
+      .values({
+        id: cashierId,
+        tenantId,
+        email: `cashier-${nanoid(4)}@test.local`,
+        name: 'Shop cashier',
+        passwordHash: await hash('TestPass123!'),
+        role: 'cashier',
+        isActive: true,
+      })
+      .run();
+    await server.db
+      .insert(userSiteAssignments)
+      .values({
+        id: nanoid(),
+        tenantId,
+        userId: cashierId,
+        siteId: shopId,
+        isActive: true,
+        grantedBy: ownerId,
+      })
+      .run();
+
+    const owner = appRouter.createCaller(makeContext(server, tenantId, ownerId, 'admin', siteId));
+    const cashier = appRouter.createCaller(
+      makeContext(server, tenantId, cashierId, 'cashier', shopId)
+    );
+    const plan = await owner.inventory.openings.createPlan({ businessDate: '2026-12-28' });
+    const shopSession = plan.items.find(item => item.siteId === shopId)!;
+
+    await cashier.inventory.openings.saveDraft({
+      sessionId: shopSession.id,
+      openingCashAmount: 250,
+      lines: [{ productId, quantity: 10, unit: 'piece' }],
+    });
+
+    const saved = (await owner.inventory.openings.list({ businessDate: '2026-12-28' })).items.find(
+      item => item.siteId === shopId
+    );
+    expect(saved).toMatchObject({
+      siteName: shopName,
+      openingCashAmount: 250,
+      lines: [expect.objectContaining({ enteredQuantity: 10, enteredUnit: 'piece' })],
+    });
+  });
+
+  it('uses the only supplier-specific bag size when no supplier was selected', async () => {
+    const supplierId = nanoid();
+    await server.db
+      .insert(providers)
+      .values({ id: supplierId, tenantId, name: `Flour supplier ${nanoid(4)}` })
+      .run();
+    const owner = appRouter.createCaller(makeContext(server, tenantId, ownerId, 'admin', siteId));
+    const factory = appRouter.createCaller(
+      makeContext(server, tenantId, factoryId, 'factory_staff', siteId)
+    );
+    await owner.units.savePackage({
+      productId,
+      supplierId,
+      packageName: 'bag',
+      packageSize: 50,
+      packageUnit: 'kg',
+      baseUnit: 'g',
+    });
+    const plan = await owner.inventory.openings.createPlan({ businessDate: '2026-12-28' });
+    const session = plan.items.find(item => item.siteId === siteId)!;
+
+    await factory.inventory.openings.saveDraft({
+      sessionId: session.id,
+      openingCashAmount: 0,
+      lines: [{ productId, quantity: 10, unit: 'bag' }],
+    });
+
+    const saved = (await owner.inventory.openings.list({ businessDate: '2026-12-28' })).items.find(
+      item => item.siteId === siteId
+    );
+    expect(saved?.lines[0]).toMatchObject({
+      enteredQuantity: 10,
+      enteredUnit: 'bag',
+      baseQuantity: 500000,
+      baseUnit: 'g',
+      supplierId,
+    });
   });
 });

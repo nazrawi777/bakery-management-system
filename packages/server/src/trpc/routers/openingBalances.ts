@@ -1,5 +1,5 @@
 import { TRPCError } from '@trpc/server';
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, isNull } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { convertBakeryQuantity, UnitConversionError } from '@puntovivo/shared/units';
 import { router } from '../init.js';
@@ -117,6 +117,29 @@ async function convertCountLine(
         )
         .orderBy(desc(itemUnitPackages.effectiveFrom))
         .get();
+    }
+    if (!packageRow && !line.supplierId) {
+      const supplierPackages = await db
+        .select()
+        .from(itemUnitPackages)
+        .where(
+          and(
+            eq(itemUnitPackages.tenantId, tenantId),
+            eq(itemUnitPackages.productId, line.productId),
+            isNotNull(itemUnitPackages.supplierId),
+            eq(itemUnitPackages.isActive, true)
+          )
+        )
+        .orderBy(desc(itemUnitPackages.effectiveFrom))
+        .all();
+      const supplierIds = new Set(supplierPackages.map(packageOption => packageOption.supplierId));
+      if (supplierIds.size === 1) packageRow = supplierPackages[0];
+      if (supplierIds.size > 1) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'Select a supplier because this item has different active bag sizes by supplier',
+        });
+      }
     }
     if (!packageRow)
       throw new TRPCError({
