@@ -49,6 +49,11 @@ describe('syncCartPrices', () => {
     });
   });
 
+  it('uses the current site price when the active tier is tier 1', () => {
+    const [updated] = syncCartPrices([item], [live], 1);
+    expect(updated?.unitPrice).toBe(12);
+  });
+
   it('keeps an explicitly edited line price while refreshing catalog references', () => {
     const edited = { ...item, unitPrice: 6, priceEdited: true };
     const [updated] = syncCartPrices([edited], [live], 1);

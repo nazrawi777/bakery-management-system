@@ -845,27 +845,27 @@ describe('Sales tRPC Router', () => {
     await caller.products.setSitePrice({ productId, siteId, price: 12 });
 
     const result = await caller.sales.create({
-        items: [
-          {
-            productId,
-            unitId: baseUnitId,
-            quantity: 2,
-            unitPrice: 10,
-            discount: 0,
-          },
-          {
-            productId,
-            unitId: baseUnitId,
-            quantity: 2,
-            unitPrice: 12,
-            discount: 0,
-          },
-        ],
-        paymentMethod: 'cash',
-        paymentStatus: 'pending',
-        status: 'completed',
-        discountAmount: 0,
-      });
+      items: [
+        {
+          productId,
+          unitId: baseUnitId,
+          quantity: 2,
+          unitPrice: 10,
+          discount: 0,
+        },
+        {
+          productId,
+          unitId: baseUnitId,
+          quantity: 2,
+          unitPrice: 12,
+          discount: 0,
+        },
+      ],
+      paymentMethod: 'cash',
+      paymentStatus: 'pending',
+      status: 'completed',
+      discountAmount: 0,
+    });
     expect(result.saleNumber).toBeTruthy();
     const savedSale = await db
       .select({ id: sales.id })
@@ -884,6 +884,18 @@ describe('Sales tRPC Router', () => {
       items: [{ productId, unitId: baseUnitId }],
     });
     expect(currentPrices.items[0]?.price1).toBe(12);
+    await caller.products.setSitePrice({ productId, siteId, price: 15 });
+    const changedPrices = await caller.products.salePriceSnapshot({
+      siteId,
+      items: [{ productId, unitId: baseUnitId }],
+    });
+    const savedLineAfterPriceChange = await db
+      .select({ unitPrice: saleItems.unitPrice })
+      .from(saleItems)
+      .where(eq(saleItems.saleId, savedSale!.id))
+      .get();
+    expect(changedPrices.items[0]?.price1).toBe(15);
+    expect(savedLineAfterPriceChange?.unitPrice).toBe(12);
     const balance = await db
       .select({ onHand: inventoryBalances.onHand })
       .from(inventoryBalances)
