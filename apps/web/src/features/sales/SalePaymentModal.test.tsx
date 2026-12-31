@@ -1219,7 +1219,7 @@ describe('SalePaymentModal — cash change hero', () => {
     await user.click(screen.getByTestId('sale-payment-key-5'));
     await user.click(screen.getByTestId('sale-payment-key-0'));
     await user.click(screen.getByTestId('sale-payment-key-000'));
-    expect(amount).toHaveValue(50000);
+    expect(amount).toHaveValue('50000');
     expect(screen.getByTestId('payment-settlement-amount')).toHaveTextContent(
       formatCurrency(20000)
     );
@@ -1228,11 +1228,24 @@ describe('SalePaymentModal — cash change hero', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Delete last digit' }));
-    expect(amount).toHaveValue(5000);
+    expect(amount).toHaveValue('5000');
     expect(
       within(screen.getByTestId('payment-settlement')).getByText('Outstanding balance')
     ).toBeVisible();
     expect(screen.queryByTestId('payment-change-breakdown')).not.toBeInTheDocument();
+  });
+
+  it('parses a grouped cash received amount before submitting payment', async () => {
+    const onSubmit = vi.fn(async () => undefined);
+    render(<SalePaymentModal {...createProps({ total: 100, onSubmit })} />);
+    const user = userEvent.setup();
+    const amount = await screen.findByLabelText(/Amount received/i);
+    await user.clear(amount);
+    await user.type(amount, '5,650');
+    await user.click(screen.getByRole('button', { name: /Confirm Sale/i }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    expect(onSubmit.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ amountReceived: 5650 }));
   });
 
   it('lets a bill key preset the amount and a typed amount keep extending', async () => {
@@ -1241,14 +1254,14 @@ describe('SalePaymentModal — cash change hero', () => {
     const amount = await screen.findByLabelText(/Amount received/i);
 
     await user.click(screen.getByTestId('quick-denomination-50000'));
-    expect(amount).toHaveValue(50000);
+    expect(amount).toHaveValue('50000');
     await user.click(screen.getByTestId('sale-payment-key-1'));
-    expect(amount).toHaveValue(1);
+    expect(amount).toHaveValue('1');
 
     await user.clear(amount);
     await user.type(amount, '4');
     await user.click(screen.getByTestId('sale-payment-key-0'));
-    expect(amount).toHaveValue(40);
+    expect(amount).toHaveValue('40');
   });
 
   it('treats a bill key as a preset even when it matches the keyed amount', async () => {
@@ -1261,7 +1274,7 @@ describe('SalePaymentModal — cash change hero', () => {
     }
     await user.click(screen.getByTestId('quick-denomination-50000'));
     await user.click(screen.getByTestId('sale-payment-key-1'));
-    expect(amount).toHaveValue(1);
+    expect(amount).toHaveValue('1');
   });
 
   it('splits the change into bills and coins for the tenant currency only', async () => {

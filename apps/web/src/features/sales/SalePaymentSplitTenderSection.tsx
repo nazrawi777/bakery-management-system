@@ -16,6 +16,7 @@ import { useWatch, type UseFieldArrayReturn, type UseFormReturn } from 'react-ho
 
 import { sumBy } from '@/lib/numbers';
 import { roundMoney } from '@/lib/money';
+import { parseCashAmount } from '@/lib/parseCashAmount';
 import { formatCurrency } from '@/lib/utils';
 import type { SalePaymentValues, SplitTenderMethod } from './salePaymentModal.types';
 import { TENDER_SUM_EPSILON } from './salePaymentModal.constants';
@@ -245,9 +246,7 @@ export function SalePaymentSplitTenderSection({
                 )}
               </div>
               <input
-                type="number"
-                min={0}
-                step="0.01"
+                type="text"
                 inputMode="decimal"
                 placeholder={t('payment.splitAmountPlaceholder')}
                 aria-label={t('payment.splitAmountLabel', { index: index + 1 })}
@@ -257,13 +256,17 @@ export function SalePaymentSplitTenderSection({
                 {...form.register(`tenders.${index}.amount` as const, {
                   // Field arrays with valueAsNumber turn a cleared input into NaN.
                   setValueAs: value => {
-                    if (value === '' || value === null || value === undefined) {
-                      return 0;
-                    }
-                    const parsed = Number(value);
-                    return Number.isFinite(parsed) ? parsed : 0;
+                    const parsed = parseCashAmount(String(value ?? ''));
+                    return parsed.ok
+                      ? parsed.value
+                      : parsed.reason === 'negative'
+                        ? -1
+                        : Number.NaN;
                   },
-                  min: { value: 0, message: t('payment.amountNegative') },
+                  validate: value =>
+                    Number.isFinite(value)
+                      ? value >= 0 || t('cashSession.form.amountNegative')
+                      : t('cashSession.form.amountInvalid'),
                 })}
               />
               <button

@@ -9,7 +9,7 @@ import {
 
 describe('CashSessionMovementModal', () => {
   beforeEach(async () => {
-    await i18n.changeLanguage('es');
+    await i18n.changeLanguage('en');
   });
 
   it('submits a localized manual cash movement', async () => {
@@ -26,22 +26,22 @@ describe('CashSessionMovementModal', () => {
       />
     );
 
-    expect(screen.getByText('Registrar movimiento de caja')).toBeInTheDocument();
+    expect(screen.getByText('Record cash movement')).toBeInTheDocument();
 
     await user.selectOptions(
-      screen.getByLabelText('Tipo de movimiento'),
-      screen.getByRole('option', { name: 'Retiro a caja fuerte' })
+      screen.getByLabelText('Movement type'),
+      screen.getByRole('option', { name: 'Skim' })
     );
-    await user.clear(screen.getByLabelText('Monto'));
-    await user.type(screen.getByLabelText('Monto'), '25');
-    await user.type(screen.getByLabelText('Nota'), 'Retiro parcial por seguridad');
-    await user.click(screen.getByRole('button', { name: 'Guardar movimiento' }));
+    await user.clear(screen.getByLabelText('Amount'));
+    await user.type(screen.getByLabelText('Amount'), 'ብር 5,650');
+    await user.type(screen.getByLabelText('Note'), 'Partial safety cash drop');
+    await user.click(screen.getByRole('button', { name: 'Save movement' }));
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit.mock.calls[0]?.[0]).toEqual({
       type: 'skim',
-      amount: 25,
-      note: 'Retiro parcial por seguridad',
+      amount: 5650,
+      note: 'Partial safety cash drop',
     });
   });
   /**
@@ -54,12 +54,12 @@ describe('CashSessionMovementModal', () => {
    */
   async function fillValidMovement(user: ReturnType<typeof userEvent.setup>) {
     await user.selectOptions(
-      screen.getByLabelText('Tipo de movimiento'),
-      screen.getByRole('option', { name: 'Retiro a caja fuerte' })
+      screen.getByLabelText('Movement type'),
+      screen.getByRole('option', { name: 'Skim' })
     );
-    await user.clear(screen.getByLabelText('Monto'));
-    await user.type(screen.getByLabelText('Monto'), '25');
-    await user.type(screen.getByLabelText('Nota'), 'Retiro parcial por seguridad');
+    await user.clear(screen.getByLabelText('Amount'));
+    await user.type(screen.getByLabelText('Amount'), '5650');
+    await user.type(screen.getByLabelText('Note'), 'Partial safety cash drop');
   }
 
   function movementForm(): HTMLFormElement {
@@ -104,8 +104,8 @@ describe('CashSessionMovementModal', () => {
     expect(onSubmit).toHaveBeenCalledOnce();
     expect(onSubmit.mock.calls[0]?.[0]).toEqual({
       type: 'skim',
-      amount: 25,
-      note: 'Retiro parcial por seguridad',
+      amount: 5650,
+      note: 'Partial safety cash drop',
     });
     // Let the write settle inside act, so react-hook-form's own
     // isSubmitting update does not land after the test has finished.

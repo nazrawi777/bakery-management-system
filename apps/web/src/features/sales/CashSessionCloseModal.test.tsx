@@ -111,10 +111,10 @@ describe('CashSessionCloseModal', () => {
 
     const actualCountInput = screen.getByLabelText('Blind closing total');
     await user.clear(actualCountInput);
-    await user.type(actualCountInput, '140');
+    await user.type(actualCountInput, '5650.50');
     await user.click(screen.getByRole('button', { name: 'Close session' }));
 
-    expect(onSubmit.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ actualCount: 140 }));
+    expect(onSubmit.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ actualCount: 5650.5 }));
   });
 
   it('surfaces an  warning when suspended drafts remain in flight', () => {

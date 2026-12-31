@@ -62,10 +62,10 @@ describe('CashSessionOpenModal', () => {
 
     const openingFloatInput = screen.getByLabelText('Opening float');
     await user.clear(openingFloatInput);
-    await user.type(openingFloatInput, '120');
+    await user.type(openingFloatInput, '5,650');
     await user.click(screen.getByRole('button', { name: 'Open session' }));
 
-    expect(onSubmit.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ openingFloat: 120 }));
+    expect(onSubmit.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ openingFloat: 5650 }));
   });
 
   it('prefills the opening form from the selected register assignment template', () => {

@@ -10,6 +10,7 @@ import { applyCashKeypadKey, type CashKeypadKey } from './cashTender';
 import { QuickDenominationSelector } from './QuickDenominationSelector';
 import type { SalePaymentValues } from './salePaymentModal.types';
 import { PAYMENT_METHOD_TILES } from './salePaymentModal.constants';
+import { parseCashAmount } from '@/lib/parseCashAmount';
 
 interface SalePaymentSingleTenderSectionProps {
   form: UseFormReturn<SalePaymentValues>;
@@ -41,8 +42,14 @@ export function SalePaymentSingleTenderSection({
   // a bill key, F2) is a preset the next digit replaces.
   const keyedAmountRef = useRef<number | null>(null);
   const amountField = form.register('amountReceived', {
-    valueAsNumber: true,
-    min: { value: 0, message: t('payment.amountNegative') },
+    setValueAs: value => {
+      const parsed = parseCashAmount(String(value ?? ''));
+      return parsed.ok ? parsed.value : parsed.reason === 'negative' ? -1 : Number.NaN;
+    },
+    validate: value =>
+      Number.isFinite(value)
+        ? value >= 0 || t('cashSession.form.amountNegative')
+        : t('cashSession.form.amountInvalid'),
   });
 
   const setAmount = (amount: number) =>
@@ -139,14 +146,13 @@ export function SalePaymentSingleTenderSection({
             </span>
             <input
               id="sale-payment-amount"
-              type="number"
-              min={0}
-              step="0.01"
+              type="text"
               inputMode="decimal"
               className="sale-pay-received-input"
               {...amountField}
               onChange={event => {
-                keyedAmountRef.current = event.target.valueAsNumber;
+                const parsed = parseCashAmount(event.target.value);
+                keyedAmountRef.current = parsed.ok ? parsed.value : null;
                 void amountField.onChange(event);
               }}
             />

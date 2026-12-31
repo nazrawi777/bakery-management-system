@@ -2,5 +2,18 @@
   "cart": {
     "priceChangedTitle": "ዋጋ ተቀይሯል",
     "priceChangedDescription": "{{changes}}። ክፍያ ከመፈጸምዎ በፊት የተዘመነውን ሽያጭ ይመልከቱ።"
+  },
+  "cashSession": {
+    "form": {
+      "openingFloatRequired": "የመክፈቻ ጥሬ ገንዘብ መጠን ያስገቡ።",
+      "amountInvalid": "ግልጽ የሆነ መጠን ያስገቡ፣ ለምሳሌ 5650፣ 5,650 ወይም 5650.50።",
+      "amountNegative": "የጥሬ ገንዘብ መጠን ከዜሮ በታች መሆን አይችልም።"
+    },
+    "closeForm": {
+      "actualCountRequired": "የመዝጊያ ጥሬ ገንዘብ ድምር ያስገቡ።"
+    },
+    "movementForm": {
+      "amountRequired": "የጥሬ ገንዘብ እንቅስቃሴ መጠን ከዜሮ በላይ መሆን አለበት።"
+    }
   }
 }

@@ -12,12 +12,17 @@ import {
   resolveCashSessionAmount,
 } from './cashSessionDenominations';
 import { useSingleFlightSubmit } from '@/lib/useSingleFlightSubmit';
+import { parseCashAmount } from '@/lib/parseCashAmount';
 
 export interface CashSessionOpenValues {
   registerName: string;
   openingFloat: number;
   denominations: CashSessionDenomination[];
 }
+
+type CashSessionOpenFormValues = Omit<CashSessionOpenValues, 'openingFloat'> & {
+  openingFloat: string;
+};
 
 interface CashSessionOpenModalProps {
   isOpen: boolean;
@@ -56,12 +61,16 @@ export function CashSessionOpenModal({
   const { t } = useTranslation('sales');
   // Until the tenant locale loads, keep the historical peso grid rather than the dollar fallback.
   const { currency, isFallback } = useResolvedLocale();
-  const form = useForm<CashSessionOpenValues>({
-    defaultValues: createDefaultValues(
-      t('cashSession.form.defaultRegisterName'),
-      defaultRegisterAssignment,
-      isFallback ? undefined : currency
-    ),
+  const defaultValues = createDefaultValues(
+    t('cashSession.form.defaultRegisterName'),
+    defaultRegisterAssignment,
+    isFallback ? undefined : currency
+  );
+  const form = useForm<CashSessionOpenFormValues>({
+    defaultValues: {
+      ...defaultValues,
+      openingFloat: String(defaultValues.openingFloat),
+    },
   });
   const denominationFieldArray = useFieldArray({
     control: form.control,
@@ -77,12 +86,25 @@ export function CashSessionOpenModal({
   const usesDenominations = countedTotal > 0;
   const canSubmit = !isSaving;
   const handleSubmit = form.handleSubmit(
-    useSingleFlightSubmit(canSubmit, (values: CashSessionOpenValues) =>
-      onSubmit({
+    useSingleFlightSubmit(canSubmit, async (values: CashSessionOpenFormValues) => {
+      const countedTotal = getCashSessionCountedTotal(values.denominations);
+      const parsed = parseCashAmount(values.openingFloat);
+      if (countedTotal <= 0 && !parsed.ok) {
+        form.setError('openingFloat', {
+          message:
+            parsed.reason === 'negative'
+              ? t('cashSession.form.amountNegative')
+              : parsed.reason === 'required'
+                ? t('cashSession.form.openingFloatRequired')
+                : t('cashSession.form.amountInvalid'),
+        });
+        return;
+      }
+      await onSubmit({
         ...values,
-        openingFloat: resolveCashSessionAmount(values.openingFloat, values.denominations),
-      })
-    )
+        openingFloat: resolveCashSessionAmount(parsed.ok ? parsed.value : 0, values.denominations),
+      });
+    })
   );
 
   return (
@@ -154,16 +176,11 @@ export function CashSessionOpenModal({
               ) : (
                 <input
                   id="cash-session-opening-float"
-                  type="number"
-                  min={0}
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   className="input mt-1"
                   {...form.register('openingFloat', {
-                    valueAsNumber: true,
-                    min: {
-                      value: 0,
-                      message: t('cashSession.form.openingFloatRequired'),
-                    },
+                    onChange: () => form.clearErrors('openingFloat'),
                   })}
                 />
               )}

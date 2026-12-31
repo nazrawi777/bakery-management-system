@@ -48,12 +48,18 @@ export const openCashSessionInput = z.object({
     .min(1, 'Register name is required')
     .max(80, 'Register name must be 80 characters or fewer')
     .default('Main register'),
-  openingFloat: z.number().min(0, 'Opening float cannot be negative'),
+  openingFloat: z
+    .number()
+    .finite('Opening float must be a finite amount')
+    .min(0, 'Opening float cannot be negative'),
   denominations: z.array(cashSessionDenominationInput).default([]),
 });
 
 export const closeCashSessionInput = z.object({
-  actualCount: z.number().min(0, 'Closing count cannot be negative'),
+  actualCount: z
+    .number()
+    .finite('Closing count must be a finite amount')
+    .min(0, 'Closing count cannot be negative'),
   denominations: z.array(cashSessionDenominationInput).default([]),
 });
 
@@ -70,7 +76,10 @@ export const cashSessionReportInput = z
 
 export const recordCashMovementInput = z.object({
   type: manualCashMovementTypeEnum,
-  amount: z.number().positive('Cash movement amount must be greater than zero'),
+  amount: z
+    .number()
+    .finite('Cash movement amount must be finite')
+    .positive('Cash movement amount must be greater than zero'),
   note: z
     .string()
     .trim()

@@ -15,6 +15,7 @@ import {
 } from './cashSessionDenominations';
 import { useSingleFlightSubmit } from '@/lib/useSingleFlightSubmit';
 import { CashMovementTimeline } from './CashMovementTimeline';
+import { parseCashAmount } from '@/lib/parseCashAmount';
 
 /**
  * tolerance under which counted-vs-expected is considered balanced
@@ -27,6 +28,10 @@ export interface CashSessionCloseValues {
   actualCount: number;
   denominations: CashSessionDenomination[];
 }
+
+type CashSessionCloseFormValues = Omit<CashSessionCloseValues, 'actualCount'> & {
+  actualCount: string;
+};
 
 interface CashSessionCloseModalProps {
   cashSession: CashSession | null;
@@ -47,9 +52,9 @@ interface CashSessionCloseModalProps {
   onReviewSuspended?: (() => void) | undefined;
 }
 
-function createDefaultValues(currencyCode: string | undefined): CashSessionCloseValues {
+function createDefaultValues(currencyCode: string | undefined): CashSessionCloseFormValues {
   return {
-    actualCount: 0,
+    actualCount: '0',
     denominations: createCashSessionDenominations(currencyCode),
   };
 }
@@ -82,7 +87,7 @@ export function CashSessionCloseModal({
   const actualCountLabel = canSeeLiveDelta
     ? t('cashSession.closeForm.supervisedActualCount')
     : t('cashSession.closeForm.actualCount');
-  const form = useForm<CashSessionCloseValues>({
+  const form = useForm<CashSessionCloseFormValues>({
     defaultValues: createDefaultValues(isFallback ? undefined : currency),
   });
   const denominationFieldArray = useFieldArray({
@@ -106,17 +111,34 @@ export function CashSessionCloseModal({
     ? getCashSessionCountedTotal(denominations ?? [])
     : 0;
   const usesDenominations = countedTotal > 0;
-  const closingTotal = resolveCashSessionAmount(actualCount, denominations ?? []);
+  const parsedActualCount = parseCashAmount(actualCount ?? '');
+  const closingTotal = resolveCashSessionAmount(
+    parsedActualCount.ok ? parsedActualCount.value : 0,
+    denominations ?? []
+  );
   // Mirrors the confirm button's disabled expression, so the Enter path
   // cannot submit what the click path refuses.
   const canSubmit = !isSaving && !!cashSession;
   const handleSubmit = form.handleSubmit(
-    useSingleFlightSubmit(canSubmit, (values: CashSessionCloseValues) =>
-      onSubmit({
+    useSingleFlightSubmit(canSubmit, async (values: CashSessionCloseFormValues) => {
+      const countedTotal = getCashSessionCountedTotal(values.denominations);
+      const parsed = parseCashAmount(values.actualCount);
+      if (countedTotal <= 0 && !parsed.ok) {
+        form.setError('actualCount', {
+          message:
+            parsed.reason === 'negative'
+              ? t('cashSession.form.amountNegative')
+              : parsed.reason === 'required'
+                ? t('cashSession.closeForm.actualCountRequired')
+                : t('cashSession.form.amountInvalid'),
+        });
+        return;
+      }
+      await onSubmit({
         ...values,
-        actualCount: resolveCashSessionAmount(values.actualCount, values.denominations),
-      })
-    )
+        actualCount: resolveCashSessionAmount(parsed.ok ? parsed.value : 0, values.denominations),
+      });
+    })
   );
   const liveDelta =
     cashSession && typeof cashSession.expectedBalance === 'number' && hasFiniteDenominationCounts
@@ -298,16 +320,11 @@ export function CashSessionCloseModal({
                 ) : (
                   <input
                     id="cash-session-closing-count"
-                    type="number"
-                    min={0}
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     className="mt-1 h-10 w-full rounded-[10px] border border-line-strong bg-surface px-3 text-sm text-ink tabular-nums outline-none transition focus:border-primary-300 focus:ring-2 focus:ring-primary-400/40"
                     {...form.register('actualCount', {
-                      valueAsNumber: true,
-                      min: {
-                        value: 0,
-                        message: t('cashSession.closeForm.actualCountRequired'),
-                      },
+                      onChange: () => form.clearErrors('actualCount'),
                     })}
                   />
                 )}

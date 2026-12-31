@@ -2,12 +2,17 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Modal, ModalButton } from '@/components/form-controls/Modal';
 import { useSingleFlightSubmit } from '@/lib/useSingleFlightSubmit';
+import { parseCashAmount } from '@/lib/parseCashAmount';
 
 export interface CashSessionMovementValues {
   type: 'paid_in' | 'paid_out' | 'skim' | 'replenishment';
   amount: number;
   note: string;
 }
+
+type CashSessionMovementFormValues = Omit<CashSessionMovementValues, 'amount'> & {
+  amount: string;
+};
 
 interface CashSessionMovementModalProps {
   isOpen: boolean;
@@ -18,10 +23,12 @@ interface CashSessionMovementModalProps {
   defaultType?: CashSessionMovementValues['type'] | undefined;
 }
 
-function createDefaultValues(type: CashSessionMovementValues['type']): CashSessionMovementValues {
+function createDefaultValues(
+  type: CashSessionMovementValues['type']
+): CashSessionMovementFormValues {
   return {
     type,
-    amount: 0,
+    amount: '0',
     note: '',
   };
 }
@@ -35,13 +42,33 @@ export function CashSessionMovementModal({
   defaultType = 'paid_in',
 }: CashSessionMovementModalProps) {
   const { t } = useTranslation('sales');
-  const form = useForm<CashSessionMovementValues>({
+  const form = useForm<CashSessionMovementFormValues>({
     defaultValues: createDefaultValues(defaultType),
   });
   // Mirrors the confirm button's disabled expression, so the Enter path
   // cannot submit what the click path refuses.
   const canSubmit = !isSaving;
-  const handleSubmit = form.handleSubmit(useSingleFlightSubmit(canSubmit, onSubmit));
+  const handleSubmit = form.handleSubmit(
+    useSingleFlightSubmit(canSubmit, async (values: CashSessionMovementFormValues) => {
+      const parsed = parseCashAmount(values.amount);
+      if (!parsed.ok) {
+        form.setError('amount', {
+          message:
+            parsed.reason === 'negative'
+              ? t('cashSession.form.amountNegative')
+              : parsed.reason === 'required'
+                ? t('cashSession.movementForm.amountRequired')
+                : t('cashSession.form.amountInvalid'),
+        });
+        return;
+      }
+      if (parsed.value <= 0) {
+        form.setError('amount', { message: t('cashSession.movementForm.amountRequired') });
+        return;
+      }
+      await onSubmit({ ...values, amount: parsed.value });
+    })
+  );
   const selectedType = useWatch({
     control: form.control,
     name: 'type',
@@ -68,9 +95,7 @@ export function CashSessionMovementModal({
     >
       <form className="space-y-5" onSubmit={handleSubmit}>
         <div className="surface-panel-muted p-4">
-          <p className="text-sm text-secondary-700">
-            {t('cashSession.movementForm.description')}
-          </p>
+          <p className="text-sm text-secondary-700">{t('cashSession.movementForm.description')}</p>
           <p className="mt-2 text-sm text-secondary-500">
             {t(`cashSession.movementForm.typeHints.${selectedType}`)}
           </p>
@@ -89,9 +114,7 @@ export function CashSessionMovementModal({
               <option value="paid_in">{t('cashSession.movementTypes.paid_in')}</option>
               <option value="paid_out">{t('cashSession.movementTypes.paid_out')}</option>
               <option value="skim">{t('cashSession.movementTypes.skim')}</option>
-              <option value="replenishment">
-                {t('cashSession.movementTypes.replenishment')}
-              </option>
+              <option value="replenishment">{t('cashSession.movementTypes.replenishment')}</option>
             </select>
           </div>
 
@@ -101,22 +124,15 @@ export function CashSessionMovementModal({
             </label>
             <input
               id="cash-session-movement-amount"
-              type="number"
-              min={0.01}
-              step="0.01"
+              type="text"
+              inputMode="decimal"
               className="input mt-1"
               {...form.register('amount', {
-                valueAsNumber: true,
-                min: {
-                  value: 0.01,
-                  message: t('cashSession.movementForm.amountRequired'),
-                },
+                onChange: () => form.clearErrors('amount'),
               })}
             />
             {form.formState.errors.amount && (
-              <p className="mt-1 text-sm text-danger-500">
-                {form.formState.errors.amount.message}
-              </p>
+              <p className="mt-1 text-sm text-danger-500">{form.formState.errors.amount.message}</p>
             )}
           </div>
         </div>

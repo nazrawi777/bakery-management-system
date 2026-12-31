@@ -5,6 +5,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { useToast } from '@/components/feedback/ToastProvider';
 import { Modal } from '@/components/form-controls/Modal';
 import { trpc } from '@/lib/trpc';
+import { parseCashAmount } from '@/lib/parseCashAmount';
 
 type CountLineDraft = {
   productId: string;
@@ -28,6 +29,7 @@ export function OpeningBalancesPanel() {
   const [businessDate, setBusinessDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [cash, setCash] = useState('0');
+  const [cashError, setCashError] = useState<string | null>(null);
   const [lines, setLines] = useState<CountLineDraft[]>([]);
   const [correctionTarget, setCorrectionTarget] = useState<CorrectionTarget | null>(null);
   const [correctionAmount, setCorrectionAmount] = useState('');
@@ -312,10 +314,22 @@ export function OpeningBalancesPanel() {
                 className="btn-primary"
                 type="button"
                 disabled={saveMutation.isPending}
-                onClick={() =>
+                onClick={() => {
+                  const parsedCash = parseCashAmount(cash);
+                  if (!parsedCash.ok) {
+                    setCashError(
+                      parsedCash.reason === 'negative'
+                        ? t('openingBalances.cashAmountNegative')
+                        : parsedCash.reason === 'required'
+                          ? t('openingBalances.cashAmountRequired')
+                          : t('openingBalances.cashAmountInvalid')
+                    );
+                    return;
+                  }
+                  setCashError(null);
                   void saveMutation.mutateAsync({
                     sessionId: activeSession.id,
-                    openingCashAmount: Number(cash),
+                    openingCashAmount: parsedCash.value,
                     lines: lines
                       .filter(line => line.productId && line.quantity !== '')
                       .map(line => ({
@@ -324,8 +338,8 @@ export function OpeningBalancesPanel() {
                         quantity: Number(line.quantity),
                         unit: line.unit,
                       })),
-                  })
-                }
+                  });
+                }}
               >
                 {t('openingBalances.saveDraft')}
               </button>
@@ -337,12 +351,20 @@ export function OpeningBalancesPanel() {
               <span className="label">{t('openingBalances.cash')}</span>
               <input
                 className="pv-input"
-                type="number"
-                min="0"
-                step="0.01"
+                type="text"
+                inputMode="decimal"
                 value={cash}
-                onChange={event => setCash(event.target.value)}
+                aria-invalid={cashError !== null}
+                onChange={event => {
+                  setCash(event.target.value);
+                  setCashError(null);
+                }}
               />
+              {cashError && (
+                <span role="alert" className="text-sm text-danger-600">
+                  {cashError}
+                </span>
+              )}
             </label>
             <div className="space-y-2">
               {lines.map((line, index) => (
