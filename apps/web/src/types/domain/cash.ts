@@ -38,6 +38,7 @@ export interface CashSession {
   openingCountDenominations: CashSessionDenomination[];
   /** Null while an open cashier session is enforcing blind close. */
   expectedBalance: number | null;
+  recountRequired?: boolean;
   actualCount?: number | null;
   actualCountDenominations?: CashSessionDenomination[] | null;
   overShort?: number | null;

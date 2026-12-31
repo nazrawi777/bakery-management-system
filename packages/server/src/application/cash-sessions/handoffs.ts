@@ -196,6 +196,8 @@ function handoffCountDifference(row: {
 }
 
 export type CashHandoffView = ReturnType<typeof listCashHandoffs>[number];
+export type StartCashHandoffResult =
+  { recountRequired: true } | { recountRequired: false; handoff: CashHandoffView };
 
 function loadHandoffView(db: DatabaseInstance, tenantId: string, id: string): CashHandoffView {
   const [view] = listCashHandoffs(db, { tenantId, ids: [id] });
@@ -216,7 +218,7 @@ function loadHandoffView(db: DatabaseInstance, tenantId: string, id: string): Ca
 export async function startCashHandoff(
   ctx: CashSessionContext,
   input: StartCashHandoffInput
-): Promise<CashHandoffView> {
+): Promise<StartCashHandoffResult> {
   const toCashierId = input.toCashierId ?? null;
   if (toCashierId) {
     const recipient = ctx.db
@@ -242,7 +244,7 @@ export async function startCashHandoff(
   const handoffId = nanoid();
   const note = input.note?.trim() || null;
 
-  await closeCashSession(
+  const closeResult = await closeCashSession(
     ctx,
     { actualCount: input.actualCount, denominations: input.denominations },
     {
@@ -292,7 +294,9 @@ export async function startCashHandoff(
     }
   );
 
-  return loadHandoffView(ctx.db, ctx.tenantId, handoffId);
+  if (closeResult.recountRequired) return { recountRequired: true };
+
+  return { recountRequired: false, handoff: loadHandoffView(ctx.db, ctx.tenantId, handoffId) };
 }
 
 function handoffAuditEffect(auditLogId: string, action: string) {

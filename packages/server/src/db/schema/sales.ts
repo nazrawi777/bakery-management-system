@@ -308,6 +308,10 @@ export const cashSessions = sqliteTable(
       .$type<CashSessionDenomination[]>()
       .notNull(),
     expectedBalance: real('expected_balance').notNull().default(0),
+    firstCloseCount: real('first_close_count'),
+    firstCloseCountDenominations: text('first_close_count_denominations', { mode: 'json' }).$type<
+      CashSessionDenomination[] | null
+    >(),
     actualCount: real('actual_count'),
     actualCountDenominations: text('actual_count_denominations', { mode: 'json' }).$type<
       CashSessionDenomination[] | null

@@ -233,7 +233,7 @@ export function useSalesModals({
     if (closeCashSessionMutation.isPending) {
       return;
     }
-    await closeCashSessionMutation.mutateAsync(values);
+    return closeCashSessionMutation.mutateAsync(values);
   };
 
   const openCashSessionMovementModal = (type: CashSessionMovementValues['type']) => {

@@ -267,7 +267,7 @@
     "path": "cashSessions.dayCloseSummary",
     "kind": "query",
     "input": "object{sessionId:string[minLength=1]}",
-    "output": "object{day:object{date:string,revenue:number,salesCount:integer[min=0,max=9007199254740991]},margin:object{grossMarginPct:number,grossProfit:number}|null,previousWeek:object{revenue:number}|null,pulse:object{averageTicket:number,previousWeekRevenue:number,revenueChangePct:number|null}|null,session:object{actualCount:number|null,balanced:boolean,closedAt:string,overShort:number|null,registerName:string},streakDays:integer[min=0,max=9007199254740991],topProducts:array<object>}"
+    "output": "object{day:object{date:string,revenue:number,salesCount:integer[min=0,max=9007199254740991]},margin:object{grossMarginPct:number,grossProfit:number}|null,previousWeek:object{revenue:number}|null,pulse:object{averageTicket:number,previousWeekRevenue:number,revenueChangePct:number|null}|null,session:object{actualCount:number|null,balanced:boolean,closedAt:string,expectedBalance:number,overShort:number|null,registerName:string},streakDays:integer[min=0,max=9007199254740991],topProducts:array<object>}"
   },
   {
     "path": "cashSessions.explainDifference",
@@ -303,7 +303,7 @@
     "path": "cashSessions.myShiftSummary",
     "kind": "query",
     "input": "object{siteId?:string}",
-    "output": "object{openedAt:string,revenue:number,salesCount:integer[min=0,max=9007199254740991],sessionId:string,slices:array<number>}|null"
+    "output": "object{openedAt:string,revenue:number|null,salesCount:integer[min=0,max=9007199254740991],sessionId:string,slices:array<number>}|null"
   },
   {
     "path": "cashSessions.mySigner",
@@ -1257,6 +1257,12 @@
     "path": "inventory.rejectCountSession",
     "kind": "mutation",
     "input": "object{id:string[minLength=1],reason:string[minLength=3,maxLength=500],version:integer[min=0,max=9007199254740991]}",
+    "output": "inferred"
+  },
+  {
+    "path": "inventory.reviewSiteStock",
+    "kind": "query",
+    "input": "object{page?:integer[min=1,max=9007199254740991]=1,perPage?:integer[min=1,max=200]=50}",
     "output": "inferred"
   },
   {
@@ -2295,6 +2301,12 @@
     "path": "products.regenerateEmbeddings",
     "kind": "mutation",
     "input": "void",
+    "output": "inferred"
+  },
+  {
+    "path": "products.salePriceSnapshot",
+    "kind": "query",
+    "input": "object{items:array<object>[minItems=1,maxItems=200],siteId:string[minLength=1]}",
     "output": "inferred"
   },
   {

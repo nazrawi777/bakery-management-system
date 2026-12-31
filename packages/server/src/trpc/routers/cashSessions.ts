@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { readStaffPinHash } from '../../security/staffPinCheck.js';
 import type { DatabaseInstance } from '../../db/index.js';
 import { cashMovements, cashSessions, sites, users } from '../../db/schema.js';
@@ -26,11 +26,7 @@ import { roundMoney } from '../../lib/money.js';
 import { nonFactoryStaffProcedure } from '../middleware/roles.js';
 import { ensureTenantSite } from '../middleware/tenantSite.js';
 import { cashierManagerOrAdminProcedure, managerOrAdminProcedure } from '../middleware/roles.js';
-import {
-  criticalCommandCashierManagerOrAdminProcedure,
-  criticalCommandManagerOrAdminProcedure,
-} from '../middleware/criticalCommand.js';
-import { resolveCashCloseSettings } from '../../services/cash-close-settings.js';
+import { criticalCommandCashierManagerOrAdminProcedure } from '../middleware/criticalCommand.js';
 import { computeDayCloseSummary } from '../../services/reports/day-close.js';
 import { computeCashierPace as computeCashierPaceFromTiming } from '../../services/reports/cashier-pace.js';
 import { computeCashierPace } from '../../services/cashier-pace.js';
@@ -74,6 +70,10 @@ const cashSessionRecordSelection = {
   openingFloat: cashSessions.openingFloat,
   openingCountDenominations: cashSessions.openingCountDenominations,
   expectedBalance: cashSessions.expectedBalance,
+  recountRequired:
+    sql<boolean>`case when ${cashSessions.status} = 'open' and ${cashSessions.firstCloseCount} is not null then 1 else 0 end`.mapWith(
+      Boolean
+    ),
   actualCount: cashSessions.actualCount,
   actualCountDenominations: cashSessions.actualCountDenominations,
   overShort: cashSessions.overShort,
@@ -98,13 +98,9 @@ function isPrivilegedCashSessionRole(role: string | undefined) {
  * to it. Managers/admins keep the live value and every role may see it once the
  * session is closed and the final count is locked.
  */
-async function hidesOpenCashSessionTarget(
-  db: DatabaseInstance,
-  tenantId: string,
-  role: string | undefined
-): Promise<boolean> {
+function hidesOpenCashSessionTarget(role: string | undefined): boolean {
   if (isPrivilegedCashSessionRole(role)) return false;
-  return (await resolveCashCloseSettings(db, tenantId)).blindClose;
+  return true;
 }
 
 function presentCashSessionRecord<T extends { expectedBalance: number; status: 'open' | 'closed' }>(
@@ -186,7 +182,7 @@ async function presentOpenedSession(
   if (!created) {
     throw new Error('Failed to load the created cash session');
   }
-  const hideTarget = await hidesOpenCashSessionTarget(ctx.db, ctx.tenantId, ctx.user?.role);
+  const hideTarget = hidesOpenCashSessionTarget(ctx.user?.role);
   return {
     ...presentCashSessionRecord(created, hideTarget),
     attendanceShiftStarted: result.attendanceShiftStarted,
@@ -260,31 +256,33 @@ export const cashSessionsRouter = router({
     });
   }),
 
-  getActive: nonFactoryStaffProcedure.input(getActiveCashSessionInput).query(async ({ ctx, input }) => {
-    const effectiveSiteId = input?.siteId ?? ctx.siteId;
-    if (!effectiveSiteId || !ctx.user) {
-      return null;
-    }
-    if (input?.siteId) {
-      await ensureTenantSite(ctx.db, ctx.tenantId, effectiveSiteId);
-    }
+  getActive: nonFactoryStaffProcedure
+    .input(getActiveCashSessionInput)
+    .query(async ({ ctx, input }) => {
+      const effectiveSiteId = input?.siteId ?? ctx.siteId;
+      if (!effectiveSiteId || !ctx.user) {
+        return null;
+      }
+      if (input?.siteId) {
+        await ensureTenantSite(ctx.db, ctx.tenantId, effectiveSiteId);
+      }
 
-    const activeSession = await getActiveCashSessionForCashier(
-      ctx.db,
-      ctx.tenantId,
-      effectiveSiteId,
-      ctx.user.id
-    );
+      const activeSession = await getActiveCashSessionForCashier(
+        ctx.db,
+        ctx.tenantId,
+        effectiveSiteId,
+        ctx.user.id
+      );
 
-    if (!activeSession) {
-      return null;
-    }
+      if (!activeSession) {
+        return null;
+      }
 
-    const record = await getCashSessionRecord(ctx.db, ctx.tenantId, activeSession.id);
-    if (!record) return null;
-    const hideTarget = await hidesOpenCashSessionTarget(ctx.db, ctx.tenantId, ctx.user.role);
-    return presentCashSessionRecord(record, hideTarget);
-  }),
+      const record = await getCashSessionRecord(ctx.db, ctx.tenantId, activeSession.id);
+      if (!record) return null;
+      const hideTarget = hidesOpenCashSessionTarget(ctx.user.role);
+      return presentCashSessionRecord(record, hideTarget);
+    }),
 
   /** private by construction: no cashier id is accepted. */
   myPace: cashierManagerOrAdminProcedure
@@ -319,12 +317,16 @@ export const cashSessionsRouter = router({
       if (input?.siteId) {
         await ensureTenantSite(ctx.db, ctx.tenantId, effectiveSiteId);
       }
-      return computeShiftSummary({
+      const summary = await computeShiftSummary({
         db: ctx.db,
         tenantId: ctx.tenantId,
         siteId: effectiveSiteId,
         cashierId: ctx.user.id,
       });
+      if (!summary) return null;
+      return ctx.user.role === 'admin' || ctx.user.role === 'manager'
+        ? summary
+        : { ...summary, revenue: null, slices: [] };
     }),
   /**
    * pace metrics for the opt-in cashier HUD. Always the CALLER's
@@ -411,7 +413,7 @@ export const cashSessionsRouter = router({
       .orderBy(desc(cashSessions.closedAt), desc(cashSessions.updatedAt))
       .limit(input?.limit ?? 6);
 
-    const hideTarget = await hidesOpenCashSessionTarget(ctx.db, ctx.tenantId, ctx.user.role);
+    const hideTarget = hidesOpenCashSessionTarget(ctx.user.role);
     return {
       summary: buildCashSessionReportSummary(activeSessions, recentClosures),
       activeSessions: activeSessions.map(session => presentCashSessionRecord(session, hideTarget)),
@@ -442,7 +444,7 @@ export const cashSessionsRouter = router({
       if (!closedSession) {
         throw new Error('Failed to load the closed cash session');
       }
-      const hideTarget = await hidesOpenCashSessionTarget(ctx.db, ctx.tenantId, ctx.user?.role);
+      const hideTarget = hidesOpenCashSessionTarget(ctx.user?.role);
       return presentCashSessionRecord(closedSession, hideTarget);
     }),
 
@@ -473,115 +475,116 @@ export const cashSessionsRouter = router({
       });
     }),
 
-  movements: nonFactoryStaffProcedure.input(cashSessionMovementsInput).query(async ({ ctx, input }) => {
-    if (!ctx.user || !ctx.siteId) {
-      return [];
-    }
-
-    let sessionId = input.sessionId;
-
-    if (sessionId) {
-      const targetSession = await getCashSessionAccessRecord(ctx.db, ctx.tenantId, sessionId);
-      const isPrivilegedUser = ctx.user.role === 'admin' || ctx.user.role === 'manager';
-
-      if (
-        !targetSession ||
-        targetSession.siteId !== ctx.siteId ||
-        (!isPrivilegedUser && targetSession.cashierId !== ctx.user.id)
-      ) {
+  movements: nonFactoryStaffProcedure
+    .input(cashSessionMovementsInput)
+    .query(async ({ ctx, input }) => {
+      if (!ctx.user || !ctx.siteId) {
         return [];
       }
-    } else {
-      const activeSession = await getActiveCashSessionForCashier(
-        ctx.db,
-        ctx.tenantId,
-        ctx.siteId,
-        ctx.user.id
-      );
 
-      sessionId = activeSession?.id;
-    }
+      let sessionId = input.sessionId;
 
-    if (!sessionId) {
-      return [];
-    }
+      if (sessionId) {
+        const targetSession = await getCashSessionAccessRecord(ctx.db, ctx.tenantId, sessionId);
+        const isPrivilegedUser = ctx.user.role === 'admin' || ctx.user.role === 'manager';
 
-    const session = await getCashSessionAccessRecord(ctx.db, ctx.tenantId, sessionId);
-    if (
-      session?.status === 'open' &&
-      (await hidesOpenCashSessionTarget(ctx.db, ctx.tenantId, ctx.user.role))
-    ) {
-      return [];
-    }
+        if (
+          !targetSession ||
+          targetSession.siteId !== ctx.siteId ||
+          (!isPrivilegedUser && targetSession.cashierId !== ctx.user.id)
+        ) {
+          return [];
+        }
+      } else {
+        const activeSession = await getActiveCashSessionForCashier(
+          ctx.db,
+          ctx.tenantId,
+          ctx.siteId,
+          ctx.user.id
+        );
 
-    return ctx.db
-      .select({
-        id: cashMovements.id,
-        tenantId: cashMovements.tenantId,
-        sessionId: cashMovements.sessionId,
-        type: cashMovements.type,
-        amount: cashMovements.amount,
-        referenceId: cashMovements.referenceId,
-        note: cashMovements.note,
-        createdBy: cashMovements.createdBy,
-        createdByName: users.name,
-        createdAt: cashMovements.createdAt,
-      })
-      .from(cashMovements)
-      .innerJoin(cashSessions, eq(cashMovements.sessionId, cashSessions.id))
-      .innerJoin(users, eq(cashMovements.createdBy, users.id))
-      .where(
-        and(
-          eq(cashMovements.tenantId, ctx.tenantId),
-          eq(cashMovements.sessionId, sessionId),
-          eq(cashSessions.tenantId, ctx.tenantId)
+        sessionId = activeSession?.id;
+      }
+
+      if (!sessionId) {
+        return [];
+      }
+
+      const session = await getCashSessionAccessRecord(ctx.db, ctx.tenantId, sessionId);
+      if (session?.status === 'open' && hidesOpenCashSessionTarget(ctx.user.role)) {
+        return [];
+      }
+
+      return ctx.db
+        .select({
+          id: cashMovements.id,
+          tenantId: cashMovements.tenantId,
+          sessionId: cashMovements.sessionId,
+          type: cashMovements.type,
+          amount: cashMovements.amount,
+          referenceId: cashMovements.referenceId,
+          note: cashMovements.note,
+          createdBy: cashMovements.createdBy,
+          createdByName: users.name,
+          createdAt: cashMovements.createdAt,
+        })
+        .from(cashMovements)
+        .innerJoin(cashSessions, eq(cashMovements.sessionId, cashSessions.id))
+        .innerJoin(users, eq(cashMovements.createdBy, users.id))
+        .where(
+          and(
+            eq(cashMovements.tenantId, ctx.tenantId),
+            eq(cashMovements.sessionId, sessionId),
+            eq(cashSessions.tenantId, ctx.tenantId)
+          )
         )
-      )
-      .orderBy(desc(cashMovements.createdAt))
-      .limit(input.limit)
-      .then(rows =>
-        rows.map(row => ({
-          ...row,
-          // Reading must survive old rows that stored a signed or zero amount.
-          signedAmount:
-            row.amount === 0 ? 0 : getCashMovementSignedAmount(row.type, Math.abs(row.amount)),
-        }))
-      );
-  }),
+        .orderBy(desc(cashMovements.createdAt))
+        .limit(input.limit)
+        .then(rows =>
+          rows.map(row => ({
+            ...row,
+            // Reading must survive old rows that stored a signed or zero amount.
+            signedAmount:
+              row.amount === 0 ? 0 : getCashMovementSignedAmount(row.type, Math.abs(row.amount)),
+          }))
+        );
+    }),
 
-  pendingChecks: nonFactoryStaffProcedure.input(pendingChecksInput).query(async ({ ctx, input }) => {
-    if (!ctx.user || !ctx.siteId) {
-      return EMPTY_PENDING_CHECKS_RESPONSE;
-    }
-
-    let sessionId = input?.sessionId;
-
-    if (sessionId) {
-      const targetSession = await getCashSessionAccessRecord(ctx.db, ctx.tenantId, sessionId);
-      const isPrivilegedUser = isPrivilegedCashSessionRole(ctx.user.role);
-      if (
-        !targetSession ||
-        targetSession.siteId !== ctx.siteId ||
-        (!isPrivilegedUser && targetSession.cashierId !== ctx.user.id)
-      ) {
+  pendingChecks: nonFactoryStaffProcedure
+    .input(pendingChecksInput)
+    .query(async ({ ctx, input }) => {
+      if (!ctx.user || !ctx.siteId) {
         return EMPTY_PENDING_CHECKS_RESPONSE;
       }
-    } else {
-      const activeSession = await getActiveCashSessionForCashier(
-        ctx.db,
-        ctx.tenantId,
-        ctx.siteId,
-        ctx.user.id
-      );
-      sessionId = activeSession?.id;
-    }
 
-    if (!sessionId) {
-      return EMPTY_PENDING_CHECKS_RESPONSE;
-    }
+      let sessionId = input?.sessionId;
 
-    return getPendingChecksForSession(ctx.db, ctx.tenantId, sessionId);
-  }),
+      if (sessionId) {
+        const targetSession = await getCashSessionAccessRecord(ctx.db, ctx.tenantId, sessionId);
+        const isPrivilegedUser = isPrivilegedCashSessionRole(ctx.user.role);
+        if (
+          !targetSession ||
+          targetSession.siteId !== ctx.siteId ||
+          (!isPrivilegedUser && targetSession.cashierId !== ctx.user.id)
+        ) {
+          return EMPTY_PENDING_CHECKS_RESPONSE;
+        }
+      } else {
+        const activeSession = await getActiveCashSessionForCashier(
+          ctx.db,
+          ctx.tenantId,
+          ctx.siteId,
+          ctx.user.id
+        );
+        sessionId = activeSession?.id;
+      }
+
+      if (!sessionId) {
+        return EMPTY_PENDING_CHECKS_RESPONSE;
+      }
+
+      return getPendingChecksForSession(ctx.db, ctx.tenantId, sessionId);
+    }),
 
   /** Registers handed over at the active site and still waiting for someone to receive them. */
   pendingHandoffs: cashierManagerOrAdminProcedure.query(({ ctx }) => {
@@ -625,7 +628,7 @@ export const cashSessionsRouter = router({
       return { handoff, session: await presentOpenedSession(ctx, opened) };
     }),
 
-  explainDifference: criticalCommandManagerOrAdminProcedure
+  explainDifference: criticalCommandCashierManagerOrAdminProcedure
     .input(explainCashDifferenceInput)
     .mutation(({ ctx, input }) => explainCashDifference(buildCashSessionContext(ctx), input)),
 

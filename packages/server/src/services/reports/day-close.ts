@@ -65,6 +65,7 @@ export interface DayCloseSummary {
   session: {
     registerName: string;
     closedAt: string;
+    expectedBalance: number;
     actualCount: number | null;
     overShort: number | null;
     balanced: boolean;
@@ -138,6 +139,7 @@ export function computeDayCloseSummary(
       cashierId: cashSessions.cashierId,
       status: cashSessions.status,
       closedAt: cashSessions.closedAt,
+      expectedBalance: cashSessions.expectedBalance,
       actualCount: cashSessions.actualCount,
       overShort: cashSessions.overShort,
     })
@@ -376,6 +378,7 @@ export function computeDayCloseSummary(
     session: {
       registerName: session.registerName,
       closedAt: session.closedAt,
+      expectedBalance: session.expectedBalance,
       actualCount: session.actualCount ?? null,
       overShort,
       balanced: Math.abs(overShort ?? 0) <= DAY_CLOSE_BALANCED_EPSILON,

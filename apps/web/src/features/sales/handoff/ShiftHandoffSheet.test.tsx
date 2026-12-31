@@ -11,7 +11,10 @@ const state = vi.hoisted(() => ({
   hasPin: false,
   role: 'cashier',
   mutate: vi.fn(),
-  options: null as null | { onError?: (error: Error) => void },
+  options: null as null | {
+    onError?: (error: Error) => void;
+    onSuccess?: (result: { recountRequired: boolean }) => Promise<void> | void;
+  },
 }));
 
 vi.mock('@/features/auth/AuthProvider', () => ({
@@ -31,6 +34,11 @@ vi.mock('@/lib/useCriticalMutation', () => ({
     state.options = options;
     return { mutate: state.mutate, isPending: false };
   },
+}));
+vi.mock('@/lib/invalidateGroups', () => ({
+  CASH_SESSION_CLOSE_INVALIDATIONS: [],
+  HANDOFF_INVALIDATIONS: [],
+  invalidateGroups: async () => undefined,
 }));
 vi.mock('@/lib/trpc', () => ({
   trpc: {
@@ -143,7 +151,10 @@ describe('ShiftHandoffSheet', () => {
     expect(screen.getByTestId('handoff-count-total')).toHaveTextContent(formatCurrency(600500));
 
     await forward();
-    expect(screen.getByTestId('handoff-shift-summary')).toHaveTextContent(formatCurrency(2071400));
+    expect(screen.getByTestId('handoff-shift-summary')).toHaveTextContent('—');
+    expect(screen.getByTestId('handoff-shift-summary')).not.toHaveTextContent(
+      formatCurrency(2071400)
+    );
     expect(screen.getByTestId('handoff-shift-summary')).toHaveTextContent('41 sales');
     expect(screen.getByTestId('handoff-blind-count')).toHaveTextContent(
       'The administrator sees the difference'
@@ -194,6 +205,29 @@ describe('ShiftHandoffSheet', () => {
     await userEvent.dblClick(await screen.findByTestId('handoff-forward'));
     expect(screen.getByTestId('handoff-shift-summary')).toBeInTheDocument();
     expect(state.mutate).not.toHaveBeenCalled();
+  });
+
+  it('restores the recount prompt after the first count was persisted', () => {
+    render(
+      <ShiftHandoffSheet
+        cashSession={{ ...session, recountRequired: true }}
+        hasReceiptPrinter
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('cashSession.closeForm.recountPrompt');
+  });
+
+  it('resets a handoff count when the server asks for a recount', async () => {
+    render(<ShiftHandoffSheet cashSession={session} hasReceiptPrinter onClose={vi.fn()} />);
+
+    await act(async () => {
+      await state.options?.onSuccess?.({ recountRequired: true });
+    });
+
+    expect(screen.getByRole('alert')).toHaveTextContent('cashSession.closeForm.recountPrompt');
+    expect(screen.getByTestId('handoff-count-total')).toHaveTextContent(formatCurrency(0));
   });
 
   it('asks for the PIN when the server requires one the signer read missed', async () => {

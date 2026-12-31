@@ -290,7 +290,7 @@ describe('Cash sessions tRPC Router', () => {
       denominations: [{ value: 50, count: 2 }],
     });
 
-    const closed = await caller.cashSessions.close({
+    const firstCount = await caller.cashSessions.close({
       actualCount: 110,
       denominations: [
         { value: 50, count: 2 },
@@ -298,16 +298,53 @@ describe('Cash sessions tRPC Router', () => {
       ],
     });
 
+    expect(firstCount.status).toBe('open');
+    expect(firstCount.expectedBalance).toBeNull();
+    expect(firstCount.recountRequired).toBe(true);
+    expect(firstCount).not.toHaveProperty('firstCloseCount');
+    const refreshed = await caller.cashSessions.getActive();
+    expect(refreshed).toMatchObject({
+      status: 'open',
+      expectedBalance: null,
+      recountRequired: true,
+    });
+    const persistedFirstCount = await db
+      .select({ count: cashSessions.firstCloseCount })
+      .from(cashSessions)
+      .where(eq(cashSessions.id, opened.id))
+      .get();
+    expect(persistedFirstCount?.count).toBe(110);
+
+    const closed = await caller.cashSessions.close({
+      actualCount: 90,
+      denominations: [
+        { value: 50, count: 1 },
+        { value: 20, count: 2 },
+      ],
+    });
+
     expect(closed.id).toBe(opened.id);
     expect(closed.status).toBe('closed');
-    expect(closed.actualCount).toBe(110);
+    expect(closed.recountRequired).toBe(false);
+    expect(closed.actualCount).toBe(90);
     expect(closed.actualCountDenominations).toEqual([
-      { value: 50, count: 2 },
-      { value: 10, count: 1 },
+      { value: 50, count: 1 },
+      { value: 20, count: 2 },
     ]);
     expect(closed.expectedBalance).toBe(100);
-    expect(closed.overShort).toBe(10);
+    expect(closed.overShort).toBe(-10);
     expect(closed.closedAt).toEqual(expect.any(String));
+
+    const summary = await caller.cashSessions.dayCloseSummary({ sessionId: opened.id });
+    expect(summary.session).toMatchObject({
+      expectedBalance: 100,
+      actualCount: 90,
+      overShort: -10,
+    });
+    await caller.cashSessions.explainDifference({
+      sessionId: opened.id,
+      reason: 'wrong_change',
+    });
 
     const active = await caller.cashSessions.getActive();
     expect(active).toBeNull();
@@ -516,22 +553,27 @@ describe('Cash sessions tRPC Router', () => {
       managerCaller.cashSessions.movements({ sessionId: opened.id, limit: 10 })
     ).resolves.toHaveLength(2);
 
-    // An owner who turned blind close off shows the cashier the same figures.
+    // Expected balance and movement amounts stay hidden for cashiers even if an old tenant opted out.
     await writeCashCloseSettings(db, tenantId, { blindClose: false });
     const movements = await caller.cashSessions.movements({
       sessionId: opened.id,
       limit: 10,
     });
     const relaxedSession = await caller.cashSessions.getActive();
-    expect(relaxedSession?.expectedBalance).toEqual(expect.any(Number));
+    expect(relaxedSession?.expectedBalance).toBeNull();
     await writeCashCloseSettings(db, tenantId, { blindClose: true });
 
-    expect(movements).toHaveLength(2);
-    expect(movements[0]?.id).toBe(skim.id);
-    expect(movements[0]?.createdByName).toBe('Cashier Movements');
-    expect(movements[1]?.id).toBe(paidIn.id);
-    expect(movements[0]?.signedAmount).toBe(-skim.amount);
-    expect(movements[1]?.signedAmount).toBe(paidIn.amount);
+    expect(movements).toEqual([]);
+    const managerMovements = await managerCaller.cashSessions.movements({
+      sessionId: opened.id,
+      limit: 10,
+    });
+    expect(managerMovements).toHaveLength(2);
+    expect(managerMovements[0]?.id).toBe(skim.id);
+    expect(managerMovements[0]?.createdByName).toBe('Cashier Movements');
+    expect(managerMovements[1]?.id).toBe(paidIn.id);
+    expect(managerMovements[0]?.signedAmount).toBe(-skim.amount);
+    expect(managerMovements[1]?.signedAmount).toBe(paidIn.amount);
 
     // A row written before amounts were always positive must not break the read.
     await db
@@ -703,6 +745,14 @@ describe('Cash sessions tRPC Router', () => {
       denominations: [{ value: 20, count: 4 }],
     });
 
+    await closedCaller.cashSessions.close({
+      actualCount: 75,
+      denominations: [
+        { value: 20, count: 3 },
+        { value: 10, count: 1 },
+        { value: 5, count: 1 },
+      ],
+    });
     await closedCaller.cashSessions.close({
       actualCount: 75,
       denominations: [

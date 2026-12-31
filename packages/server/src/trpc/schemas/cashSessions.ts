@@ -36,7 +36,7 @@ export const shiftSummaryOutput = z
     sessionId: z.string(),
     openedAt: z.string(),
     salesCount: z.number().int().min(0),
-    revenue: z.number(),
+    revenue: z.number().nullable(),
     slices: z.array(z.number()),
   })
   .nullable();
@@ -131,6 +131,7 @@ export const dayCloseSummaryOutput = z.object({
   session: z.object({
     registerName: z.string(),
     closedAt: z.string(),
+    expectedBalance: z.number(),
     actualCount: z.number().nullable(),
     overShort: z.number().nullable(),
     balanced: z.boolean(),

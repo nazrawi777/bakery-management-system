@@ -247,6 +247,7 @@ export function useSalesMutations({
     onSuccess: async cashSession => {
       await invalidateGroups(utils, CASH_SESSION_CLOSE_INVALIDATIONS);
       setCashSessionCloseError(null);
+      if (cashSession.recountRequired) return;
       setIsCashSessionCloseModalOpen(false);
 
       const overShort = cashSession.overShort ?? 0;

@@ -191,6 +191,7 @@
       "denominationsHint": "Use whole counts for every bill or coin still in the drawer.",
       "countFor": "Count for denomination {{denomination}}",
       "blindBadge": "Blind close",
+      "recountPrompt": "Please count the drawer again. This is your one recount; no target or difference is shown.",
       "supervisedBadge": "Supervised close",
       "liveDelta": {
         "balanced": "Balanced — counted matches expected",
@@ -214,7 +215,19 @@
         "over": "Over by {{amount}}",
         "short": "Short by {{amount}}"
       },
+      "expected": "Expected: {{amount}}",
       "counted": "Counted: {{amount}}",
+      "differenceReasonRequired": "Record a reason for the cash difference before finishing.",
+      "differenceReasonLabel": "Reason",
+      "selectDifferenceReason": "Choose a reason",
+      "reasons": {
+        "wrongChange": "Counting mistake",
+        "unrecordedWithdrawal": "Cash movement not recorded",
+        "other": "Other"
+      },
+      "differenceNoteLabel": "Note",
+      "differenceSaveError": "Unable to save the reason. Try again.",
+      "recordDifferenceAndFinish": "Save reason and finish",
       "marginTitle": "Today's margin",
       "marginDetail": "{{percent}}% gross margin",
       "streakTitle": "Streak",

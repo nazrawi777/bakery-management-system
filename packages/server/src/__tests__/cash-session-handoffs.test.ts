@@ -49,6 +49,16 @@ const roleOf: Record<string, Role> = {
 const as = (userId: string) =>
   appRouter.createCaller(fresh({ userId, role: roleOf[userId]!, email: `${userId}@handoff.test` }));
 
+type StartHandoffInput = Parameters<ReturnType<typeof as>['cashSessions']['startHandoff']>[0];
+
+async function completeHandoff(userId: string, input: StartHandoffInput) {
+  const first = await as(userId).cashSessions.startHandoff(input);
+  const result = first.recountRequired ? await as(userId).cashSessions.startHandoff(input) : first;
+  if (result.recountRequired)
+    throw new Error('A second handoff count must always close the drawer');
+  return result.handoff;
+}
+
 async function expectCode(promise: Promise<unknown>, code: string) {
   const error = await promise.then(
     () => null,
@@ -156,7 +166,14 @@ describe('register handoff', () => {
     const opened = await openRegister(staff.andres, 'Caja 2');
     const draftId = parkDraft(opened.id, staff.andres, 86400, 'P2 Cliente espera');
 
-    const handoff = await as(staff.andres).cashSessions.startHandoff({
+    const firstCount = await as(staff.andres).cashSessions.startHandoff({
+      actualCount: 250000,
+      denominations: [{ value: 50000, count: 5 }],
+      note: '  El señor de enfrente viene a las 3 por P2  ',
+      toCashierId: staff.camila,
+    });
+    expect(firstCount).toEqual({ recountRequired: true });
+    const handoff = await completeHandoff(staff.andres, {
       actualCount: 250000,
       denominations: [{ value: 50000, count: 5 }],
       note: '  El señor de enfrente viene a las 3 por P2  ',
@@ -256,7 +273,7 @@ describe('register handoff', () => {
       countDifference: -10000,
     });
 
-    await as(staff.camila).cashSessions.startHandoff({
+    await completeHandoff(staff.camila, {
       actualCount: 240000,
       denominations: [
         { value: 50000, count: 4 },
@@ -267,7 +284,7 @@ describe('register handoff', () => {
 
   it('starts a new drawer with its own float and records no recount', async () => {
     await openRegister(staff.diego, 'Caja 3');
-    const handoff = await as(staff.diego).cashSessions.startHandoff({
+    const handoff = await completeHandoff(staff.diego, {
       actualCount: 0,
       denominations: [],
     });
@@ -292,7 +309,7 @@ describe('register handoff', () => {
       reassignedDraftCount: 0,
     });
     expect(session.openingFloat).toBe(200000);
-    await as(staff.andres).cashSessions.startHandoff({
+    await completeHandoff(staff.andres, {
       actualCount: 200000,
       denominations: [{ value: 50000, count: 4 }],
     });
@@ -300,7 +317,7 @@ describe('register handoff', () => {
 
   it('refuses the wrong receiver, the outgoing cashier and a second receipt', async () => {
     await openRegister(staff.diego, 'Caja 4');
-    const handoff = await as(staff.diego).cashSessions.startHandoff({
+    const handoff = await completeHandoff(staff.diego, {
       actualCount: 200000,
       denominations: [{ value: 50000, count: 4 }],
       toCashierId: staff.camila,
@@ -324,7 +341,7 @@ describe('register handoff', () => {
       as(staff.camila).cashSessions.receiveHandoff({ ...receive, handoffId: 'missing' }),
       'CASH_HANDOFF_NOT_FOUND'
     );
-    await as(staff.camila).cashSessions.startHandoff({ actualCount: 0, denominations: [] });
+    await completeHandoff(staff.camila, { actualCount: 0, denominations: [] });
   });
 
   it('rejects a recipient who cannot run a register', async () => {
@@ -341,6 +358,7 @@ describe('register handoff', () => {
     }
     const stillOpen = await as(staff.diego).cashSessions.getActive();
     expect(stillOpen?.registerName).toBe('Caja 5');
+    await as(staff.diego).cashSessions.close({ actualCount: 0, denominations: [] });
     await as(staff.diego).cashSessions.close({ actualCount: 0, denominations: [] });
   });
 
@@ -363,7 +381,7 @@ describe('register handoff', () => {
       code: 'FORBIDDEN',
       cause: expect.objectContaining({ errorCode: 'CASH_HANDOFF_PIN_INVALID' }),
     });
-    const handoff = await as(staff.diego).cashSessions.startHandoff({ ...count, pin: '482915' });
+    const handoff = await completeHandoff(staff.diego, { ...count, pin: '482915' });
     expect(handoff.fromSignature).toBe('pin');
 
     await expectCode(
@@ -402,11 +420,12 @@ describe('register handoff', () => {
     const left = await as(staff.camila).cashSessions.pendingHandoffs();
     expect(left.map(row => row.id)).not.toContain(pending!.id);
     await as(staff.camila).cashSessions.close({ actualCount: 0, denominations: [] });
+    await as(staff.camila).cashSessions.close({ actualCount: 0, denominations: [] });
   });
 
   it('keeps other sites and tenants out of the handoff', async () => {
     await openRegister(staff.andres, 'Caja 7');
-    const handoff = await as(staff.andres).cashSessions.startHandoff({
+    const handoff = await completeHandoff(staff.andres, {
       actualCount: 0,
       denominations: [],
     });
@@ -483,7 +502,7 @@ describe('register handoff', () => {
       });
 
       await openRegister(fromId, 'Caja Avisos');
-      const handoff = await as(fromId).cashSessions.startHandoff({
+      const handoff = await completeHandoff(fromId, {
         actualCount: 200000,
         denominations: [{ value: 50000, count: 4 }],
       });
@@ -520,13 +539,23 @@ describe('guided close decisions', () => {
         { value: 200, count: 1 },
       ],
     });
+    await as(staff.camila).cashSessions.close({
+      actualCount: 187700,
+      denominations: [
+        { value: 50000, count: 3 },
+        { value: 20000, count: 1 },
+        { value: 10000, count: 1 },
+        { value: 5000, count: 1 },
+        { value: 2000, count: 1 },
+        { value: 500, count: 1 },
+        { value: 200, count: 1 },
+      ],
+    });
 
-    await expect(
-      as(staff.camila).cashSessions.explainDifference({
-        sessionId: opened.id,
-        reason: 'wrong_change',
-      })
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await as(staff.camila).cashSessions.explainDifference({
+      sessionId: opened.id,
+      reason: 'wrong_change',
+    });
     await expect(
       as(staff.manager).cashSessions.explainDifference({ sessionId: opened.id, reason: 'other' })
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
@@ -628,10 +657,12 @@ describe('shift summary for the handoff sheet', () => {
     sell(99999, 2, 'draft');
 
     const summary = await as(staff.diego).cashSessions.myShiftSummary();
-    expect(summary).toMatchObject({ sessionId: opened.id, salesCount: 2, revenue: 12500.5 });
-    expect(summary!.slices).toHaveLength(12);
-    expect(summary!.slices[0]).toBe(10000);
-    expect(summary!.slices[11]).toBe(2500.5);
+    expect(summary).toMatchObject({
+      sessionId: opened.id,
+      salesCount: 2,
+      revenue: null,
+      slices: [],
+    });
     expect(await as(staff.camila).cashSessions.myShiftSummary()).toBeNull();
     await expect(as(staff.viewer).cashSessions.myShiftSummary()).rejects.toMatchObject({
       code: 'FORBIDDEN',

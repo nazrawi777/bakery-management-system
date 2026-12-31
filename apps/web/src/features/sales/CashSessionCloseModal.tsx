@@ -5,7 +5,6 @@ import { ModalButton } from '@/components/form-controls/Modal';
 import { Overlay } from '@/components/overlay/Overlay';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useResolvedLocale } from '@/features/locale/LocaleProvider';
-import { useTenant } from '@/features/tenant/TenantProvider';
 import { formatCurrency, formatDateTime } from '@/lib/utils';
 import type { CashSession, CashSessionDenomination } from '@/types';
 import {
@@ -39,7 +38,7 @@ interface CashSessionCloseModalProps {
   isSaving: boolean;
   error: string | null;
   onClose: () => void;
-  onSubmit: (values: CashSessionCloseValues) => Promise<void>;
+  onSubmit: (values: CashSessionCloseValues) => Promise<void | { recountRequired: boolean }>;
   /**
    * count of suspended drafts still in flight for this
    * cashier's visibility scope. When greater than zero, the modal
@@ -71,19 +70,17 @@ export function CashSessionCloseModal({
 }: CashSessionCloseModalProps) {
   const { t } = useTranslation('sales');
   const { user } = useAuth();
-  const { tenantSettings } = useTenant();
   // Until the tenant locale loads, keep the historical peso grid rather than the dollar fallback.
   const { currency, isFallback } = useResolvedLocale();
   // tenant-level blind-close policy. Default true keeps the
   // anti-fraud control (cashiers must not see the target while counting);
   // an owner-operated tenant can opt out and show the semaphore to everyone.
-  const blindClose = tenantSettings?.cashClose?.blindClose ?? true;
   // the live counted-vs-expected semaphore. Under blind close it
   // is role-gated: cashiers keep the blind close while managers/admins
   // closing or supervising a till get live feedback so balancing feels like
   // hitting the mark instead of filling a form. When the tenant relaxed
   // blind close (), every role sees it.
-  const canSeeLiveDelta = !blindClose || user?.role === 'admin' || user?.role === 'manager';
+  const canSeeLiveDelta = user?.role === 'admin' || user?.role === 'manager';
   const actualCountLabel = canSeeLiveDelta
     ? t('cashSession.closeForm.supervisedActualCount')
     : t('cashSession.closeForm.actualCount');
@@ -134,10 +131,13 @@ export function CashSessionCloseModal({
         });
         return;
       }
-      await onSubmit({
+      const result = await onSubmit({
         ...values,
         actualCount: resolveCashSessionAmount(parsed.ok ? parsed.value : 0, values.denominations),
       });
+      if (result?.recountRequired) {
+        form.reset(createDefaultValues(isFallback ? undefined : currency));
+      }
     })
   );
   const liveDelta =
@@ -278,6 +278,16 @@ export function CashSessionCloseModal({
                   {t('park.reviewSuspended', { count: suspendedDraftsCount })}
                 </button>
               )}
+            </div>
+          )}
+
+          {cashSession?.recountRequired && (
+            <div
+              className="rounded-2xl border border-warning-500/40 bg-warning-500/15 px-4 py-3 text-sm text-warning-700"
+              role="alert"
+              data-testid="close-session-recount-warning"
+            >
+              {t('cashSession.closeForm.recountPrompt')}
             </div>
           )}
 

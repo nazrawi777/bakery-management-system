@@ -19,6 +19,18 @@ interface MockQueryState {
 }
 
 let mockQueryState: MockQueryState;
+const { differenceMutationMock } = vi.hoisted(() => ({ differenceMutationMock: vi.fn() }));
+
+vi.mock('@/lib/useCriticalMutation', () => ({
+  useCriticalMutation: (_name: string, options: { onSuccess?: () => void }) => ({
+    isPending: false,
+    error: null,
+    mutateAsync: async (input: unknown) => {
+      differenceMutationMock(input);
+      options.onSuccess?.();
+    },
+  }),
+}));
 
 vi.mock('@/lib/trpc', () => ({
   trpc: {
@@ -34,6 +46,7 @@ const adminSummary = {
   session: {
     registerName: 'Front register',
     closedAt: '2026-07-10T22:15:00.000Z',
+    expectedBalance: 350,
     actualCount: 350,
     overShort: 0,
     balanced: true,
@@ -75,6 +88,7 @@ const cashierSummary = {
 
 describe('DayCloseSummaryModal', () => {
   beforeEach(async () => {
+    differenceMutationMock.mockClear();
     mockQueryState = { data: adminSummary, isPending: false, isError: false };
     await i18n.changeLanguage('en');
   });
@@ -88,6 +102,7 @@ describe('DayCloseSummaryModal', () => {
     expect(screen.getByText('12 sales')).toBeInTheDocument();
     expect(screen.getByText('Balanced')).toBeInTheDocument();
     expect(screen.getByText('Counted: $350.00')).toBeInTheDocument();
+    expect(screen.getByText('Expected: $350.00')).toBeInTheDocument();
     expect(screen.getByTestId('day-close-margin')).toBeInTheDocument();
     expect(screen.getByText('$420.00')).toBeInTheDocument();
     expect(screen.getByText('44.2% gross margin')).toBeInTheDocument();
@@ -105,6 +120,42 @@ describe('DayCloseSummaryModal', () => {
     expect(screen.queryByText(/\{\{/)).not.toBeInTheDocument();
     expect(screen.getByText('$79.17')).toBeInTheDocument();
     expect(screen.getByText(/18.8% more than/)).toBeInTheDocument();
+  });
+
+  it('requires and saves a reason before finishing an unbalanced close', async () => {
+    const onClose = vi.fn();
+    mockQueryState = {
+      data: {
+        ...cashierSummary,
+        session: {
+          ...cashierSummary.session,
+          expectedBalance: 360,
+          actualCount: 350,
+          overShort: -10,
+          balanced: false,
+        },
+      },
+      isPending: false,
+      isError: false,
+    };
+    const user = userEvent.setup();
+    render(<DayCloseSummaryModal sessionId="cs-unbalanced" onClose={onClose} />);
+
+    const finish = screen.getByRole('button', { name: 'Save reason and finish' });
+    expect(finish).toBeDisabled();
+    expect(screen.getByText('Expected: $360.00')).toBeInTheDocument();
+    expect(screen.getByText('Counted: $350.00')).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Reason'), 'wrong_change');
+    expect(finish).toBeEnabled();
+    await user.click(finish);
+
+    expect(differenceMutationMock).toHaveBeenCalledWith({
+      sessionId: 'cs-unbalanced',
+      reason: 'wrong_change',
+      note: undefined,
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('hides owner data for the cashier payload', () => {

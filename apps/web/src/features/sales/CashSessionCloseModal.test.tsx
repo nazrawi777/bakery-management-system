@@ -16,15 +16,6 @@ vi.mock('@/features/auth/AuthProvider', () => ({
   useAuth: () => ({ user: { id: 'user-1', role: mockRole } }),
 }));
 
-// tenant-level blind-close policy; default true mirrors the
-// server default so the strict path stays the baseline.
-let mockBlindClose = true;
-vi.mock('@/features/tenant/TenantProvider', () => ({
-  useTenant: () => ({
-    tenantSettings: { cashClose: { blindClose: mockBlindClose } },
-  }),
-}));
-
 const activeCashSession = {
   id: 'cash-session-1',
   tenantId: 'tenant-1',
@@ -43,7 +34,6 @@ const activeCashSession = {
 describe('CashSessionCloseModal', () => {
   beforeEach(async () => {
     mockRole = 'cashier';
-    mockBlindClose = true;
     await i18n.changeLanguage('en');
   });
 
@@ -320,10 +310,8 @@ describe('CashSessionCloseModal', () => {
     expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
   });
 
-  // tenant opt-out of blind close shows the semaphore to cashiers.
-  it('shows the live delta to a cashier when the tenant disabled blind close', async () => {
+  it('keeps a cashier blind even when the tenant disabled blind close', async () => {
     mockRole = 'cashier';
-    mockBlindClose = false;
     const user = userEvent.setup();
     render(
       <CashSessionCloseModal
@@ -339,8 +327,34 @@ describe('CashSessionCloseModal', () => {
     await user.clear(fiftyCountInput);
     await user.type(fiftyCountInput, '4');
 
-    const strip = screen.getByTestId('close-session-live-delta');
-    expect(strip.textContent).toMatch(/Over/);
-    expect(strip.textContent).toContain('$50.00');
+    expect(screen.queryByTestId('close-session-live-delta')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('close-session-expected')).not.toBeInTheDocument();
+  });
+
+  it('resets the first count after the server requests the one recount', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue({ recountRequired: true });
+    render(
+      <CashSessionCloseModal
+        cashSession={{ ...activeCashSession, recountRequired: true }}
+        isOpen
+        isSaving={false}
+        error={null}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />
+    );
+
+    expect(screen.getByTestId('close-session-recount-warning')).toHaveTextContent(
+      'This is your one recount'
+    );
+    expect(screen.queryByTestId('close-session-expected')).not.toBeInTheDocument();
+    const fifties = screen.getByLabelText('Count for denomination $50.00');
+    await user.clear(fifties);
+    await user.type(fifties, '4');
+    await user.click(screen.getByRole('button', { name: 'Close session' }));
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(fifties).toHaveValue(0);
   });
 });

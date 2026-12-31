@@ -89,6 +89,7 @@ export interface OpenCashSessionResult<TSession = unknown> {
 
 export interface CloseCashSessionResult<TSession = unknown> {
   session: TSession;
+  recountRequired: boolean;
   overShort: number;
   pendingFiscalDocuments: number;
   pendingPaymentSales: number;

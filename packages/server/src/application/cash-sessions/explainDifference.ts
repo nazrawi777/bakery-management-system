@@ -27,6 +27,9 @@ export function explainCashDifference(ctx: CashSessionContext, input: ExplainCas
       if (
         !session ||
         session.status !== 'closed' ||
+        (ctx.user.role !== 'admin' &&
+          ctx.user.role !== 'manager' &&
+          session.cashierId !== ctx.user.id) ||
         Math.abs(session.overShort ?? 0) <= DAY_CLOSE_BALANCED_EPSILON
       ) {
         throwServerError({

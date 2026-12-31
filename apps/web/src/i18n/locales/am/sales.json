@@ -10,7 +10,23 @@
       "amountNegative": "የጥሬ ገንዘብ መጠን ከዜሮ በታች መሆን አይችልም።"
     },
     "closeForm": {
-      "actualCountRequired": "የመዝጊያ ጥሬ ገንዘብ ድምር ያስገቡ።"
+      "actualCountRequired": "የመዝጊያ ጥሬ ገንዘብ ድምር ያስገቡ።",
+      "recountPrompt": "መሳቢያውን እንደገና ይቁጠሩ። ይህ ብቸኛው ዳግም ቆጠራዎ ነው፤ የሚጠበቀው ወይም ልዩነቱ አይታይም።"
+    },
+    "dayClose": {
+      "expected": "የሚጠበቀው፦ {{amount}}",
+      "counted": "የተቆጠረው፦ {{amount}}",
+      "differenceReasonRequired": "ከመጨረስዎ በፊት ለጥሬ ገንዘቡ ልዩነት ምክንያት ይመዝግቡ።",
+      "differenceReasonLabel": "ምክንያት",
+      "selectDifferenceReason": "ምክንያት ይምረጡ",
+      "reasons": {
+        "wrongChange": "የቆጠራ ስህተት",
+        "unrecordedWithdrawal": "ያልተመዘገበ የጥሬ ገንዘብ እንቅስቃሴ",
+        "other": "ሌላ"
+      },
+      "differenceNoteLabel": "ማስታወሻ",
+      "differenceSaveError": "ምክንያቱን ማስቀመጥ አልተቻለም። እንደገና ይሞክሩ።",
+      "recordDifferenceAndFinish": "ምክንያቱን አስቀምጥ እና ጨርስ"
     },
     "movementForm": {
       "amountRequired": "የጥሬ ገንዘብ እንቅስቃሴ መጠን ከዜሮ በላይ መሆን አለበት።"

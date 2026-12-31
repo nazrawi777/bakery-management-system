@@ -164,6 +164,7 @@ export async function closeCashSession(
   let hookEffects: CashSessionJournalEffectInput[] = [];
   let expectedBalanceAtClose = activeSession.expectedBalance;
   let overShort = 0;
+  let recountRequired = false;
 
   // Tier-2 #8 — wrap the close write + audit-log insert in one immediate
   // transaction and re-read expectedBalance after reserving the writer so a
@@ -188,6 +189,25 @@ export async function closeCashSession(
 
       expectedBalanceAtClose = currentSession.expectedBalance;
       overShort = getCashSessionOverShort(expectedBalanceAtClose, actualCount);
+      if (
+        ctx.user.role !== 'admin' &&
+        ctx.user.role !== 'manager' &&
+        currentSession.firstCloseCount === null &&
+        Math.abs(overShort) > 0.009
+      ) {
+        tx.update(cashSessions)
+          .set({
+            firstCloseCount: actualCount,
+            firstCloseCountDenominations: input.denominations,
+            updatedAt: closedAt,
+          })
+          .where(
+            and(eq(cashSessions.id, currentSession.id), eq(cashSessions.tenantId, ctx.tenantId))
+          )
+          .run();
+        recountRequired = true;
+        return;
+      }
 
       const netItemQuantity = netSaleItemQuantitySql(ctx.tenantId);
       const paceAggregate = tx
@@ -257,6 +277,30 @@ export async function closeCashSession(
     },
     { behavior: 'immediate' }
   );
+
+  if (recountRequired) {
+    const pendingRecountSession = await ctx.db
+      .select()
+      .from(cashSessions)
+      .where(and(eq(cashSessions.id, activeSession.id), eq(cashSessions.tenantId, ctx.tenantId)))
+      .get();
+    if (!pendingRecountSession) {
+      throwServerError({
+        trpcCode: 'INTERNAL_SERVER_ERROR',
+        errorCode: 'CASH_SESSION_LOAD_FAILED',
+        message: 'Failed to load the cash session after saving the first count',
+        details: { tenantId: ctx.tenantId, sessionId: activeSession.id, operation: 'recount' },
+      });
+    }
+    return {
+      session: pendingRecountSession,
+      recountRequired: true,
+      overShort: 0,
+      pendingFiscalDocuments: pending.pendingFiscalDocuments,
+      pendingPaymentSales: pending.pendingPaymentSales,
+      journalEventId: null,
+    };
+  }
 
   const closedSession = await ctx.db
     .select()
@@ -338,6 +382,7 @@ export async function closeCashSession(
 
   return {
     session: closedSession,
+    recountRequired: false,
     overShort,
     pendingFiscalDocuments: pending.pendingFiscalDocuments,
     pendingPaymentSales: pending.pendingPaymentSales,

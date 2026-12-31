@@ -50,7 +50,7 @@ interface CashSessionModalsProps {
   isClosingCashSession: boolean;
   cashSessionCloseError: string | null;
   onCloseCloseModal: () => void;
-  onSubmitClose: (values: CashSessionCloseValues) => Promise<void>;
+  onSubmitClose: (values: CashSessionCloseValues) => Promise<void | { recountRequired: boolean }>;
   suspendedDraftsCount: number;
   /** Keeps the close form mounted, and its counts, while it is out of view. */
   isCloseModalHidden?: boolean | undefined;

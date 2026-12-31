@@ -5,7 +5,6 @@ import { ModalButton } from '@/components/form-controls/Modal';
 import { useToast } from '@/components/feedback/ToastProvider';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useResolvedLocale } from '@/features/locale/LocaleProvider';
-import { useTenant } from '@/features/tenant/TenantProvider';
 import { CASH_SESSION_CLOSE_INVALIDATIONS, invalidateGroups } from '@/lib/invalidateGroups';
 import { trpc } from '@/lib/trpc';
 import { extractServerErrorCode, translateServerError } from '@/lib/translateServerError';
@@ -54,7 +53,6 @@ export function ShiftHandoffSheet({
 }: ShiftHandoffSheetProps) {
   const { t } = useTranslation(['cashHandoffs', 'errors']);
   const { user } = useAuth();
-  const { tenantSettings } = useTenant();
   const toast = useToast();
   const utils = trpc.useUtils();
   const { currency, isFallback } = useResolvedLocale();
@@ -66,6 +64,7 @@ export function ShiftHandoffSheet({
   );
   const [note, setNote] = useState('');
   const [pin, setPin] = useState('');
+  const [recountRequested, setRecountRequested] = useState(cashSession.recountRequired === true);
   const [error, setError] = useState<string | null>(null);
 
   const summaryQuery = trpc.cashSessions.myShiftSummary.useQuery(
@@ -85,10 +84,7 @@ export function ShiftHandoffSheet({
   // The server is the authority on the PIN: a stale or failed read must not hide the field.
   const [pinRequired, setPinRequired] = useState(false);
   const hasPin = pinRequired || signerQuery.data?.hasPin === true;
-  const blindForMe =
-    (tenantSettings?.cashClose?.blindClose ?? true) &&
-    user?.role !== 'admin' &&
-    user?.role !== 'manager';
+  const blindForMe = user?.role !== 'admin' && user?.role !== 'manager';
 
   const passing = draftsPassingOn(draftsQuery.data?.items ?? [], user?.id ?? '');
   const pendingRefunds = (approvalsQuery.data ?? []).filter(
@@ -105,7 +101,15 @@ export function ShiftHandoffSheet({
   const duration = shiftDuration(cashSession.openedAt, clock.now);
 
   const mutation = useCriticalMutation('cashSessions.startHandoff', {
-    onSuccess: async () => {
+    onSuccess: async result => {
+      if (result.recountRequired) {
+        await invalidateGroups(utils, CASH_SESSION_CLOSE_INVALIDATIONS);
+        setRecountRequested(true);
+        setDenominations(createCashSessionDenominations(currencyCode));
+        setPin('');
+        setStep(1);
+        return;
+      }
       await invalidateGroups(utils, [
         ...CASH_SESSION_CLOSE_INVALIDATIONS,
         ...HANDOFF_INVALIDATIONS,
@@ -202,6 +206,14 @@ export function ShiftHandoffSheet({
     >
       {step === 1 && (
         <section aria-labelledby="handoff-count-title">
+          {recountRequested && (
+            <p
+              className="mb-3 rounded-2xl border border-warning-500/40 bg-warning-500/15 px-4 py-3 text-sm text-warning-700"
+              role="alert"
+            >
+              {t('cashSession.closeForm.recountPrompt')}
+            </p>
+          )}
           <HandoffCap id="handoff-count-title">{t('sheet.give.countTitle')}</HandoffCap>
           <DenominationCounter
             denominations={denominations}
@@ -229,7 +241,9 @@ export function ShiftHandoffSheet({
               <div>
                 <p className="sales-cap text-fg3">{t('sheet.give.yourShift')}</p>
                 <p className="font-display text-[2.75rem] font-bold leading-[1.1] tabular-nums text-fg1">
-                  {formatCurrency(summary?.revenue ?? 0)}
+                  {blindForMe || summary?.revenue === null || summary?.revenue === undefined
+                    ? '—'
+                    : formatCurrency(summary.revenue)}
                 </p>
               </div>
               <p className="pb-1.5 text-[14.5px] text-fg2">

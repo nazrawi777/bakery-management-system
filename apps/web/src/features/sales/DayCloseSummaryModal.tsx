@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Flame, Scale, ShoppingBag, TrendingUp } from 'lucide-react';
 import { ModalButton } from '@/components/form-controls/Modal';
 import { Overlay } from '@/components/overlay/Overlay';
 import { trpc } from '@/lib/trpc';
+import { useCriticalMutation } from '@/lib/useCriticalMutation';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { DayClosePulseCard } from './DayClosePulseCard';
 import { buildDayPulseText, buildWhatsAppShareUrl } from './dayPulse';
@@ -39,8 +41,18 @@ const TILE_LABEL_CLASS = 'text-[10px] font-semibold uppercase tracking-[0.22em] 
 
 export function DayCloseSummaryModal({ sessionId, onClose }: DayCloseSummaryModalProps) {
   const { t } = useTranslation('sales');
+  const [differenceReason, setDifferenceReason] = useState<
+    'wrong_change' | 'unrecorded_withdrawal' | 'other' | ''
+  >('');
+  const [differenceNote, setDifferenceNote] = useState('');
   const summaryQuery = trpc.cashSessions.dayCloseSummary.useQuery({ sessionId });
   const summary = summaryQuery.data;
+  const explainDifferenceMutation = useCriticalMutation('cashSessions.explainDifference', {
+    onSuccess: onClose,
+  });
+  const needsDifferenceReason = summary !== undefined && !summary.session.balanced;
+  const canSubmitDifferenceReason =
+    differenceReason !== '' && (differenceReason !== 'other' || differenceNote.trim().length >= 3);
 
   const balanceState = summary
     ? balanceStateOf(summary.session.overShort, summary.session.balanced)
@@ -49,7 +61,7 @@ export function DayCloseSummaryModal({ sessionId, onClose }: DayCloseSummaryModa
   return (
     <Overlay
       isOpen
-      onClose={onClose}
+      onClose={needsDifferenceReason ? () => undefined : onClose}
       size="lg"
       kicker={t('cashSession.dayClose.kicker')}
       title={t('cashSession.dayClose.title')}
@@ -63,8 +75,30 @@ export function DayCloseSummaryModal({ sessionId, onClose }: DayCloseSummaryModa
       }
       footer={
         <>
-          <ModalButton variant="primary" onClick={onClose} className="sm:min-w-[10rem]">
-            {t('cashSession.dayClose.finish')}
+          <ModalButton
+            variant="primary"
+            disabled={
+              !summary ||
+              (needsDifferenceReason &&
+                (!canSubmitDifferenceReason || explainDifferenceMutation.isPending))
+            }
+            onClick={() => {
+              if (!summary) return;
+              if (needsDifferenceReason && differenceReason !== '') {
+                void explainDifferenceMutation.mutateAsync({
+                  sessionId,
+                  reason: differenceReason,
+                  note: differenceNote.trim() || undefined,
+                });
+                return;
+              }
+              onClose();
+            }}
+            className="sm:min-w-[10rem]"
+          >
+            {needsDifferenceReason
+              ? t('cashSession.dayClose.recordDifferenceAndFinish')
+              : t('cashSession.dayClose.finish')}
           </ModalButton>
         </>
       }
@@ -121,11 +155,62 @@ export function DayCloseSummaryModal({ sessionId, onClose }: DayCloseSummaryModa
                   })}
                 </p>
                 <p className="mt-0.5 text-[11.5px] opacity-80">
+                  {t('cashSession.dayClose.expected', {
+                    amount: formatCurrency(summary.session.expectedBalance),
+                  })}
+                </p>
+                <p className="mt-0.5 text-[11.5px] opacity-80">
                   {t('cashSession.dayClose.counted', {
                     amount: formatCurrency(summary.session.actualCount ?? 0),
                   })}
                 </p>
               </div>
+
+              {needsDifferenceReason && (
+                <section
+                  className="rounded-[16px] border border-warning-400/40 bg-warning-500/10 p-4 text-secondary-50 sm:col-span-2"
+                  aria-labelledby="day-close-difference-reason-title"
+                >
+                  <h2 id="day-close-difference-reason-title" className="text-sm font-semibold">
+                    {t('cashSession.dayClose.differenceReasonRequired')}
+                  </h2>
+                  <label className="mt-3 block text-xs" htmlFor="day-close-difference-reason">
+                    {t('cashSession.dayClose.differenceReasonLabel')}
+                  </label>
+                  <select
+                    id="day-close-difference-reason"
+                    className="pv-input mt-1 w-full"
+                    value={differenceReason}
+                    onChange={event =>
+                      setDifferenceReason(event.target.value as typeof differenceReason)
+                    }
+                  >
+                    <option value="">{t('cashSession.dayClose.selectDifferenceReason')}</option>
+                    <option value="wrong_change">
+                      {t('cashSession.dayClose.reasons.wrongChange')}
+                    </option>
+                    <option value="unrecorded_withdrawal">
+                      {t('cashSession.dayClose.reasons.unrecordedWithdrawal')}
+                    </option>
+                    <option value="other">{t('cashSession.dayClose.reasons.other')}</option>
+                  </select>
+                  <label className="mt-3 block text-xs" htmlFor="day-close-difference-note">
+                    {t('cashSession.dayClose.differenceNoteLabel')}
+                  </label>
+                  <textarea
+                    id="day-close-difference-note"
+                    className="pv-input mt-1 min-h-20 w-full"
+                    value={differenceNote}
+                    onChange={event => setDifferenceNote(event.target.value)}
+                    maxLength={240}
+                  />
+                  {explainDifferenceMutation.error && (
+                    <p className="mt-2 text-sm text-danger-200" role="alert">
+                      {t('cashSession.dayClose.differenceSaveError')}
+                    </p>
+                  )}
+                </section>
+              )}
 
               {summary.margin && (
                 <div className={TILE_CLASS} data-testid="day-close-margin">
