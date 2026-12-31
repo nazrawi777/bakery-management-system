@@ -32,6 +32,9 @@ export function OpeningBalancesPanel() {
   const [cashError, setCashError] = useState<string | null>(null);
   const [lines, setLines] = useState<CountLineDraft[]>([]);
   const [correctionTarget, setCorrectionTarget] = useState<CorrectionTarget | null>(null);
+  const [approvalConfirmation, setApprovalConfirmation] = useState<
+    (typeof sessions)[number] | null
+  >(null);
   const [correctionAmount, setCorrectionAmount] = useState('');
   const [correctionReason, setCorrectionReason] = useState('');
   const sessionsQuery = trpc.inventory.openings.list.useQuery({});
@@ -122,6 +125,13 @@ export function OpeningBalancesPanel() {
     setCorrectionAmount(String(target.currentAmount));
     setCorrectionReason('');
   };
+  const requestApproval = (session: (typeof sessions)[number]) => {
+    if (session.lines.length === 0 || session.openingCashAmount === 0) {
+      setApprovalConfirmation(session);
+      return;
+    }
+    void approveMutation.mutateAsync({ sessionId: session.id });
+  };
 
   return (
     <section className="space-y-4" aria-labelledby="opening-balances-title">
@@ -206,7 +216,7 @@ export function OpeningBalancesPanel() {
                         className="btn-primary"
                         type="button"
                         disabled={approveMutation.isPending}
-                        onClick={() => void approveMutation.mutateAsync({ sessionId: session.id })}
+                        onClick={() => requestApproval(session)}
                       >
                         {t('openingBalances.approve')}
                       </button>
@@ -516,6 +526,45 @@ export function OpeningBalancesPanel() {
               />
             </label>
           </div>
+        </Modal>
+      )}
+
+      {approvalConfirmation && (
+        <Modal
+          isOpen
+          onClose={() => setApprovalConfirmation(null)}
+          title={t('openingBalances.confirmRiskyApprovalTitle')}
+          size="sm"
+          footer={
+            <>
+              <button
+                className="btn-secondary"
+                type="button"
+                onClick={() => setApprovalConfirmation(null)}
+              >
+                {t('common:actions.cancel')}
+              </button>
+              <button
+                className="btn-primary"
+                type="button"
+                disabled={approveMutation.isPending}
+                onClick={() => {
+                  void approveMutation.mutateAsync({ sessionId: approvalConfirmation.id });
+                  setApprovalConfirmation(null);
+                }}
+              >
+                {t('openingBalances.confirmRiskyApproval')}
+              </button>
+            </>
+          }
+        >
+          <p className="text-sm text-secondary-700">
+            {t('openingBalances.confirmRiskyApprovalMessage', {
+              site: approvalConfirmation.siteName,
+              noItems: approvalConfirmation.lines.length === 0,
+              zeroCash: approvalConfirmation.openingCashAmount === 0,
+            })}
+          </p>
         </Modal>
       )}
     </section>
