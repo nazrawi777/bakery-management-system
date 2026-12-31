@@ -285,6 +285,36 @@ describe('useCheckoutPreflight', () => {
     expect(onRemoveCartItem).toHaveBeenCalledWith('p1:u1');
   });
 
+  it('sums repeated lines of a product before warning about selling-site stock', () => {
+    const { result } = renderHook(() =>
+      useCheckoutPreflight(
+        buildInput({
+          cartItems: [
+            buildCartItem({ key: 'p1:u1:one', quantity: 3, availableStock: 5 }),
+            buildCartItem({ key: 'p1:u1:two', quantity: 3, availableStock: 5 }),
+          ],
+        })
+      )
+    );
+
+    const warning = result.current.items.find(item => item.id === 'insufficient_stock');
+    expect(warning?.severity).toBe('warning');
+    expect(result.current.isReady).toBe(true);
+  });
+
+  it.each([0, -2])('warns when selling-site stock is %s and keeps checkout available', stock => {
+    const { result } = renderHook(() =>
+      useCheckoutPreflight(
+        buildInput({ cartItems: [buildCartItem({ quantity: 1, availableStock: stock })] })
+      )
+    );
+
+    expect(result.current.items.find(item => item.id === 'insufficient_stock')?.severity).toBe(
+      'warning'
+    );
+    expect(result.current.isReady).toBe(true);
+  });
+
   it('never flags insufficient_stock for a service line (tracksStock=false)', () => {
     const { result } = renderHook(() =>
       useCheckoutPreflight(

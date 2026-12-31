@@ -220,21 +220,30 @@ function computeItems(input: PreflightInput): PreflightItem[] {
     });
   }
 
-  // 5. INSUFFICIENT_STOCK — qty * unitEquivalence > availableStock for
-  // any item. WARNING, not blocker — the snapshot can race; the
-  // server will throw the hard error if the race lands badly.
-  const stockShortItems = cartItems.filter(item => {
-    // service lines own no stock; the warning would fire on every sale.
-    if (item.tracksStock === false) {
-      return false;
+  // 5. INSUFFICIENT_STOCK — sum every cart line for the same product
+  // before comparing with the selling site's stock. WARNING, not blocker:
+  // the snapshot can race, and the server remains authoritative at charge.
+  const stockByProduct = new Map<string, { firstItem: SaleCartItem; requested: number }>();
+  for (const item of cartItems) {
+    // Service lines own no stock; the warning would fire on every sale.
+    if (item.tracksStock === false) continue;
+    const existing = stockByProduct.get(item.productId);
+    if (existing) {
+      existing.requested += item.quantity * item.unitEquivalence;
+    } else {
+      stockByProduct.set(item.productId, {
+        firstItem: item,
+        requested: item.quantity * item.unitEquivalence,
+      });
     }
-    const normalizedQuantity = item.quantity * item.unitEquivalence;
-    return normalizedQuantity > item.availableStock;
-  });
+  }
+  const stockShortItems = [...stockByProduct.values()].filter(
+    ({ firstItem, requested }) => requested > firstItem.availableStock
+  );
   if (stockShortItems.length > 0) {
     // `length > 0` guarantees `[0]`; `!` narrows for
     // `noUncheckedIndexedAccess`. reason: post-length-check invariant.
-    const firstShortItem = stockShortItems[0]!;
+    const firstShortItem = stockShortItems[0]!.firstItem;
     const shortItemCount = stockShortItems.length;
     items.push({
       id: 'insufficient_stock',
