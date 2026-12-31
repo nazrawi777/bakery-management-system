@@ -28,8 +28,8 @@ export const timeClockSettingsRouter = router({
             action: 'time_clock.settings.update',
             resourceType: 'tenant',
             resourceId: ctx.tenantId,
-            before,
-            after,
+            before: { ...before },
+            after: { ...after },
           });
         }
         return after;
