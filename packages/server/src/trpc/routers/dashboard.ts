@@ -9,11 +9,14 @@
  * @module trpc/routers/dashboard
  */
 
-import { and, asc, desc, eq, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { router } from '../init.js';
 import { dashboardReadProcedure } from '../middleware/roles.js';
-import { customers, products, sales } from '../../db/schema.js';
-import { productStockTotalSql } from '../../services/inventory-balances/derive.js';
+import { customers, sales } from '../../db/schema.js';
+import {
+  countSiteLowStockItems,
+  listSiteLowStockItems,
+} from '../../services/inventory-balances.js';
 import {
   dailyDatedRevenueSql,
   netSaleTotalSql,
@@ -65,46 +68,8 @@ export const dashboardRouter = router({
       customerCount,
     ] = await Promise.all([
       ctx.db.all<DailyRevenueRow>(dailyDatedRevenueSql(ctx.tenantId, windows)),
-      ctx.db
-        .select({ value: sql<number>`count(*)` })
-        .from(products)
-        .where(
-          and(
-            eq(products.tenantId, ctx.tenantId),
-            eq(products.isActive, true),
-            // service items have no inventory identity: their
-            // structural stock 0 with the default minStock 0 would make
-            // every service permanently low-stock and evict the physical
-            // products that are actually running out.
-            eq(products.tracksStock, true),
-            lte(productStockTotalSql, products.minStock)
-          )
-        )
-        .get(),
-      ctx.db
-        .select({
-          productId: products.id,
-          name: products.name,
-          sku: products.sku,
-          stock: productStockTotalSql,
-          minStock: products.minStock,
-        })
-        .from(products)
-        .where(
-          and(
-            eq(products.tenantId, ctx.tenantId),
-            eq(products.isActive, true),
-            // service items have no inventory identity: their
-            // structural stock 0 with the default minStock 0 would make
-            // every service permanently low-stock and evict the physical
-            // products that are actually running out.
-            eq(products.tracksStock, true),
-            lte(productStockTotalSql, products.minStock)
-          )
-        )
-        .orderBy(asc(productStockTotalSql), desc(products.updatedAt))
-        .limit(5)
-        .all(),
+      countSiteLowStockItems(ctx.db, ctx.tenantId),
+      listSiteLowStockItems(ctx.db, ctx.tenantId, { limit: 5 }),
       ctx.db
         .select({
           id: sales.id,
@@ -162,8 +127,8 @@ export const dashboardRouter = router({
           label: 'completed orders today',
         },
         lowStockCount: {
-          value: lowStockCount?.value ?? 0,
-          label: 'products at or below min stock',
+          value: lowStockCount,
+          label: 'site product balances at or below min stock',
         },
         revenueThirtyDays: {
           value: revenueThirtyDayTotal,

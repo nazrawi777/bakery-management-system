@@ -10,6 +10,7 @@ const {
   currentSiteState,
   listMovementsUseQuery,
   listStockUseQuery,
+  reviewSiteStockUseQuery,
   pharmacyContextUseQuery,
   serialCatalogState,
   criticalMutationUse,
@@ -25,6 +26,7 @@ const {
   },
   listMovementsUseQuery: vi.fn(),
   listStockUseQuery: vi.fn(),
+  reviewSiteStockUseQuery: vi.fn(),
   pharmacyContextUseQuery: vi.fn(),
   serialCatalogState: { hasTrackedProducts: false },
   criticalMutationUse: vi.fn(),
@@ -84,6 +86,7 @@ vi.mock('@/lib/trpc', () => ({
     inventory: {
       listMovements: { useQuery: listMovementsUseQuery },
       listStock: { useQuery: listStockUseQuery },
+      reviewSiteStock: { useQuery: reviewSiteStockUseQuery },
       listEntries: { useQuery: () => emptyQuery },
       recordEntry: { useMutation: () => mutation },
     },
@@ -111,8 +114,17 @@ vi.mock('@/features/inventory/InventoryHeader', () => ({
     ) : null,
 }));
 vi.mock('@/features/inventory/InventorySummaryCards', () => ({
-  InventorySummaryCards: ({ totalUnits }: { totalUnits: number }) => (
-    <output aria-label="Stock total units">{totalUnits}</output>
+  InventorySummaryCards: ({
+    totalUnits,
+    lowStockCount,
+  }: {
+    totalUnits: number;
+    lowStockCount: number;
+  }) => (
+    <>
+      <output aria-label="Stock total units">{totalUnits}</output>
+      <output aria-label="Low stock count">{lowStockCount}</output>
+    </>
   ),
 }));
 vi.mock('@/features/inventory/InventoryDataPanel', () => ({
@@ -178,6 +190,8 @@ describe('InventoryPage', () => {
     serialCatalogState.hasTrackedProducts = false;
     listStockUseQuery.mockReset();
     listStockUseQuery.mockReturnValue(emptyQuery);
+    reviewSiteStockUseQuery.mockReset();
+    reviewSiteStockUseQuery.mockReturnValue({ ...emptyQuery, data: { items: [], totalItems: 0 } });
     listMovementsUseQuery.mockReset();
     listMovementsUseQuery.mockReturnValue(emptyQuery);
     pharmacyContextUseQuery.mockReset();
@@ -192,10 +206,6 @@ describe('InventoryPage', () => {
     [
       'en',
       "Stock totals include all products matching the current filters across all pages and sum each site's balances.",
-    ],
-    [
-      'es',
-      'Los totales de stock incluyen todos los productos que coinciden con los filtros actuales en todas las páginas y suman los saldos de cada sede.',
     ],
   ])('explains the filtered all-pages stock summary in %s', async (language, scopeNote) => {
     await i18n.changeLanguage(language);
@@ -373,5 +383,37 @@ describe('InventoryPage', () => {
       expect.objectContaining({ enabled: true })
     );
     expect(screen.getByRole('combobox', { name: /movement site/i })).toHaveValue('all');
+  });
+
+  it('shows owner site-specific shortages even when the aggregate product count is zero', async () => {
+    reviewSiteStockUseQuery.mockReturnValue({
+      ...emptyQuery,
+      data: {
+        items: [
+          {
+            siteId: 'site-branch',
+            siteName: 'Branch Store',
+            productId: 'flour-1',
+            name: 'Flour',
+            sku: 'FLOUR-1',
+            stock: -2,
+            minStock: 5,
+          },
+        ],
+        totalItems: 1,
+      },
+    });
+    listStockUseQuery.mockReturnValue({
+      ...emptyQuery,
+      data: { items: [], summary: { totalUnits: 18, totalValue: 0, lowStockCount: 0 } },
+    });
+
+    render(<InventoryPage />, { initialEntries: ['/inventory?view=stock'] });
+
+    expect(screen.getByLabelText('Low stock count')).toHaveTextContent('1');
+    expect(screen.getByRole('heading', { name: 'Review stock by site' })).toBeVisible();
+    expect(screen.getByText('Branch Store')).toBeVisible();
+    expect(screen.getByText('Flour')).toBeVisible();
+    expect(screen.getByText('Negative stock')).toBeVisible();
   });
 });

@@ -147,6 +147,7 @@ export function DashboardPage() {
 
   const revenueChart = Array.isArray(data.revenueChart) ? data.revenueChart : [];
   const lowStockItems = Array.isArray(data.lowStockItems) ? data.lowStockItems : [];
+  const lowStockCount = getMetricValue(getStatMetric(stats, 'lowStockCount', 'products'));
   const recentSales = Array.isArray(data.recentSales) ? data.recentSales : [];
   const topProducts = Array.isArray(data.topProducts) ? data.topProducts : [];
   const generatedAt =
@@ -162,7 +163,7 @@ export function DashboardPage() {
           formatCurrency={formatCurrency}
           hideLatestDay={isManager && hoyShowsToday}
         />
-        <LowStockAlertsCard items={lowStockItems} />
+        <LowStockAlertsCard items={lowStockItems} totalCount={lowStockCount} />
       </div>
 
       <section className="dashboard-analysis pv-reveal pv-reveal-delay-2">

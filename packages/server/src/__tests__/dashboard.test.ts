@@ -23,6 +23,7 @@ import type { Context } from '../trpc/context.js';
 let server: PuntovivoServer;
 let tenantId: string;
 let userId: string;
+let primarySiteName: string;
 
 function createTestContext(): Context {
   const db = getDatabase();
@@ -94,6 +95,17 @@ describe('Dashboard tRPC Router', () => {
       throw new Error('Expected seeded site');
     }
     const siteId = seededSite.id;
+    primarySiteName = seededSite.name;
+    const secondarySiteId = nanoid();
+    await db.insert(sites).values({
+      id: secondarySiteId,
+      tenantId,
+      companyId: seededSite.companyId,
+      name: 'Dashboard Second Store',
+      siteType: 'shop',
+      siteCode: 'DASH-SECOND',
+      isActive: true,
+    });
 
     const today = new Date();
     const todayIso = new Date(
@@ -202,7 +214,7 @@ describe('Dashboard tRPC Router', () => {
         tenantId,
         siteId,
         productId: productOneId,
-        onHand: 3,
+        onHand: -2,
         reserved: 0,
         createdAt: todayIso,
         updatedAt: todayIso,
@@ -233,6 +245,16 @@ describe('Dashboard tRPC Router', () => {
         siteId,
         productId: refundedProductId,
         onHand: 10,
+        reserved: 0,
+        createdAt: todayIso,
+        updatedAt: todayIso,
+      },
+      {
+        id: nanoid(),
+        tenantId,
+        siteId: secondarySiteId,
+        productId: productOneId,
+        onHand: 20,
         reserved: 0,
         createdAt: todayIso,
         updatedAt: todayIso,
@@ -430,17 +452,31 @@ describe('Dashboard tRPC Router', () => {
     const caller = appRouter.createCaller(createTestContext());
 
     const result = await caller.dashboard.summary();
+    const review = await caller.inventory.reviewSiteStock({ page: 1, perPage: 200 });
 
     expect(result.stats.todayRevenue.value).toBe(59.5);
     expect(result.stats.todayOrders.value).toBe(1);
-    expect(result.stats.lowStockCount.value).toBe(2);
+    expect(result.stats.lowStockCount.value).toBe(review.totalItems);
+    expect(review.totalItems).toBeGreaterThanOrEqual(5);
     expect(result.stats.revenueThirtyDays.value).toBe(75.25);
     expect(result.stats.customers.value).toBe(1);
 
     expect(result.recentSales[0]?.saleNumber).toBe('SALE-000100');
     expect(result.topProducts[0]?.name).toBe('Coffee Beans');
     expect(result.topProducts[1]?.name).toBe('Tea Box');
-    expect(result.lowStockItems[0]?.name).toBe('Sugar Pack');
+    expect(result.lowStockItems.some(item => item.name === 'Sugar Pack')).toBe(true);
+    expect(
+      result.lowStockItems.some(
+        item => item.name === 'Coffee Beans' && item.siteName === primarySiteName
+      )
+    ).toBe(true);
+
+    expect(
+      review.items.some(
+        item =>
+          item.name === 'Coffee Beans' && item.siteName === primarySiteName && item.stock === -2
+      )
+    ).toBe(true);
 
     expect(result.revenueChart).toHaveLength(30);
     // The web chart formats these as calendar-day keys and renders nothing for other shapes.

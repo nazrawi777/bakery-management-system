@@ -33,3 +33,13 @@ export interface InventoryBalancesSummary {
   lowStockCount: number;
   productsTracked: number;
 }
+
+export interface SiteLowStockItem {
+  siteId: string;
+  siteName: string;
+  productId: string;
+  name: string;
+  sku: string;
+  stock: number;
+  minStock: number;
+}

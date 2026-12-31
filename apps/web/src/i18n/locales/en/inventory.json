@@ -82,6 +82,26 @@
       "close": "Close"
     }
   },
+  "reviewStock": {
+    "title": "Review stock by site",
+    "description": "Low and negative quantities are listed for each site and product.",
+    "loading": "Loading site stock alerts…",
+    "error": "Unable to load site stock alerts",
+    "empty": "No low or negative stock at active sites.",
+    "low": "Low stock",
+    "negative": "Negative stock",
+    "pagination": "Site stock pages",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{page}} of {{totalPages}}",
+    "columns": {
+      "site": "Site",
+      "product": "Product",
+      "onHand": "On hand",
+      "minimum": "Minimum",
+      "status": "Status"
+    }
+  },
   "entries": {
     "loading": "Loading inventory entries...",
     "error": "Unable to load inventory entries",

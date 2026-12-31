@@ -20,6 +20,7 @@ import { InventoryMovementDetailsDrawer } from '@/features/inventory/InventoryMo
 import { InventoryEntryDetailsDrawer } from '@/features/inventory/InventoryEntryDetailsDrawer';
 import { InventoryHeader } from '@/features/inventory/InventoryHeader';
 import { InventorySummaryCards } from '@/features/inventory/InventorySummaryCards';
+import { SiteStockReviewPanel } from '@/features/inventory/SiteStockReviewPanel';
 import { InventoryDataPanel } from '@/features/inventory/InventoryDataPanel';
 import {
   INVENTORY_TABPANEL_ID,
@@ -153,6 +154,7 @@ export function InventoryPage() {
   const toast = useToast();
   const utils = trpc.useUtils();
   const canManage = canManageInventory(user?.role);
+  const isOwner = user?.role === 'admin';
   const pharmacyMode = tenant?.settings.businessType === 'pharmacy';
   const pharmacyContextQuery = trpc.pharmacy.context.useQuery(undefined, {
     enabled: canManage && !pharmacyMode,
@@ -190,6 +192,7 @@ export function InventoryPage() {
   const [showAllMovementSites, setShowAllMovementSites] = useState(false);
   const [stockCategoryId, setStockCategoryId] = useState('');
   const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [siteStockReviewPage, setSiteStockReviewPage] = useState(1);
   const [stockSearch, setStockSearch] = useState('');
   const stockSearchTerm = useDebouncedValue(stockSearch.trim(), 250);
   const stockSearchPending = stockSearch.trim() !== stockSearchTerm;
@@ -234,6 +237,10 @@ export function InventoryPage() {
       lowStockOnly,
     },
     { placeholderData: keepPreviousData }
+  );
+  const siteStockReviewQuery = trpc.inventory.reviewSiteStock.useQuery(
+    { page: siteStockReviewPage, perPage: 200 },
+    { enabled: isOwner }
   );
   const stockRefreshing = stockQuery.isPlaceholderData || stockSearchPending;
   const serialCatalogQuery = trpc.productSerials.hasTrackedProducts.useQuery(undefined, {
@@ -482,13 +489,37 @@ export function InventoryPage() {
       />
 
       <InventorySummaryCards
-        isLoading={stockQuery.isLoading || stockRefreshing}
+        isLoading={
+          stockQuery.isLoading || stockRefreshing || (isOwner && siteStockReviewQuery.isLoading)
+        }
         totalUnits={stockSummary?.totalUnits ?? 0}
         totalValue={stockSummary?.totalValue ?? 0}
-        lowStockCount={stockSummary?.lowStockCount ?? 0}
+        lowStockCount={
+          isOwner
+            ? (siteStockReviewQuery.data?.totalItems ?? stockSummary?.lowStockCount ?? 0)
+            : (stockSummary?.lowStockCount ?? 0)
+        }
         recentInbound={recentInbound}
         recentOutbound={recentOutbound}
       />
+
+      {activeView === 'stock' && isOwner && (
+        <SiteStockReviewPanel
+          items={siteStockReviewQuery.data?.items ?? []}
+          page={siteStockReviewQuery.data?.page ?? siteStockReviewPage}
+          totalPages={siteStockReviewQuery.data?.totalPages ?? 0}
+          isLoading={siteStockReviewQuery.isLoading}
+          error={
+            siteStockReviewQuery.error
+              ? translateServerError(siteStockReviewQuery.error, t, t('reviewStock.error'))
+              : null
+          }
+          onRetry={() => {
+            void siteStockReviewQuery.refetch();
+          }}
+          onPageChange={setSiteStockReviewPage}
+        />
+      )}
 
       {serialCatalogQuery.data?.hasTrackedProducts === true && (
         <Suspense fallback={null}>

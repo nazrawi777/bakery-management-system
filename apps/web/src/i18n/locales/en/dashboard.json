@@ -77,7 +77,8 @@
     "minimum": "Minimum {{count}}",
     "alertCount_one": "{{count}} stock alert",
     "alertCount_other": "{{count}} stock alerts",
-    "action": "Review inventory"
+    "action": "Review stock",
+    "negative": "Negative stock at this site"
   },
   "unitsSold_one": "{{count}} unit sold",
   "unitsSold_other": "{{count}} units sold",

@@ -12,7 +12,11 @@ import { TRPCError } from '@trpc/server';
 import { and, desc, eq, gt, gte, like, lte, or, sql } from 'drizzle-orm';
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 
-import { managerOrAdminProcedure, stockViewProcedure } from '../../middleware/roles.js';
+import {
+  adminProcedure,
+  managerOrAdminProcedure,
+  stockViewProcedure,
+} from '../../middleware/roles.js';
 import { ensureUserSiteAccess } from '../../middleware/tenantSite.js';
 import {
   categories,
@@ -39,6 +43,8 @@ import {
   listInventoryBalancesBySite,
   summarizeInventoryBalances,
   listCountableProductsBySite,
+  countSiteLowStockItems,
+  listSiteLowStockItems,
 } from '../../../services/inventory-balances.js';
 import {
   productInventoryValueSql,
@@ -54,6 +60,7 @@ import {
   listMovementsInput,
   listReplenishmentSuggestionsInput,
   listStockInput,
+  reviewSiteStockInput,
   productStockInput,
 } from '../../schemas/inventory.js';
 
@@ -65,6 +72,21 @@ function literalContains(column: AnySQLiteColumn, value: string) {
 }
 
 export const inventoryQueryProcedures = {
+  reviewSiteStock: adminProcedure.input(reviewSiteStockInput).query(async ({ ctx, input }) => {
+    const offset = (input.page - 1) * input.perPage;
+    const [items, totalItems] = await Promise.all([
+      listSiteLowStockItems(ctx.db, ctx.tenantId, { limit: input.perPage, offset }),
+      countSiteLowStockItems(ctx.db, ctx.tenantId),
+    ]);
+    return {
+      items,
+      page: input.page,
+      perPage: input.perPage,
+      totalItems,
+      totalPages: Math.ceil(totalItems / input.perPage),
+    };
+  }),
+
   listCountSessions: managerOrAdminProcedure
     .input(listInventoryCountsInput)
     .query(async ({ ctx, input }) => {

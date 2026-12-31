@@ -42,6 +42,8 @@ export const listStockInput = paginationInput.extend({
   lowStockOnly: z.boolean().optional(),
 });
 
+export const reviewSiteStockInput = paginationInput;
+
 export const listEntriesInput = paginationInput.extend({
   productId: z.string().optional(),
   mode: initialInventoryModeEnum.optional(),

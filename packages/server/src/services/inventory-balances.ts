@@ -10,6 +10,7 @@ export type {
   InventoryBalanceListItem,
   InventoryBalancesSummary,
   InventoryDiscrepancyRow,
+  SiteLowStockItem,
 } from './inventory-balances/types.js';
 export { getPrimarySiteId } from './inventory-balances/helpers.js';
 export {
@@ -32,4 +33,6 @@ export {
   listInventoryBalancesBySite,
   listInventoryDiscrepancyCandidates,
   summarizeInventoryBalances,
+  countSiteLowStockItems,
+  listSiteLowStockItems,
 } from './inventory-balances/queries.js';

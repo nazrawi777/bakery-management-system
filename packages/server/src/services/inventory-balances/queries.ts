@@ -1,10 +1,11 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, lte, sql } from 'drizzle-orm';
 import type { DatabaseInstance } from '../../db/index.js';
-import { inventoryBalances, products } from '../../db/schema.js';
+import { inventoryBalances, products, sites } from '../../db/schema.js';
 import type {
   InventoryBalanceListItem,
   InventoryBalancesSummary,
   InventoryDiscrepancyRow,
+  SiteLowStockItem,
 } from './types.js';
 
 /**
@@ -116,6 +117,74 @@ export async function summarizeInventoryBalances(
     lowStockCount: summary?.lowStockCount ?? 0,
     productsTracked: summary?.productsTracked ?? 0,
   };
+}
+
+const effectiveSiteStock = sql<number>`coalesce(${inventoryBalances.onHand}, 0)`;
+
+function siteLowStockConditions(tenantId: string) {
+  return and(
+    eq(products.tenantId, tenantId),
+    eq(products.isActive, true),
+    eq(products.tracksStock, true),
+    eq(sites.tenantId, tenantId),
+    eq(sites.isActive, true),
+    lte(effectiveSiteStock, products.minStock)
+  );
+}
+
+/** Counts low or negative site/product balances independently, including missing balances as zero. */
+export async function countSiteLowStockItems(
+  db: DatabaseInstance,
+  tenantId: string
+): Promise<number> {
+  const result = await db
+    .select({ value: sql<number>`count(*)` })
+    .from(products)
+    .innerJoin(sites, eq(sites.tenantId, products.tenantId))
+    .leftJoin(
+      inventoryBalances,
+      and(
+        eq(inventoryBalances.tenantId, tenantId),
+        eq(inventoryBalances.siteId, sites.id),
+        eq(inventoryBalances.productId, products.id)
+      )
+    )
+    .where(siteLowStockConditions(tenantId))
+    .get();
+  return result?.value ?? 0;
+}
+
+/** Owner review rows include one item per active site and product. */
+export async function listSiteLowStockItems(
+  db: DatabaseInstance,
+  tenantId: string,
+  options: { limit?: number; offset?: number } = {}
+): Promise<SiteLowStockItem[]> {
+  let query = db
+    .select({
+      siteId: sites.id,
+      siteName: sites.name,
+      productId: products.id,
+      name: products.name,
+      sku: products.sku,
+      stock: effectiveSiteStock,
+      minStock: products.minStock,
+    })
+    .from(products)
+    .innerJoin(sites, eq(sites.tenantId, products.tenantId))
+    .leftJoin(
+      inventoryBalances,
+      and(
+        eq(inventoryBalances.tenantId, tenantId),
+        eq(inventoryBalances.siteId, sites.id),
+        eq(inventoryBalances.productId, products.id)
+      )
+    )
+    .where(siteLowStockConditions(tenantId))
+    .orderBy(asc(effectiveSiteStock), asc(sites.name), asc(products.name));
+  if (options.limit !== undefined) query = query.limit(options.limit) as typeof query;
+  if (options.offset !== undefined) query = query.offset(options.offset) as typeof query;
+  return query.all();
 }
 
 /**

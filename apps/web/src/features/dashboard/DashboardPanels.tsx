@@ -36,6 +36,7 @@ interface TopProductsCardProps {
 
 interface LowStockAlertsCardProps {
   items: DashboardSummary['lowStockItems'];
+  totalCount: number;
 }
 
 export interface DashboardStatMetric {
@@ -328,7 +329,7 @@ export function TopProductsCard({ products, formatCurrency }: TopProductsCardPro
   );
 }
 
-export function LowStockAlertsCard({ items }: LowStockAlertsCardProps) {
+export function LowStockAlertsCard({ items, totalCount }: LowStockAlertsCardProps) {
   const { t } = useTranslation('dashboard');
   return (
     <section className="pv-frame dashboard-stock-frame">
@@ -341,9 +342,9 @@ export function LowStockAlertsCard({ items }: LowStockAlertsCardProps) {
           </div>
           <span
             className="dashboard-alert-count"
-            aria-label={t('lowStock.alertCount', { count: items.length })}
+            aria-label={t('lowStock.alertCount', { count: totalCount })}
           >
-            {items.length}
+            {formatNumber(totalCount)}
           </span>
         </header>
 
@@ -352,22 +353,27 @@ export function LowStockAlertsCard({ items }: LowStockAlertsCardProps) {
         ) : (
           <div className="dashboard-stock-list">
             {items.map((item, index) => (
-              <article key={item.productId} className="dashboard-stock-row">
+              <article key={`${item.siteId}:${item.productId}`} className="dashboard-stock-row">
                 <span className="dashboard-stock-rank">{String(index + 1).padStart(2, '0')}</span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-secondary-950">{item.name}</p>
                   <p className="mt-1 font-mono text-[0.68rem] text-fg2">{item.sku}</p>
+                  <p className="mt-1 text-xs text-fg2">{item.siteName}</p>
                 </div>
                 <div className="dashboard-stock-value">
                   <strong>{t('stockCount', { count: item.stock })}</strong>
-                  <span>{t('lowStock.minimum', { count: item.minStock })}</span>
+                  <span>
+                    {item.stock < 0
+                      ? t('lowStock.negative')
+                      : t('lowStock.minimum', { count: item.minStock })}
+                  </span>
                 </div>
               </article>
             ))}
           </div>
         )}
 
-        <Link className="dashboard-text-action group" to="/inventory">
+        <Link className="dashboard-text-action group" to="/inventory?view=stock">
           <span>{t('lowStock.action')}</span>
           <ArrowRight
             className="h-4 w-4 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-1"
