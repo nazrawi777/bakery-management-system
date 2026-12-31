@@ -9,12 +9,13 @@
  */
 import { TRPCError } from '@trpc/server';
 import { roundQuantity } from '@puntovivo/shared/unit-math';
+import { resolveTierUnitPrice } from '@puntovivo/shared/price-tier';
 import { and, desc, eq, gte, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 import { tenantProcedure } from '../../middleware/tenant.js';
 import { nonFactoryStaffProcedure } from '../../middleware/roles.js';
-import { ensureTenantSite } from '../../middleware/tenantSite.js';
+import { ensureTenantSite, ensureUserSiteAccess } from '../../middleware/tenantSite.js';
 import {
   categories,
   inventoryBalances,
@@ -37,6 +38,7 @@ import {
   searchProductsInput,
   lookupByBarcodeInput,
   topSellingProductsInput,
+  salePriceSnapshotInput,
 } from '../../schemas/products.js';
 import { getBundleComponents } from '../../../services/product-bundles.js';
 import { resolveSiteGs1ParseOptions } from '../../../services/peripherals/barcode/config.js';
@@ -74,6 +76,82 @@ function literalContains(column: AnySQLiteColumn, value: string) {
 }
 
 export const productQueryProcedures = {
+  /** Current sell prices for the lines on one open register ticket. */
+  salePriceSnapshot: nonFactoryStaffProcedure
+    .input(salePriceSnapshotInput)
+    .query(async ({ ctx, input }) => {
+      await ensureUserSiteAccess(ctx.db, {
+        tenantId: ctx.tenantId,
+        userId: ctx.user!.id,
+        role: ctx.user!.role,
+        siteId: input.siteId,
+      });
+      const productIds = [...new Set(input.items.map(item => item.productId))];
+      const productRows = await ctx.db
+        .select({ id: products.id, price: products.price, price2: products.price2, price3: products.price3 })
+        .from(products)
+        .where(and(eq(products.tenantId, ctx.tenantId), inArray(products.id, productIds)))
+        .all();
+      const assignmentRows = await ctx.db
+        .select({
+          productId: unitXProduct.productId,
+          unitId: unitXProduct.unitId,
+          price: unitXProduct.price,
+          price2: unitXProduct.price2,
+          price3: unitXProduct.price3,
+          isBase: unitXProduct.isBase,
+        })
+        .from(unitXProduct)
+        .where(inArray(unitXProduct.productId, productIds))
+        .all();
+      const siteRows = await ctx.db
+        .select({ productId: productSitePrices.productId, price: productSitePrices.price })
+        .from(productSitePrices)
+        .where(
+          and(
+            eq(productSitePrices.tenantId, ctx.tenantId),
+            eq(productSitePrices.siteId, input.siteId),
+            inArray(productSitePrices.productId, productIds)
+          )
+        )
+        .all();
+      const productById = new Map(productRows.map(row => [row.id, row]));
+      const assignmentByKey = new Map(
+        assignmentRows.map(row => [`${row.productId}:${row.unitId}`, row])
+      );
+      const sitePriceByProduct = new Map(siteRows.map(row => [row.productId, row.price]));
+      return {
+        items: input.items.flatMap(item => {
+          const product = productById.get(item.productId);
+          const assignment = assignmentByKey.get(`${item.productId}:${item.unitId}`);
+          if (!product || !assignment) return [];
+          const sitePrice = sitePriceByProduct.get(item.productId);
+          const assignmentPrice = assignment.isBase && sitePrice !== undefined ? sitePrice : assignment.price;
+          const tierPrices = { ...product, price: sitePrice ?? product.price };
+          const resolve = (tier: 1 | 2 | 3) =>
+            resolveTierUnitPrice({
+              tier,
+              assignmentPrice,
+              assignmentPrice2: assignment.price2,
+              assignmentPrice3: assignment.price3,
+              isBaseUnit: assignment.isBase,
+              productPrices: tierPrices,
+            });
+          return [{
+            ...item,
+            tierPrices,
+            catalogUnitPrice: assignmentPrice,
+            catalogUnitPrice2: assignment.price2,
+            catalogUnitPrice3: assignment.price3,
+            isBaseUnit: assignment.isBase,
+            price1: resolve(1),
+            price2: resolve(2),
+            price3: resolve(3),
+          }];
+        }),
+      };
+    }),
+
   /**
    * List products for the current tenant with pagination and filtering
    */

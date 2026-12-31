@@ -495,20 +495,6 @@ export async function resolveSaleItems(
       }
     }
     assertTaxComponentsRepresentable(tenantLocale.countryCode, pricedComponents);
-    const split = calculateTaxComponentSnapshots({
-      components: pricedComponents,
-      unitPrice: item.unitPrice,
-      quantity: item.quantity,
-      discountPercent: item.discount,
-      priceIncludesTax: pricing.priceIncludesTax,
-    });
-    const lineTotal = split.lineTotal;
-    const lineBase = split.lineBase;
-    const lineTax = split.lineTax;
-
-    subtotal = roundMoney(subtotal + lineBase);
-    taxAmount = roundMoney(taxAmount + lineTax);
-
     const catalogUnitPrices = {
       price: roundMoney(assignmentPrice),
       price2: roundMoney(
@@ -532,29 +518,48 @@ export async function resolveSaleItems(
         })
       ),
     };
+    const referenceUnitPrice = roundMoney(
+      resolveTierUnitPrice({
+        tier: priceTier,
+        assignmentPrice,
+        assignmentPrice2: assignment.price2,
+        assignmentPrice3: assignment.price3,
+        isBaseUnit: assignment.isBase,
+        productPrices: {
+          price: siteBasePrice ?? product.price,
+          price2: product.price2,
+          price3: product.price3,
+        },
+      }) + modifierAmount
+    );
+    // Catalog lines take the current site's price at the server boundary.
+    // Explicit cashier edits and accepted quotation lines keep their frozen
+    // submitted value so the existing approval and quotation rules apply.
+    const unitPrice =
+      item.priceEdited === true || item.sourceQuotationItemId ? item.unitPrice : referenceUnitPrice;
+    const split = calculateTaxComponentSnapshots({
+      components: pricedComponents,
+      unitPrice,
+      quantity: item.quantity,
+      discountPercent: item.discount,
+      priceIncludesTax: pricing.priceIncludesTax,
+    });
+    const lineTotal = split.lineTotal;
+    const lineBase = split.lineBase;
+    const lineTax = split.lineTax;
+
+    subtotal = roundMoney(subtotal + lineBase);
+    taxAmount = roundMoney(taxAmount + lineTax);
 
     rows.push({
       id: nanoid(),
       productId: item.productId,
       quantity: item.quantity,
-      unitPrice: roundMoney(item.unitPrice),
+      unitPrice: roundMoney(unitPrice),
       // Tier-aware reference: the override detector judges the entered
       // price against what THIS customer's tier suggests, via the same
       // shared resolver the web cart uses to suggest it.
-      referenceUnitPrice: roundMoney(
-        resolveTierUnitPrice({
-          tier: priceTier,
-          assignmentPrice,
-          assignmentPrice2: assignment.price2,
-          assignmentPrice3: assignment.price3,
-          isBaseUnit: assignment.isBase,
-          productPrices: {
-            price: siteBasePrice ?? product.price,
-            price2: product.price2,
-            price3: product.price3,
-          },
-        }) + modifierAmount
-      ),
+      referenceUnitPrice,
       // The line's tier-1 catalog price. Selling a tier customer at
       // RETAIL is not a manual override - it is simply not applying the
       // discount - so the detector tolerates both prices.

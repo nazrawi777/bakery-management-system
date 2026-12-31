@@ -236,6 +236,7 @@ export function useSalesFlows({
           unitId: item.unitId,
           quantity: item.quantity,
           unitPrice: item.unitPrice,
+          priceEdited: item.priceEdited === true,
           discount: item.discount,
           taxRate: item.taxRate,
           serialIds: item.serialIds ?? [],

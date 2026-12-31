@@ -59,6 +59,8 @@
     "tax": "Tax",
     "total": "Total",
     "stock": "Stock",
+    "priceChangedTitle": "Price changed",
+    "priceChangedDescription": "{{changes}}. Review the updated ticket before charging.",
     "baseQty": "Base qty",
     "lineTotal": "Line total",
     "remove": "Remove",

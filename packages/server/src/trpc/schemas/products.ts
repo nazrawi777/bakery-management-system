@@ -397,6 +397,16 @@ export const lookupByBarcodeInput = z.object({
   siteId: z.string().min(1).optional(),
 });
 
+export const salePriceSnapshotInput = z
+  .object({
+    siteId: z.string().min(1),
+    items: z
+      .array(z.object({ productId: z.string().min(1), unitId: z.string().min(1) }).strict())
+      .min(1)
+      .max(200),
+  })
+  .strict();
+
 export type ListProductsInput = z.infer<typeof listProductsInput>;
 export type CreateProductInput = z.infer<typeof createProductInput>;
 export type UpdateProductInput = z.infer<typeof updateProductInput>;

@@ -1,0 +1,6 @@
+{
+  "cart": {
+    "priceChangedTitle": "ዋጋ ተቀይሯል",
+    "priceChangedDescription": "{{changes}}። ክፍያ ከመፈጸምዎ በፊት የተዘመነውን ሽያጭ ይመልከቱ።"
+  }
+}

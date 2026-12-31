@@ -850,7 +850,7 @@ describe('Sales tRPC Router', () => {
             productId,
             unitId: baseUnitId,
             quantity: 2,
-            unitPrice: 12,
+            unitPrice: 10,
             discount: 0,
           },
           {
@@ -873,11 +873,17 @@ describe('Sales tRPC Router', () => {
       .where(and(eq(sales.tenantId, tenantId), eq(sales.saleNumber, result.saleNumber)))
       .get();
     const savedLine = await db
-      .select({ catalogUnitPrice1: saleItems.catalogUnitPrice1 })
+      .select({ catalogUnitPrice1: saleItems.catalogUnitPrice1, unitPrice: saleItems.unitPrice })
       .from(saleItems)
       .where(eq(saleItems.saleId, savedSale!.id))
       .get();
     expect(savedLine?.catalogUnitPrice1).toBe(12);
+    expect(savedLine?.unitPrice).toBe(12);
+    const currentPrices = await caller.products.salePriceSnapshot({
+      siteId,
+      items: [{ productId, unitId: baseUnitId }],
+    });
+    expect(currentPrices.items[0]?.price1).toBe(12);
     const balance = await db
       .select({ onHand: inventoryBalances.onHand })
       .from(inventoryBalances)

@@ -80,6 +80,7 @@ export interface CompleteSaleItemInput {
   unitId: string;
   quantity: number;
   unitPrice: number;
+  priceEdited?: boolean | undefined;
   discount: number;
   // explicit `| undefined` on Zod-optional fields.
   taxRate?: number | null | undefined;

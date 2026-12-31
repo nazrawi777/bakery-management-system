@@ -7,6 +7,7 @@ import { useBarcodeProductScanner } from '@/features/sales/useBarcodeProductScan
 import { useSalesMutations } from '@/features/sales/useSalesMutations';
 import { useSalesFlows } from '@/features/sales/useSalesFlows';
 import { useSalesCart } from '@/features/sales/useSalesCart';
+import { syncCartPrices } from '@/features/sales/cartPriceSync';
 import { useSalesModals } from '@/features/sales/useSalesModals';
 import { useSalesCommandBar } from '@/features/sales/useSalesCommandBar';
 import { useWeighedItem } from '@/features/sales/useWeighedItem';
@@ -32,6 +33,8 @@ import { useCheckoutTransferDisplay } from '@/features/sales/checkoutTransferDis
 import { openCustomerDisplayWindow } from '@/features/surfaces/openCustomerDisplayWindow';
 import { getOrCreateCustomerDisplayAccessId } from '@/features/surfaces/customerDisplayProjection';
 import { useToast } from '@/components/feedback/ToastProvider';
+import { formatCurrency } from '@/lib/utils';
+import { trpc } from '@/lib/trpc';
 import { isTaskActivationKey, useTaskMeasurementController } from '@/lib/taskMeasurement';
 import { readExternalSaleEntry } from './externalSaleEntry';
 import { readRestaurantChargeEntry } from './restaurantChargeEntry';
@@ -165,6 +168,44 @@ export function SalesPage() {
     handleClearCart,
     handleUndoCart,
   } = useSalesCart({ ownerKey, setProductSearchQuery, setSaleError });
+  const livePricesQuery = trpc.products.salePriceSnapshot.useQuery(
+    {
+      siteId: currentSite?.id ?? '',
+      items: cartItems.map(item => ({ productId: item.productId, unitId: item.unitId })),
+    },
+    {
+      enabled: Boolean(currentSite && cartItems.length > 0 && !itemsLocked && !isQuotationCart),
+      refetchInterval: 3_000,
+      refetchOnWindowFocus: true,
+    }
+  );
+  useEffect(() => {
+    const livePrices = livePricesQuery.data?.items;
+    if (!livePrices || livePrices.length === 0) return;
+    const nextCart = syncCartPrices(cartItems, livePrices, activePriceTier);
+    const changed = cartItems.flatMap((item, index) => {
+      const next = nextCart[index];
+      return !next || item.priceEdited === true || next.unitPrice === item.unitPrice
+        ? []
+        : [{ name: item.productName, oldPrice: item.unitPrice, newPrice: next.unitPrice }];
+    });
+    if (changed.length > 0) {
+      toast.warning({
+        title: t('cart.priceChangedTitle'),
+        description: t('cart.priceChangedDescription', {
+          changes: changed
+            .map(
+              change =>
+                `${change.name}: ${formatCurrency(change.oldPrice)} → ${formatCurrency(change.newPrice)}`
+            )
+            .join(', '),
+        }),
+      });
+    }
+    if (changed.length > 0 || nextCart.some((item, index) => item !== cartItems[index])) {
+      setCartItems(nextCart);
+    }
+  }, [activePriceTier, cartItems, livePricesQuery.data, setCartItems, t, toast]);
   const lastRead = useLastRead(cartItems, activeWorkspace?.id ?? null);
   const activeTicketId = activeWorkspace?.id ?? null;
   const chosenTender = (activeTicketId && ticketTenders[activeTicketId]) || 'cash';

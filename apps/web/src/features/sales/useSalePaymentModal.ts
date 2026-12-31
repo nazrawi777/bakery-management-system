@@ -331,6 +331,7 @@ export function useSalePaymentModal({
               unitId: item.unitId,
               quantity: item.quantity,
               unitPrice: item.unitPrice,
+              priceEdited: item.priceEdited === true,
               discount: item.discount,
               // Match the eventual sales.create payload. Omitting serialIds
               // made every serialized cart fail the mandatory quote even

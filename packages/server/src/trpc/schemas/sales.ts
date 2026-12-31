@@ -50,6 +50,8 @@ export const saleItemInput = z
     unitId: z.string().min(1, 'Unit ID is required'),
     quantity: z.number().positive('Quantity must be greater than zero'),
     unitPrice: z.number().min(0, 'Unit price must be non-negative'),
+    /** Explicit cashier override; ordinary catalog lines use the live site price at checkout. */
+    priceEdited: z.boolean().optional(),
     discount: z.number().min(0).max(100).default(0),
     // Compatibility summary for up to four normalized components. A real
     // single-rate override is still policy-checked against the tenant catalog;
