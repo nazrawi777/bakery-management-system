@@ -394,16 +394,19 @@ export const productQueryProcedures = {
     const siteProduct = withSiteStock(ctx.db, ctx.tenantId, input.siteId, [
       sitePrice ? { ...product, price: sitePrice.price } : product,
     ])[0]!;
+    const baseUnit =
+      siteProduct.unitAssignments?.find(assignment => assignment.isBase) ??
+      siteProduct.unitAssignments?.[0];
     return maskProductCostFields(
-      sitePrice
-        ? {
-            ...siteProduct,
-            baseUnitPrice: sitePrice.price,
-            unitAssignments: siteProduct.unitAssignments?.map(assignment =>
+      {
+        ...siteProduct,
+        baseUnitPrice: sitePrice?.price ?? baseUnit?.price ?? siteProduct.price,
+        unitAssignments: sitePrice
+          ? siteProduct.unitAssignments?.map(assignment =>
               assignment.isBase ? { ...assignment, price: sitePrice.price } : assignment
-            ),
-          }
-        : siteProduct,
+            )
+          : siteProduct.unitAssignments,
+      },
       ctx.user?.role
     );
   }),

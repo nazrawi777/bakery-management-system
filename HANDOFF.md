@@ -25,6 +25,7 @@ Branch: `bakery-batch2` (`origin/bakery-batch2`)
 - Item 7 refreshes open cart prices, displays localized old and new prices when a current price changes, and uses current server catalog prices for fresh sale creation. Site price takes precedence for tier 1. Persisted sale item prices remain unchanged when the catalog price later changes.
 - Item 1 accepts `5650`, `5,650`, `5650.50`, and `ብር 5,650` in the specified cash fields, clearly rejects invalid and negative text, and keeps server-side finite/nonnegative checks. Other number fields were left alone.
 - Current fix registers `reports.dayClose.recordSessionReview` as an admin-only critical command, adds the stock review empty-state descriptions in English and Amharic, imports the inventory error translator, and types the grouped cash mock. Server and web builds passed; tests and separate typechecks were not run per instruction.
+- Server test typing cleanup removes the unused time-clock test import and makes `products.getById` return its display `baseUnitPrice` consistently. Server build passed; tests and test typechecks remain unrun per instruction.
 - Full web typecheck attempts for items 7 and 1 were killed by the environment (exit 137 / SIGKILL); item 1's focused changed-component typecheck passed. Item 5's full server and focused web typechecks were also killed by SIGKILL before diagnostics.
 - `codex.md` exists as an untracked prior-session work log. It is being preserved and must not be committed.
 - No `.db`, `.local`, `.env`, or `codex.md` files may be committed.
