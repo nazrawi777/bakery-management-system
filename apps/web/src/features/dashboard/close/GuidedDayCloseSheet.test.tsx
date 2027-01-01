@@ -95,8 +95,7 @@ describe('GuidedDayCloseSheet', () => {
     );
   });
 
-  it('explains a difference inline and asks for a note when the reason is other', async () => {
-    const user = userEvent.setup();
+  it('keeps cashier difference evidence unchanged and removes inline owner edits', async () => {
     renderSheet();
     const row = screen.getByTestId('day-close-row-difference-session-1');
     expect(row).toHaveAttribute('data-state', 'todo');
@@ -104,25 +103,8 @@ describe('GuidedDayCloseSheet', () => {
       'data-state',
       'done'
     );
-    await user.click(screen.getByTestId('day-close-reason-unrecorded_withdrawal-session-1'));
-    expect(mutations['cashSessions.explainDifference']).toHaveBeenCalledWith({
-      sessionId: 'session-1',
-      reason: 'unrecorded_withdrawal',
-    });
-
-    await user.click(screen.getByTestId('day-close-reason-other-session-1'));
-    const note = screen.getByTestId('day-close-reason-note-session-1');
-    expect(note).toHaveAttribute('maxLength', '240');
-    await user.type(note, 'no');
-    expect(within(row).getByRole('button', { name: 'Save' })).toBeDisabled();
-    await user.clear(note);
-    await user.type(note, 'Billete roto');
-    await user.click(within(row).getByRole('button', { name: 'Save' }));
-    expect(mutations['cashSessions.explainDifference']).toHaveBeenLastCalledWith({
-      sessionId: 'session-1',
-      reason: 'other',
-      note: 'Billete roto',
-    });
+    expect(screen.queryByTestId('day-close-reason-unrecorded_withdrawal-session-1')).toBeNull();
+    expect(mutations['cashSessions.explainDifference']).toBeUndefined();
   });
 
   it('leaves a suspended sale for tomorrow or discards it after confirming', async () => {

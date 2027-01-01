@@ -19,6 +19,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
 import { tenants, users } from './auth.js';
+import { cashSessions } from './sales.js';
 
 export const DAY_CLOSE_SIGNOFF_SCHEMA_VERSION = 1 as const;
 export const DAY_CLOSE_PDF_RENDERER_VERSION = 1 as const;
@@ -127,3 +128,31 @@ export type DayCloseSignoff = typeof dayCloseSignoffs.$inferSelect;
 export type NewDayCloseSignoff = typeof dayCloseSignoffs.$inferInsert;
 export type DayCloseArtifact = typeof dayCloseArtifacts.$inferSelect;
 export type NewDayCloseArtifact = typeof dayCloseArtifacts.$inferInsert;
+
+/** Append-only owner review of an individual till close. The cash session is never rewritten. */
+export const dayCloseSessionReviews = sqliteTable(
+  'day_close_session_reviews',
+  {
+    id: text('id').primaryKey(),
+    tenantId: text('tenant_id')
+      .notNull()
+      .references(() => tenants.id),
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => cashSessions.id),
+    review: text('review', {
+      enum: ['counting_mistake', 'missing_money', 'other'] as const,
+    }).notNull(),
+    note: text('note').notNull(),
+    reviewedByUserId: text('reviewed_by_user_id')
+      .notNull()
+      .references(() => users.id),
+    reviewedAt: text('reviewed_at').notNull(),
+  },
+  table => [
+    index('idx_day_close_session_reviews_tenant_session').on(table.tenantId, table.sessionId),
+    index('idx_day_close_session_reviews_tenant_date').on(table.tenantId, table.reviewedAt),
+  ]
+);
+
+export type DayCloseSessionReview = typeof dayCloseSessionReviews.$inferSelect;

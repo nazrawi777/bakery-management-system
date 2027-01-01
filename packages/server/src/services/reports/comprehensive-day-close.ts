@@ -11,6 +11,7 @@ import type { DatabaseInstance } from '../../db/index.js';
 import {
   auditLogs,
   cashSessions,
+  dayCloseSessionReviews,
   fiscalDocuments,
   salePayments,
   saleReturns,
@@ -25,7 +26,7 @@ import { summarizeDeposits } from '../../application/sales/transfer-adjustment.j
 import { throwServerError } from '../../lib/errorCodes.js';
 import { detectAnomalies, type AnomalyKind } from '../ai/index.js';
 import { resolveTenantLocale } from '../tenant-locale.js';
-import { calendarDayInTimeZone, resolveUtcDayWindow } from './day-window.js';
+import { calendarDayInTimeZone, DAY_CLOSE_TIME_ZONE, resolveUtcDayWindow } from './day-window.js';
 import {
   carriedForDaySql,
   closedInWindowConditions,
@@ -776,15 +777,15 @@ export async function computeComprehensiveDayCloseReport(
   const now = input.now ?? new Date();
   const locale = await resolveTenantLocale(db, input.tenantId);
 
-  if (input.date > calendarDayInTimeZone(now, locale.timezone)) {
+  if (input.date > calendarDayInTimeZone(now, DAY_CLOSE_TIME_ZONE)) {
     throwServerError({
       trpcCode: 'BAD_REQUEST',
       errorCode: 'DAY_CLOSE_FUTURE_DATE',
       message: 'Cannot build a day-close report for a future date',
-      details: { date: input.date, timeZone: locale.timezone },
+      details: { date: input.date, timeZone: DAY_CLOSE_TIME_ZONE },
     });
   }
-  const { startIso, endExclusiveIso } = resolveUtcDayWindow(input.date, locale.timezone);
+  const { startIso, endExclusiveIso } = resolveUtcDayWindow(input.date, DAY_CLOSE_TIME_ZONE);
 
   // Gross sales are event-stable: a later void/refund must not erase the sale
   // from the day it occurred. Adjustment events are deducted on their own day.
@@ -909,6 +910,7 @@ export async function computeComprehensiveDayCloseReport(
 
   const closedSessionRows = db
     .select({
+      id: cashSessions.id,
       expected: cashSessions.expectedBalance,
       counted: cashSessions.actualCount,
       overShort: cashSessions.overShort,
@@ -917,6 +919,24 @@ export async function computeComprehensiveDayCloseReport(
     .from(cashSessions)
     .where(closedInWindowConditions(input.tenantId, startIso, endExclusiveIso))
     .all();
+  const sessionReviewIds = closedSessionRows.length
+    ? new Set(
+        db
+          .select({ sessionId: dayCloseSessionReviews.sessionId })
+          .from(dayCloseSessionReviews)
+          .where(
+            and(
+              eq(dayCloseSessionReviews.tenantId, input.tenantId),
+              inArray(
+                dayCloseSessionReviews.sessionId,
+                closedSessionRows.map(row => row.id)
+              )
+            )
+          )
+          .all()
+          .map(row => row.sessionId)
+      )
+    : new Set<string>();
 
   const openAtDayEnd =
     db
@@ -1032,7 +1052,11 @@ export async function computeComprehensiveDayCloseReport(
   const blockers: DayCloseReadinessCode[] = [];
   const warnings: DayCloseReadinessCode[] = [];
   if (openAtDayEnd > 0) blockers.push('open_sessions');
-  if (closedSessionRows.some(isUnexplainedDifference)) blockers.push('unexplained_differences');
+  if (
+    closedSessionRows.some(row => isUnexplainedDifference(row) && !sessionReviewIds.has(row.id))
+  ) {
+    blockers.push('unexplained_differences');
+  }
   if (unresolvedDrafts > 0) blockers.push('unresolved_drafts');
   if (discrepancySessions > 0) warnings.push('cash_discrepancies');
   if (countFiscalInProgress(fiscalByStatus) > 0) warnings.push('fiscal_pending');
@@ -1043,7 +1067,7 @@ export async function computeComprehensiveDayCloseReport(
 
   return {
     date: input.date,
-    timeZone: locale.timezone,
+    timeZone: DAY_CLOSE_TIME_ZONE,
     currencyCode: locale.currency,
     generatedAt: now.toISOString(),
     window: { start: startIso, endExclusive: endExclusiveIso },

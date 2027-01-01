@@ -12,7 +12,7 @@ export interface ExplainCashDifferenceInput {
   note?: string | null | undefined;
 }
 
-/** Record why a closed drawer did not balance. Explaining again replaces the reason. */
+/** Record the cashier's first explanation for a closed drawer. Later owner reviews use append-only evidence. */
 export function explainCashDifference(ctx: CashSessionContext, input: ExplainCashDifferenceInput) {
   const note = input.note?.trim() || null;
   const explainedAt = new Date().toISOString();
@@ -27,6 +27,7 @@ export function explainCashDifference(ctx: CashSessionContext, input: ExplainCas
       if (
         !session ||
         session.status !== 'closed' ||
+        session.differenceReason !== null ||
         (ctx.user.role !== 'admin' &&
           ctx.user.role !== 'manager' &&
           session.cashierId !== ctx.user.id) ||
@@ -35,7 +36,7 @@ export function explainCashDifference(ctx: CashSessionContext, input: ExplainCas
         throwServerError({
           trpcCode: 'BAD_REQUEST',
           errorCode: 'CASH_DIFFERENCE_NOT_EXPLAINABLE',
-          message: 'Only a closed register with a difference can be explained',
+          message: 'Only an unexplained closed register with a difference can be explained',
           details: { sessionId: input.sessionId },
         });
       }

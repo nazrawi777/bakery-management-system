@@ -105,6 +105,45 @@
     "explain": "Could not save the reason",
     "carry": "Could not leave the sale for tomorrow",
     "discard": "Could not discard the sale",
-    "sign": "Could not sign the close"
+    "sign": "Could not sign the close",
+    "review": "Could not save the owner review"
+  },
+  "ledger": {
+    "title": "Cash sessions across all sites",
+    "empty": "No cash sessions for this business day.",
+    "status": {
+      "open": "Still open",
+      "closed": "Closed"
+    },
+    "opened": "Opened {{time}}",
+    "closed": "closed {{time}}",
+    "openingCash": "Opening cash",
+    "cashSales": "Cash sales",
+    "cashAdded": "Cash added",
+    "cashTakenOut": "Cash taken out",
+    "expected": "Expected cash",
+    "firstCount": "First count",
+    "firstDenominations": "First count by denomination",
+    "finalCount": "Final count",
+    "finalDenominations": "Final count by denomination",
+    "difference": "Difference",
+    "reason": "Cashier reason",
+    "card": "Card sales",
+    "transfer": "Transfer sales",
+    "salesCount": "Sales count",
+    "returns": "Returns",
+    "discounts": "Discounts",
+    "notCounted": "Not counted",
+    "notClosed": "Not closed",
+    "none": "None",
+    "reasonNote": "Cashier note: {{note}}",
+    "reviewType": "Owner review type",
+    "reviewNote": "Owner note (at least 3 characters)",
+    "approveReview": "Approve and record",
+    "reviewKinds": {
+      "counting_mistake": "Counting mistake",
+      "missing_money": "Missing money",
+      "other": "Other"
+    }
   }
 }

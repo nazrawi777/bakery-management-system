@@ -4,6 +4,7 @@ import { tryBroadcastCompanionInvalidation } from '../../../services/companion/i
 import { dispatchOwnerPush } from '../../../services/push/notify.js';
 import { computeComprehensiveDayCloseReport } from '../../../services/reports/comprehensive-day-close.js';
 import { computeDayCloseChecklist } from '../../../services/reports/day-close-checklist.js';
+import { recordDayCloseSessionReview } from '../../../services/reports/day-close-session-review.js';
 import {
   getDayCloseSignoff,
   getDayCloseSignoffMetadata,
@@ -11,13 +12,18 @@ import {
 } from '../../../services/reports/day-close-signoff.js';
 import { router } from '../../init.js';
 import { asCriticalCommandContext } from '../../middleware/commandEnvelope.js';
-import { criticalCommandManagerOrAdminProcedure } from '../../middleware/criticalCommand.js';
+import {
+  criticalCommandAdminProcedure,
+  criticalCommandManagerOrAdminProcedure,
+} from '../../middleware/criticalCommand.js';
 import { accountingReadProcedure } from '../../middleware/roles.js';
 import {
   comprehensiveDayCloseReportOutput,
   dayCloseChecklistOutput,
   dayClosePreviewInput,
   dayCloseSignOffInput,
+  dayCloseSessionReviewInput,
+  dayCloseSessionReviewOutput,
   dayCloseSignoffMetadataOutput,
   dayCloseSignoffOutput,
 } from '../../schemas/reports.js';
@@ -38,6 +44,16 @@ export const dayCloseReportsRouter = router({
     .output(dayCloseChecklistOutput)
     .query(({ ctx, input }) =>
       computeDayCloseChecklist(ctx.db, { tenantId: ctx.tenantId, date: input.date })
+    ),
+  recordSessionReview: criticalCommandAdminProcedure
+    .input(dayCloseSessionReviewInput)
+    .output(dayCloseSessionReviewOutput)
+    .mutation(({ ctx, input }) =>
+      recordDayCloseSessionReview(ctx.db, {
+        tenantId: ctx.tenantId,
+        actorId: ctx.user.id,
+        ...input,
+      })
     ),
   signoff: accountingReadProcedure
     .input(dayClosePreviewInput)

@@ -189,12 +189,8 @@ export async function closeCashSession(
 
       expectedBalanceAtClose = currentSession.expectedBalance;
       overShort = getCashSessionOverShort(expectedBalanceAtClose, actualCount);
-      if (
-        ctx.user.role !== 'admin' &&
-        ctx.user.role !== 'manager' &&
-        currentSession.firstCloseCount === null &&
-        Math.abs(overShort) > 0.009
-      ) {
+      const isCashier = ctx.user.role !== 'admin' && ctx.user.role !== 'manager';
+      if (isCashier && currentSession.firstCloseCount === null) {
         tx.update(cashSessions)
           .set({
             firstCloseCount: actualCount,
@@ -205,6 +201,8 @@ export async function closeCashSession(
             and(eq(cashSessions.id, currentSession.id), eq(cashSessions.tenantId, ctx.tenantId))
           )
           .run();
+      }
+      if (isCashier && currentSession.firstCloseCount === null && Math.abs(overShort) > 0.009) {
         recountRequired = true;
         return;
       }

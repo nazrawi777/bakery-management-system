@@ -143,7 +143,7 @@ export function DifferenceRow({
   const { t } = useTranslation('dayCloseGuide');
   const [otherOpen, setOtherOpen] = useState(false);
   const [note, setNote] = useState(session.differenceNote ?? '');
-  const explained = session.differenceReason !== null;
+  const explained = session.differenceReason !== null || session.reviews.length > 0;
   const amount = formatCurrency(session.overShort ?? 0);
   const noteId = useId();
   return (

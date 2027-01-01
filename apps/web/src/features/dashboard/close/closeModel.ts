@@ -66,7 +66,9 @@ export function closeProgress(
   const openRegisters = checklist.sessions.filter(session => session.status === 'open');
   const closedRegisters = checklist.sessions.filter(session => session.status === 'closed');
   const differences = closedRegisters.filter(session => session.hasDifference);
-  const pendingDifferences = differences.filter(session => !session.differenceReason).length;
+  const pendingDifferences = differences.filter(
+    session => !session.differenceReason && session.reviews.length === 0
+  ).length;
   const pendingDrafts = checklist.drafts.filter(draft => !draft.carriedOver);
   const carriedDrafts = checklist.drafts.filter(draft => draft.carriedOver);
   const differenceRows = Math.max(differences.length, 1);

@@ -911,6 +911,13 @@
       "when": 1798759596017,
       "tag": "0129_dear_hex",
       "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "6",
+      "when": 1798761498490,
+      "tag": "0130_redundant_madripoor",
+      "breakpoints": true
     }
   ]
 }

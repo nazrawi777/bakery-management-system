@@ -1,0 +1,43 @@
+{
+  "ledger": {
+    "title": "በሁሉም ቦታዎች ያሉ የገንዘብ መሳቢያዎች",
+    "empty": "ለዚህ የሥራ ቀን የገንዘብ መሳቢያ የለም።",
+    "status": {
+      "open": "አልተዘጋም",
+      "closed": "ተዘግቷል"
+    },
+    "opened": "የተከፈተበት {{time}}",
+    "closed": "የተዘጋበት {{time}}",
+    "openingCash": "የመክፈቻ ገንዘብ",
+    "cashSales": "የጥሬ ገንዘብ ሽያጭ",
+    "cashAdded": "የተጨመረ ገንዘብ",
+    "cashTakenOut": "የወጣ ገንዘብ",
+    "expected": "የሚጠበቀው ገንዘብ",
+    "firstCount": "የመጀመሪያ ቆጠራ",
+    "firstDenominations": "የመጀመሪያ ቆጠራ በብር ኖትና ሳንቲም",
+    "finalCount": "የመጨረሻ ቆጠራ",
+    "finalDenominations": "የመጨረሻ ቆጠራ በብር ኖትና ሳንቲም",
+    "difference": "ልዩነት",
+    "reason": "የገንዘብ ተቀባዩ ምክንያት",
+    "card": "የካርድ ሽያጭ",
+    "transfer": "የባንክ ዝውውር ሽያጭ",
+    "salesCount": "የሽያጭ ብዛት",
+    "returns": "ተመላሽ",
+    "discounts": "ቅናሾች",
+    "notCounted": "አልተቆጠረም",
+    "notClosed": "አልተዘጋም",
+    "none": "የለም",
+    "reasonNote": "የገንዘብ ተቀባዩ ማስታወሻ፦ {{note}}",
+    "reviewType": "የባለቤት ግምገማ አይነት",
+    "reviewNote": "የባለቤት ማስታወሻ (ቢያንስ 3 ቁምፊ)",
+    "approveReview": "ግምገማውን አጽድቅ እና መዝግብ",
+    "reviewKinds": {
+      "counting_mistake": "የቆጠራ ስህተት",
+      "missing_money": "የጎደለ ገንዘብ",
+      "other": "ሌላ"
+    }
+  },
+  "errors": {
+    "review": "የባለቤቱን ግምገማ ማስቀመጥ አልተቻለም"
+  }
+}

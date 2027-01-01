@@ -6,11 +6,11 @@
   },
   "dialect": "sqlite",
   "enums": {},
-  "id": "8ccc6125-91dd-468a-985b-403a6a3215fe",
+  "id": "3e8dbfb1-1f77-40e0-a25b-633df41161b6",
   "internal": {
     "indexes": {}
   },
-  "prevId": "6aefde95-c2ee-4914-8f57-8a25e121a530",
+  "prevId": "8ccc6125-91dd-468a-985b-403a6a3215fe",
   "tables": {
     "account_recovery_codes": {
       "checkConstraints": {},
@@ -3360,6 +3360,122 @@
         }
       },
       "name": "day_close_artifacts",
+      "uniqueConstraints": {}
+    },
+    "day_close_session_reviews": {
+      "checkConstraints": {},
+      "columns": {
+        "id": {
+          "autoincrement": false,
+          "name": "id",
+          "notNull": true,
+          "primaryKey": true,
+          "type": "text"
+        },
+        "note": {
+          "autoincrement": false,
+          "name": "note",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "review": {
+          "autoincrement": false,
+          "name": "review",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "reviewed_at": {
+          "autoincrement": false,
+          "name": "reviewed_at",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "reviewed_by_user_id": {
+          "autoincrement": false,
+          "name": "reviewed_by_user_id",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "session_id": {
+          "autoincrement": false,
+          "name": "session_id",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "tenant_id": {
+          "autoincrement": false,
+          "name": "tenant_id",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "foreignKeys": {
+        "day_close_session_reviews_reviewed_by_user_id_users_id_fk": {
+          "columnsFrom": [
+            "reviewed_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "name": "day_close_session_reviews_reviewed_by_user_id_users_id_fk",
+          "onDelete": "no action",
+          "onUpdate": "no action",
+          "tableFrom": "day_close_session_reviews",
+          "tableTo": "users"
+        },
+        "day_close_session_reviews_session_id_cash_sessions_id_fk": {
+          "columnsFrom": [
+            "session_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "name": "day_close_session_reviews_session_id_cash_sessions_id_fk",
+          "onDelete": "no action",
+          "onUpdate": "no action",
+          "tableFrom": "day_close_session_reviews",
+          "tableTo": "cash_sessions"
+        },
+        "day_close_session_reviews_tenant_id_tenants_id_fk": {
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "name": "day_close_session_reviews_tenant_id_tenants_id_fk",
+          "onDelete": "no action",
+          "onUpdate": "no action",
+          "tableFrom": "day_close_session_reviews",
+          "tableTo": "tenants"
+        }
+      },
+      "indexes": {
+        "idx_day_close_session_reviews_tenant_date": {
+          "columns": [
+            "tenant_id",
+            "reviewed_at"
+          ],
+          "isUnique": false,
+          "name": "idx_day_close_session_reviews_tenant_date"
+        },
+        "idx_day_close_session_reviews_tenant_session": {
+          "columns": [
+            "tenant_id",
+            "session_id"
+          ],
+          "isUnique": false,
+          "name": "idx_day_close_session_reviews_tenant_session"
+        }
+      },
+      "name": "day_close_session_reviews",
       "uniqueConstraints": {}
     },
     "day_close_signoffs": {

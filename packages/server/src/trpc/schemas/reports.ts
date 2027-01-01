@@ -265,6 +265,21 @@ const calendarDay = z
   }, 'Expected a valid calendar day');
 
 export const dayClosePreviewInput = z.object({ date: calendarDay });
+
+export const dayCloseSessionReviewInput = z.object({
+  sessionId: z.string().min(1),
+  review: z.enum(['counting_mistake', 'missing_money', 'other']),
+  note: z.string().trim().min(3).max(240),
+});
+
+export const dayCloseSessionReviewOutput = z.object({
+  id: z.string().min(1),
+  sessionId: z.string().min(1),
+  review: z.enum(['counting_mistake', 'missing_money', 'other']),
+  note: z.string(),
+  reviewedBy: z.string(),
+  reviewedAt: isoDateTime,
+});
 /** A drawn signature as SVG path data: absolute moves and lines only, so it renders as-is. */
 const signaturePath = z
   .string()
@@ -490,18 +505,46 @@ export const dayCloseChecklistOutput = z.object({
     z.object({
       id: z.string().min(1),
       siteId: z.string().min(1),
+      siteName: z.string(),
       registerName: z.string(),
       cashierName: z.string(),
       status: z.enum(['open', 'closed']),
+      openedAt: isoDateTime,
       closedAt: z.string().nullable(),
       counted: z.boolean(),
       /** The drawer's starting cash, which stays out of what is deposited. */
       openingFloat: money,
+      cashSales: money,
+      cashAdded: money,
+      cashTakenOut: money,
+      expectedBalance: money,
+      firstCount: money.nullable(),
+      actualCount: money.nullable(),
+      firstCountDenominations: z
+        .array(z.object({ value: money, count: z.number().int().nonnegative() }))
+        .nullable(),
+      actualCountDenominations: z
+        .array(z.object({ value: money, count: z.number().int().nonnegative() }))
+        .nullable(),
+      cardTotal: money,
+      transferTotal: money,
+      salesCount: z.number().int().nonnegative(),
+      returnTotal: money,
+      discounts: money,
       overShort: money.nullable(),
       /** Beyond the cent tolerance, so it needs a reason before the day is signed. */
       hasDifference: z.boolean(),
       differenceReason: z.enum(cashDifferenceReasonEnum).nullable(),
       differenceNote: z.string().nullable(),
+      reviews: z.array(
+        z.object({
+          id: z.string().min(1),
+          review: z.enum(['counting_mistake', 'missing_money', 'other']),
+          note: z.string(),
+          reviewedBy: z.string(),
+          reviewedAt: isoDateTime,
+        })
+      ),
     })
   ),
   drafts: z.array(
@@ -517,6 +560,8 @@ export const dayCloseChecklistOutput = z.object({
 });
 
 export type DayClosePreviewInput = z.infer<typeof dayClosePreviewInput>;
+export type DayCloseSessionReviewInput = z.infer<typeof dayCloseSessionReviewInput>;
+export type DayCloseSessionReviewOutput = z.infer<typeof dayCloseSessionReviewOutput>;
 export type DayCloseSignOffInput = z.infer<typeof dayCloseSignOffInput>;
 export type ComprehensiveDayCloseReportOutput = z.infer<typeof comprehensiveDayCloseReportOutput>;
 export type DayClosePdfArtifactOutput = z.infer<typeof dayClosePdfArtifactOutput>;

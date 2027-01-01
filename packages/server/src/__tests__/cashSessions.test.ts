@@ -334,6 +334,12 @@ describe('Cash sessions tRPC Router', () => {
     expect(closed.expectedBalance).toBe(100);
     expect(closed.overShort).toBe(-10);
     expect(closed.closedAt).toEqual(expect.any(String));
+    const bothCounts = await db
+      .select({ firstCount: cashSessions.firstCloseCount, finalCount: cashSessions.actualCount })
+      .from(cashSessions)
+      .where(eq(cashSessions.id, opened.id))
+      .get();
+    expect(bothCounts).toEqual({ firstCount: 110, finalCount: 90 });
 
     const summary = await caller.cashSessions.dayCloseSummary({ sessionId: opened.id });
     expect(summary.session).toMatchObject({

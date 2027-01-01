@@ -21,6 +21,7 @@ import {
   type CloseReport,
 } from './closeModel';
 import { CloseRow, DifferenceRow, DraftRow, FiscalRow, RegistersRow } from './CloseRows';
+import { OwnerCashSessionLedger } from './OwnerCashSessionLedger';
 import { DayArc } from './DayArc';
 import { SignatureBlock } from './SignatureBlock';
 import { useSignatureDraft } from './useSignatureDraft';
@@ -68,10 +69,6 @@ export function GuidedDayCloseSheet({
 
   const refreshChecklist = () =>
     invalidateGroups(utils, [u => u.reports.dayClose.checklist, u => u.reports.dayClose.preview]);
-  const explainMutation = useCriticalMutation('cashSessions.explainDifference', {
-    onSuccess: refreshChecklist,
-    onError: onErrorToast(toast, t, { titleKey: 'dayCloseGuide:errors.explain' }),
-  });
   const carryMutation = useCriticalMutation('sales.carryOver', {
     onSuccess: refreshChecklist,
     onError: onErrorToast(toast, t, { titleKey: 'dayCloseGuide:errors.carry' }),
@@ -83,6 +80,10 @@ export function GuidedDayCloseSheet({
       await invalidateGroups(utils, [u => u.sales.listDrafts]);
     },
     onError: onErrorToast(toast, t, { titleKey: 'dayCloseGuide:errors.discard' }),
+  });
+  const sessionReviewMutation = useCriticalMutation('reports.dayClose.recordSessionReview', {
+    onSuccess: refreshChecklist,
+    onError: onErrorToast(toast, t, { titleKey: 'dayCloseGuide:errors.review' }),
   });
   const signMutation = useCriticalMutation('reports.dayClose.signOff', {
     onSuccess: async () => {
@@ -135,7 +136,8 @@ export function GuidedDayCloseSheet({
   const hasPin = signerQuery.data?.hasPin ?? false;
   const canSign =
     !signed && !!report?.readiness.readyToSign && signature.ready && !signMutation.isPending;
-  const busy = explainMutation.isPending || carryMutation.isPending || discardMutation.isPending;
+  const busy =
+    carryMutation.isPending || discardMutation.isPending || sessionReviewMutation.isPending;
 
   const sign = () => {
     signature.setInvalid(false);
@@ -300,13 +302,11 @@ export function GuidedDayCloseSheet({
                     <DifferenceRow
                       key={session.id}
                       session={session}
-                      frozen={signed}
+                      frozen
                       busy={busy}
                       formatCurrency={formatCurrency}
                       formatTime={format.time}
-                      onExplain={(reason, note) =>
-                        explainMutation.mutate({ sessionId: session.id, reason, note })
-                      }
+                      onExplain={() => undefined}
                     />
                   ))
                 )}
@@ -345,6 +345,16 @@ export function GuidedDayCloseSheet({
                   }
                 />
               </ul>
+              <OwnerCashSessionLedger
+                sessions={checklist.sessions}
+                isOwner={user?.role === 'admin'}
+                busy={sessionReviewMutation.isPending}
+                formatCurrency={formatCurrency}
+                formatTime={format.time}
+                onReview={(sessionId, review, note) =>
+                  sessionReviewMutation.mutate({ sessionId, review, note })
+                }
+              />
               <SignatureBlock
                 signoff={signoff}
                 rank={progress.total}

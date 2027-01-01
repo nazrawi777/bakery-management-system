@@ -163,7 +163,7 @@ describe('reports.dayClose.preview', () => {
     await server.close();
   });
 
-  it('aggregates the tenant-local day and excludes both UTC-boundary and foreign rows', async () => {
+  it('aggregates the Addis business day and excludes both UTC-boundary and foreign rows', async () => {
     const db = getDatabase();
     const a = await seedTenant('a');
     const b = await seedTenant('b');
@@ -182,8 +182,8 @@ describe('reports.dayClose.preview', () => {
         actualCount: 149,
         overShort: -1,
         status: 'closed',
-        openedAt: '2026-07-14T12:00:00.000Z',
-        closedAt: '2026-07-14T22:00:00.000Z',
+        openedAt: '2026-07-14T04:00:00.000Z',
+        closedAt: '2026-07-14T06:00:00.000Z',
       },
       {
         id: 'dcr-session-a-open',
@@ -195,7 +195,7 @@ describe('reports.dayClose.preview', () => {
         openingCountDenominations: [],
         expectedBalance: 0,
         status: 'open',
-        openedAt: '2026-07-14T23:00:00.000Z',
+        openedAt: '2026-07-14T07:00:00.000Z',
       },
       {
         id: 'dcr-session-a-incomplete',
@@ -209,8 +209,8 @@ describe('reports.dayClose.preview', () => {
         actualCount: null,
         overShort: null,
         status: 'closed',
-        openedAt: '2026-07-14T10:00:00.000Z',
-        closedAt: '2026-07-14T20:00:00.000Z',
+        openedAt: '2026-07-14T02:00:00.000Z',
+        closedAt: '2026-07-14T12:00:00.000Z',
       },
       {
         id: 'dcr-session-b',
@@ -224,8 +224,8 @@ describe('reports.dayClose.preview', () => {
         actualCount: 999,
         overShort: 499,
         status: 'closed',
-        openedAt: '2026-07-14T12:00:00.000Z',
-        closedAt: '2026-07-14T22:00:00.000Z',
+        openedAt: '2026-07-14T04:00:00.000Z',
+        closedAt: '2026-07-14T06:00:00.000Z',
       },
     ]);
 
@@ -245,8 +245,8 @@ describe('reports.dayClose.preview', () => {
         status: 'completed',
         cashSessionId: 'dcr-session-a-closed',
         createdBy: a.cashierId,
-        createdAt: '2026-07-14T05:00:00.000Z',
-        updatedAt: '2026-07-14T05:00:00.000Z',
+        createdAt: '2026-07-13T21:00:00.000Z',
+        updatedAt: '2026-07-13T21:00:00.000Z',
       },
       {
         id: 'dcr-sale-before',
@@ -257,8 +257,8 @@ describe('reports.dayClose.preview', () => {
         status: 'completed',
         cashSessionId: 'dcr-session-a-closed',
         createdBy: a.cashierId,
-        createdAt: '2026-07-14T04:59:59.999Z',
-        updatedAt: '2026-07-14T04:59:59.999Z',
+        createdAt: '2026-07-13T20:59:59.999Z',
+        updatedAt: '2026-07-13T20:59:59.999Z',
       },
       {
         id: 'dcr-sale-void',
@@ -269,8 +269,8 @@ describe('reports.dayClose.preview', () => {
         status: 'voided',
         cashSessionId: 'dcr-session-a-closed',
         createdBy: a.cashierId,
-        createdAt: '2026-07-14T14:00:00.000Z',
-        updatedAt: '2026-07-14T15:00:00.000Z',
+        createdAt: '2026-07-14T06:00:00.000Z',
+        updatedAt: '2026-07-14T07:00:00.000Z',
       },
       {
         id: 'dcr-sale-foreign',
@@ -281,8 +281,8 @@ describe('reports.dayClose.preview', () => {
         status: 'completed',
         cashSessionId: 'dcr-session-b',
         createdBy: b.cashierId,
-        createdAt: '2026-07-14T14:00:00.000Z',
-        updatedAt: '2026-07-14T14:00:00.000Z',
+        createdAt: '2026-07-14T06:00:00.000Z',
+        updatedAt: '2026-07-14T06:00:00.000Z',
       },
     ]);
     await db.insert(salePayments).values([
@@ -292,7 +292,7 @@ describe('reports.dayClose.preview', () => {
         saleId: 'dcr-sale-in',
         method: 'cash',
         amount: 60,
-        createdAt: '2026-07-14T05:00:00.000Z',
+        createdAt: '2026-07-13T21:00:00.000Z',
       },
       {
         id: 'dcr-payment-card',
@@ -300,7 +300,7 @@ describe('reports.dayClose.preview', () => {
         saleId: 'dcr-sale-in',
         method: 'card',
         amount: 40,
-        createdAt: '2026-07-14T05:00:00.000Z',
+        createdAt: '2026-07-13T21:00:00.000Z',
       },
     ]);
     await db.insert(saleReturns).values({
@@ -310,8 +310,8 @@ describe('reports.dayClose.preview', () => {
       refundAmount: 10,
       reason: 'Test',
       createdBy: a.managerId,
-      createdAt: '2026-07-14T16:00:00.000Z',
-      updatedAt: '2026-07-14T16:00:00.000Z',
+      createdAt: '2026-07-14T08:00:00.000Z',
+      updatedAt: '2026-07-14T08:00:00.000Z',
     });
     await db.insert(auditLogs).values({
       id: 'dcr-void-audit',
@@ -320,7 +320,7 @@ describe('reports.dayClose.preview', () => {
       action: 'sale.void',
       resourceType: 'sale',
       resourceId: 'dcr-sale-void',
-      createdAt: '2026-07-14T15:00:00.000Z',
+      createdAt: '2026-07-14T07:00:00.000Z',
     });
 
     await db.insert(fiscalNumberingResolutions).values({
@@ -361,7 +361,7 @@ describe('reports.dayClose.preview', () => {
         localeCode: 'es-CO',
         providerId: 'mock',
         emittedByUserId: a.cashierId,
-        emittedAt: '2026-07-14T05:00:00.000Z',
+        emittedAt: '2026-07-13T21:00:00.000Z',
       },
       {
         id: 'dcr-fiscal-return-a',
@@ -387,7 +387,7 @@ describe('reports.dayClose.preview', () => {
         originalCufe: 'a'.repeat(96),
         providerId: 'mock',
         emittedByUserId: a.managerId,
-        emittedAt: '2026-07-14T16:00:00.000Z',
+        emittedAt: '2026-07-14T08:00:00.000Z',
       },
     ]);
 
@@ -396,8 +396,8 @@ describe('reports.dayClose.preview', () => {
       .reports.dayClose.preview({ date: targetDate });
 
     expect(report.window).toEqual({
-      start: '2026-07-14T05:00:00.000Z',
-      endExclusive: '2026-07-15T05:00:00.000Z',
+      start: '2026-07-13T21:00:00.000Z',
+      endExclusive: '2026-07-14T21:00:00.000Z',
     });
     expect(report.sales).toMatchObject({
       count: 2,
@@ -551,7 +551,7 @@ describe('reports.dayClose.preview', () => {
       actualCount: 42,
       overShort: 0,
       status: 'closed',
-      openedAt: '2026-07-14T17:00:00.000Z',
+      openedAt: '2026-07-14T09:00:00.000Z',
       closedAt: '2026-07-14T19:00:00.000Z',
     });
     await db.insert(sales).values({
@@ -563,8 +563,8 @@ describe('reports.dayClose.preview', () => {
       status: 'completed',
       cashSessionId: 'dcr-late-session',
       createdBy: tenant.cashierId,
-      createdAt: '2026-07-14T18:00:00.000Z',
-      updatedAt: '2026-07-14T18:00:00.000Z',
+      createdAt: '2026-07-14T10:00:00.000Z',
+      updatedAt: '2026-07-14T10:00:00.000Z',
     });
 
     const frozen = await appRouter
@@ -861,7 +861,7 @@ describe('reports.dayClose.preview', () => {
       openingCountDenominations: [],
       expectedBalance: 0,
       status: 'open',
-      openedAt: '2026-07-14T12:00:00.000Z',
+      openedAt: '2026-07-14T04:00:00.000Z',
     });
 
     await expect(
@@ -933,7 +933,7 @@ describe('reports.dayClose.preview', () => {
       id: 'dcr-corrupt-signoff',
       tenantId: tenant.tenantId,
       businessDate: '2026-07-11',
-      timeZone: 'America/Bogota',
+      timeZone: 'Africa/Addis_Ababa',
       currencyCode: 'COP',
       reportSnapshot: { date: '2026-07-11' },
       reportHash: '0'.repeat(64),
@@ -1009,11 +1009,24 @@ describe('reports.dayClose.preview', () => {
           openingFloat: 0,
           openingCountDenominations: [],
           expectedBalance: 100,
+          firstCloseCount: 94,
+          firstCloseCountDenominations: [
+            { value: 50, count: 1 },
+            { value: 20, count: 2 },
+            { value: 1, count: 4 },
+          ],
           actualCount: 88,
+          actualCountDenominations: [
+            { value: 50, count: 1 },
+            { value: 20, count: 1 },
+            { value: 10, count: 1 },
+            { value: 5, count: 1 },
+            { value: 1, count: 3 },
+          ],
           overShort: -12,
           status: 'closed',
-          openedAt: '2026-07-14T12:00:00.000Z',
-          closedAt: '2026-07-14T22:00:00.000Z',
+          openedAt: '2026-07-14T04:00:00.000Z',
+          closedAt: '2026-07-14T06:00:00.000Z',
         },
         {
           id: `dcr-${suffix}-even`,
@@ -1027,8 +1040,8 @@ describe('reports.dayClose.preview', () => {
           actualCount: 50,
           overShort: 0,
           status: 'closed',
-          openedAt: '2026-07-14T13:00:00.000Z',
-          closedAt: '2026-07-14T23:00:00.000Z',
+          openedAt: '2026-07-14T05:00:00.000Z',
+          closedAt: '2026-07-14T07:00:00.000Z',
         },
       ]);
       await db.insert(sales).values([
@@ -1038,12 +1051,12 @@ describe('reports.dayClose.preview', () => {
           saleNumber: `DCR-${suffix}-P`,
           total: 42,
           status: 'draft',
-          suspendedAt: '2026-07-14T18:00:00.000Z',
+          suspendedAt: '2026-07-14T10:00:00.000Z',
           suspendedBy: tenant.cashierId,
           suspendedLabel: 'Domicilio',
           createdBy: tenant.cashierId,
-          createdAt: '2026-07-14T17:00:00.000Z',
-          updatedAt: '2026-07-14T18:00:00.000Z',
+          createdAt: '2026-07-14T09:00:00.000Z',
+          updatedAt: '2026-07-14T10:00:00.000Z',
         },
         {
           id: `dcr-${suffix}-later`,
@@ -1051,10 +1064,10 @@ describe('reports.dayClose.preview', () => {
           saleNumber: `DCR-${suffix}-L`,
           total: 9,
           status: 'draft',
-          suspendedAt: '2026-07-15T06:00:00.000Z',
+          suspendedAt: '2026-07-14T22:00:00.000Z',
           createdBy: tenant.cashierId,
-          createdAt: '2026-07-15T06:00:00.000Z',
-          updatedAt: '2026-07-15T06:00:00.000Z',
+          createdAt: '2026-07-14T22:00:00.000Z',
+          updatedAt: '2026-07-14T22:00:00.000Z',
         },
       ]);
       return tenant;
@@ -1075,6 +1088,30 @@ describe('reports.dayClose.preview', () => {
           status: 'closed',
           counted: true,
           openingFloat: 0,
+          expectedBalance: 100,
+          firstCount: 94,
+          actualCount: 88,
+          firstCountDenominations: [
+            { value: 50, count: 1 },
+            { value: 20, count: 2 },
+            { value: 1, count: 4 },
+          ],
+          actualCountDenominations: [
+            { value: 50, count: 1 },
+            { value: 20, count: 1 },
+            { value: 10, count: 1 },
+            { value: 5, count: 1 },
+            { value: 1, count: 3 },
+          ],
+          siteName: 'Site guided',
+          cashSales: 0,
+          cashAdded: 0,
+          cashTakenOut: 0,
+          cardTotal: 0,
+          transferTotal: 0,
+          salesCount: 0,
+          returnTotal: 0,
+          discounts: 0,
           overShort: -12,
           differenceReason: null,
         }),
@@ -1127,11 +1164,11 @@ describe('reports.dayClose.preview', () => {
         saleNumber: 'DCR-CARRY',
         total: 15,
         status: 'draft',
-        suspendedAt: '2026-07-14T18:00:00.000Z',
-        carriedOverAt: '2026-07-14T23:00:00.000Z',
+        suspendedAt: '2026-07-14T10:00:00.000Z',
+        carriedOverAt: '2026-07-14T20:00:00.000Z',
         createdBy: tenant.cashierId,
-        createdAt: '2026-07-14T17:00:00.000Z',
-        updatedAt: '2026-07-14T23:00:00.000Z',
+        createdAt: '2026-07-14T09:00:00.000Z',
+        updatedAt: '2026-07-14T20:00:00.000Z',
       });
       const reader = appRouter.createCaller(context(tenant.tenantId, tenant.managerId, 'manager'));
 

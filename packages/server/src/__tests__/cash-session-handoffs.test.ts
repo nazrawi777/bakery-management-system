@@ -560,16 +560,10 @@ describe('guided close decisions', () => {
       as(staff.manager).cashSessions.explainDifference({ sessionId: opened.id, reason: 'other' })
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
 
-    const explained = await as(staff.manager).cashSessions.explainDifference({
-      sessionId: opened.id,
-      reason: 'wrong_change',
-      note: ' Vuelto de 12.300 ',
-    });
-    expect(explained).toMatchObject({
+    const explained = await as(staff.camila).cashSessions.report();
+    expect(explained.recentClosures.find(row => row.id === opened.id)).toMatchObject({
       overShort: -12300,
       differenceReason: 'wrong_change',
-      differenceNote: 'Vuelto de 12.300',
-      differenceExplainedBy: staff.manager,
     });
     const report = await as(staff.manager).cashSessions.report();
     expect(report.recentClosures.find(row => row.id === opened.id)).toMatchObject({

@@ -7,6 +7,9 @@
  * Callers use the half-open interval [start, end) to avoid 23:59:59.999 gaps.
  */
 
+/** Owner daily closing uses Addis Ababa business dates. */
+export const DAY_CLOSE_TIME_ZONE = 'Africa/Addis_Ababa';
+
 const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 interface CalendarParts {
