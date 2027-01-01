@@ -160,6 +160,7 @@ export type CriticalCommandPath =
   // envelope + ship the device id; the audit row carries the
   // operationId for after-the-fact traceability.
   | 'modules.setActive'
+  | 'reports.dayClose.recordSessionReview'
   // irreversible manager/admin attestation of one frozen
   // comprehensive day-close snapshot.
   | 'reports.dayClose.signOff'

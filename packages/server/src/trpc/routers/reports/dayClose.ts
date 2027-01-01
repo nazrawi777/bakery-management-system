@@ -5,6 +5,7 @@ import { dispatchOwnerPush } from '../../../services/push/notify.js';
 import { computeComprehensiveDayCloseReport } from '../../../services/reports/comprehensive-day-close.js';
 import { computeDayCloseChecklist } from '../../../services/reports/day-close-checklist.js';
 import { recordDayCloseSessionReview } from '../../../services/reports/day-close-session-review.js';
+import { TRPCError } from '@trpc/server';
 import {
   getDayCloseSignoff,
   getDayCloseSignoffMetadata,
@@ -48,13 +49,16 @@ export const dayCloseReportsRouter = router({
   recordSessionReview: criticalCommandAdminProcedure
     .input(dayCloseSessionReviewInput)
     .output(dayCloseSessionReviewOutput)
-    .mutation(({ ctx, input }) =>
-      recordDayCloseSessionReview(ctx.db, {
+    .mutation(({ ctx, input }) => {
+      if (!ctx.user) {
+        throw new TRPCError({ code: 'UNAUTHORIZED' });
+      }
+      return recordDayCloseSessionReview(ctx.db, {
         tenantId: ctx.tenantId,
         actorId: ctx.user.id,
         ...input,
-      })
-    ),
+      });
+    }),
   signoff: accountingReadProcedure
     .input(dayClosePreviewInput)
     .output(dayCloseSignoffOutput.nullable())

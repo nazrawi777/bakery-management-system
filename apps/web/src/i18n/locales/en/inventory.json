@@ -88,6 +88,7 @@
     "loading": "Loading site stock alerts…",
     "error": "Unable to load site stock alerts",
     "empty": "No low or negative stock at active sites.",
+    "emptyDescription": "Stock at every active site is at or above its minimum level.",
     "low": "Low stock",
     "negative": "Negative stock",
     "pagination": "Site stock pages",

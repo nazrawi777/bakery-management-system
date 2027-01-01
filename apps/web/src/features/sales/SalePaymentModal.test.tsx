@@ -1236,7 +1236,7 @@ describe('SalePaymentModal — cash change hero', () => {
   });
 
   it('parses a grouped cash received amount before submitting payment', async () => {
-    const onSubmit = vi.fn(async () => undefined);
+    const onSubmit = vi.fn<(values: SalePaymentValues) => Promise<void>>(async () => undefined);
     render(<SalePaymentModal {...createProps({ total: 100, onSubmit })} />);
     const user = userEvent.setup();
     const amount = await screen.findByLabelText(/Amount received/i);

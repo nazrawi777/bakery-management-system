@@ -164,6 +164,8 @@ Adding to this list requires a superseding ADR or a documented amendment here.
 
 **Reports / attestations**
 
+- `reports.dayClose.recordSessionReview` (admin-only review of a cash session
+  in the guided day-close flow)
 - `reports.dayClose.signOff` (one irreversible manager/admin
   attestation of the frozen comprehensive business-day report)
 

@@ -96,7 +96,11 @@ export function SiteStockReviewPanel({
         <TableErrorState title={t('reviewStock.error')} message={error} onRetry={onRetry} />
       )}
       {!isLoading && !error && items.length === 0 && (
-        <EmptyState icon={Package} title={t('reviewStock.empty')} />
+        <EmptyState
+          icon={Package}
+          title={t('reviewStock.empty')}
+          description={t('reviewStock.emptyDescription')}
+        />
       )}
       {!isLoading && !error && items.length > 0 && (
         <DataTable
